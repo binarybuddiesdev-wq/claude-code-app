@@ -1,0 +1,215 @@
+# 02 · Architecture
+
+## 1. Approaches considered
+
+| Approach | Verdict | Reason |
+|---|---|---|
+| **Electron app that runs `claude.exe` directly** | **Chosen** | All TypeScript, like the owner's other projects. Nothing to install beyond Node and pnpm, which are present. Opens no network port. The CLI protocol was tested on this machine. |
+| Tauri (Rust) app | Rejected | Smaller app and good default security, but Rust and the Microsoft C++ build tools are not installed on this PC, and the work the backend does (start a process, pass JSON lines) gains nothing from Rust. Electron reaches the same security level with the controls in `04-SECURITY.md`. |
+| Web app in a Podman container | Rejected | A container is a separate Linux machine: it has no access to the Windows Claude Code install, its login, or the user's project folders and tools without mounting all of them. |
+| Local web app in a browser tab | Rejected | Needs a local HTTP server on a port, which other programs and web pages on the PC could reach. A desktop window with internal messaging has no port. |
+| Claude Agent SDK instead of the raw CLI | Rejected for now | Adds a dependency that bundles its own copy of Claude Code, and Anthropic's docs steer SDK builders towards API keys. Kept as the fallback if the raw protocol breaks (see `03-CLI-PROTOCOL.md` §9). |
+| Separate Claude config folder for the app (`CLAUDE_CONFIG_DIR`) | Rejected | It would also move the login, so the user would log in twice, and the user's plugins, skills and settings would not apply. |
+
+## 2. Stack
+
+Pin exact versions of the latest stable releases at the time Phase 0 starts.
+
+| Layer | Choice |
+|---|---|
+| Shell | Electron |
+| Build | electron-vite (Vite for main, preload and renderer) |
+| Language | TypeScript, strict |
+| UI | React |
+| Styling | Plain CSS with CSS variables for design tokens, CSS modules per component |
+| Markdown | react-markdown + remark-gfm (no `rehype-raw`) |
+| Code highlighting | highlight.js, languages loaded on demand |
+| Diff | `diff` package for line diffs, rendered by an own component |
+| Validation | zod |
+| Tests | Vitest (unit, contract), Playwright for Electron (end to end) |
+| Packaging | electron-builder, NSIS per-user installer, `@electron/fuses` |
+| Package manager | pnpm |
+
+Do not add a UI component library, a state library or a database in the first release.
+Renderer state uses the small store pattern in `07-CODE-DESIGN.md` §7.
+
+## 3. Processes
+
+```
+┌──────────────────────── Electron ────────────────────────┐
+│  Renderer (sandboxed, no Node)   ◄── preload bridge ──►  │
+│  React UI                                                │
+│                                   Main process (Node)    │
+│                                   ├─ ipc/      validated channels
+│                                   ├─ claude/   spawn + protocol
+│                                   ├─ store/    chats, settings, folders
+│                                   └─ attachments/
+└──────────────────────────────────────┬───────────────────┘
+                                       │ stdin / stdout, one JSON object per line
+                              claude.exe  (one per active chat, cwd = chat folder)
+```
+
+- The renderer never touches the file system, never spawns anything and never sees a
+  file path it did not get from the main process.
+- The main process owns everything that has effects.
+- One `claude.exe` process per active chat. It starts on the first message after the chat
+  is opened and stays alive between messages so hooks and start-up cost are paid once.
+- A process is stopped when its chat has been idle for 10 minutes, when the chat is
+  deleted, or when the app quits. At most 3 run at once; starting a fourth stops the one
+  idle longest. A process that is mid-reply or waiting for approval is never stopped by
+  the idle rule.
+
+## 4. Source layout
+
+**The authoritative layout is `07-CODE-DESIGN.md` §3**, which adds the `services/` and
+`platform/` layers and the renderer's feature folders. The tree below is the overview.
+
+```
+claude-code-app/
+  package.json  pnpm-lock.yaml  electron.vite.config.ts  electron-builder.yml
+  src/
+    shared/            types and zod schemas used by main and renderer
+      ipc.ts           channel names + request/response schemas
+      chat.ts          Chat, ChatEvent, Attachment types
+    main/
+      index.ts         app start-up, window, security set-up
+      security.ts      CSP, navigation blocks, permission handler
+      ipc/             one file per channel group; validates, then calls services
+      claude/
+        locate.ts      find claude.exe, read version
+        args.ts        build the argument list
+        process.ts     spawn, line reader, write queue, kill
+        protocol.ts    zod schemas for CLI messages; unknown types pass through
+        session.ts     one chat's live session: state machine, approvals
+        manager.ts     the set of live sessions, idle and limit rules
+      store/
+        paths.ts       data folder paths
+        json-file.ts   atomic read/write
+        chats.ts       index + per-chat event log
+        settings.ts    folders.ts
+      attachments/     validate, copy, thumbnail
+    preload/
+      index.ts         contextBridge: exposes the typed api object only
+    renderer/
+      index.html  main.tsx
+      app/             layout, routing between chats
+      components/      Sidebar, ChatView, Message, ActivityStep, ApprovalCard,
+                       DiffView, Composer, AttachmentChip, ModelMenu, ModeSwitch, ...
+      state/           chat list, active chat, settings
+      styles/          tokens.css, base.css
+  tests/
+    unit/  contract/  e2e/
+  spikes/              throwaway protocol scripts (reference only)
+  docs/
+```
+
+## 5. IPC between renderer and main
+
+The preload exposes one object, `window.claudeCodeApp`, with typed functions. Each maps to one
+channel. Every request is validated in main with the zod schema from `src/shared/ipc.ts`
+before anything happens. The renderer identifies chats and folders by ID only.
+
+Requests (renderer → main):
+
+| Function | Purpose |
+|---|---|
+| `health.check()` | F12 result |
+| `folders.pick()` | Opens the native dialog in main; returns `{folderId, name, trusted}` |
+| `folders.listRecent()` / `folders.trust(folderId)` | Recent list, record trust |
+| `chats.list()` / `chats.search(query)` | Sidebar data |
+| `chats.create({folderId})` | New chat; returns the chat |
+| `chats.open(chatId)` | Returns chat metadata and its stored events |
+| `chats.rename(chatId, title)` / `chats.delete(chatId)` | |
+| `chats.send(chatId, {text, attachmentIds})` | Sends a message |
+| `chats.stop(chatId)` | Interrupt |
+| `chats.setMode(chatId, mode)` / `chats.setModel(chatId, model)` | |
+| `approvals.answer(chatId, requestId, decision)` | `allow`, `allowAlways` or `deny` + reason |
+| `attachments.add(chatId, source)` | `source` is a dialog pick, a dropped file handle or pasted image bytes; returns `{attachmentId, name, kind, size, thumbnailDataUrl?}` |
+| `attachments.remove(chatId, attachmentId)` | |
+| `settings.get()` / `settings.set(patch)` | |
+| `shell.openDataFolder()` / `shell.openExternal(url)` | Fixed target; scheme-checked URL |
+
+Events (main → renderer), one channel `chat:event`, payload `{chatId, event}`:
+`ChatEvent` is the app's own normalised event (see §6), never a raw CLI line.
+
+## 6. Data storage
+
+Everything lives under `%APPDATA%\Claude Code App\` (Electron `app.getPath('userData')`).
+
+```
+settings.json                 theme, default model, default mode
+folders.json                  [{id, path, name, trusted, lastUsedAt}]
+chats/
+  index.json                  [{id, sessionId, title, folderId, createdAt, updatedAt,
+                                model, mode, sessionLost}]
+  <chatId>/
+    events.ndjson             append-only, one ChatEvent per line
+    attachments/<uuid>-<safeName>
+```
+
+- `chatId` and `sessionId` are UUIDs generated by the app. `sessionId` is what Claude
+  Code uses (`--session-id` on the first run, `--resume` afterwards).
+- **The app's `events.ndjson` is what the UI renders from.** The app never reads Claude
+  Code's own transcript files, whose format is private and which Claude Code deletes
+  after its clean-up period. Claude Code's transcript is needed only for `--resume`.
+- JSON files are written atomically: write `<name>.tmp`, flush, rename.
+- `events.ndjson` is appended, one line per event. On load, a final partial line is
+  dropped.
+- `// shortcut:` plain JSON files and a linear text search. Move to SQLite with full-text
+  search if the chat count passes a few thousand or search becomes slow.
+
+### ChatEvent
+
+The normalised events the renderer understands. `protocol.ts` and `session.ts` convert
+CLI messages into these; streaming deltas are forwarded live but only the completed
+forms are stored.
+
+| `kind` | Stored | Content |
+|---|---|---|
+| `user_message` | yes | text, attachment summaries |
+| `assistant_text` | yes | message id, markdown text |
+| `assistant_text_delta` | no | message id, text chunk |
+| `thinking` | yes | text |
+| `tool_call` | yes | tool use id, tool name, input |
+| `tool_result` | yes | tool use id, content, isError, denied |
+| `approval_request` | yes | request id, tool use id, tool name, input, canAlwaysAllow |
+| `approval_answer` | yes | request id, decision, reason |
+| `turn_end` | yes | outcome: `done`, `stopped`, `error`; error text |
+| `status` | no | `starting`, `thinking`, `responding`, `waiting_approval`, `idle` |
+| `notice` | yes | text shown inline (e.g. session lost, usage limit) |
+
+## 7. Session state machine (`session.ts`)
+
+```
+idle ──send──► starting ──init──► running ──result──► idle
+                                   │  ▲
+                     can_use_tool  ▼  │ answer
+                              waiting_approval
+any state ──process exit──► stopped   (next send starts a new process with --resume)
+```
+
+- `send` while `running` or `waiting_approval` is rejected in the first release (the
+  composer is disabled then).
+- Every approval request is kept in a map by request id. An answer for an id that is not
+  in the map is ignored. On process exit, app quit or chat close, every open request is
+  recorded as denied.
+- If the process exits with an error before `init`, the session classifies the cause
+  (not installed, auth, session not found, other) from the exit code and stderr and
+  emits a `notice`.
+
+## 8. Start-up and shutdown
+
+- Single-instance lock: a second launch focuses the existing window.
+- On quit: interrupt running turns, close stdin, wait up to 3 seconds, then kill each
+  process tree (`taskkill /PID <pid> /T /F`). No `claude.exe` started by the app may
+  outlive it.
+- A crash of the renderer must not kill sessions; the reloaded renderer re-opens the
+  chat from the store.
+
+## 9. Things the app gets for free from Claude Code
+
+Because it runs the normal CLI with the user's normal config, the user's `CLAUDE.md`
+files, skills, plugins, hooks and MCP servers apply inside the app exactly as in the
+terminal. The app does nothing to enable or configure them. Note that the user's
+session-start hooks add several seconds to the first message of a chat; the UI shows a
+"Starting…" status during that time.

@@ -1,0 +1,45 @@
+# Rules for the implementing agent
+
+Read `README.md`, then every file in `docs/` in number order, before writing code.
+
+## Hard rules
+
+1. **Follow the plan in order.** Build `docs/06-PLAN.md` one phase at a time. A phase is
+   done only when every check listed under it passes. Do not start the next phase early.
+2. **Security controls are requirements, not suggestions.** Every item in
+   `docs/04-SECURITY.md` marked MUST has to be true in the code. If one cannot be met,
+   stop and tell the owner; do not work around it.
+3. **Never bypass permissions.** The app must never pass `--dangerously-skip-permissions`,
+   `--allow-dangerously-skip-permissions` or `--permission-mode bypassPermissions` to
+   `claude.exe`, and must never answer an approval request without a click from the user.
+4. **Never touch credentials.** Do not read, copy, log or send
+   `%USERPROFILE%\.claude\.credentials.json` or any token. Do not set `ANTHROPIC_API_KEY`.
+5. **The app makes no network requests of its own.** No telemetry, no update check, no
+   remote fonts, images or scripts. Only `claude.exe` talks to the network.
+6. **One module owns the CLI protocol.** All knowledge of `claude.exe` arguments and JSON
+   message shapes lives in `src/main/claude/`. Nothing else may parse CLI output.
+7. **Do not add features that are not in `docs/01-SPEC.md`.** Phase 8 lists the agreed
+   later features. Anything else needs the owner's say.
+8. **Do not use the Claude or Anthropic logo or Anthropic's fonts.** The owner chose the
+   name "Claude Code App" for this personal tool; use that name as plain text only. Match
+   layout and behaviour, not branding. Package identifier: `claude-code-app`.
+
+9. **Proper or stop.** No workarounds, hacks or patches. If something cannot be done
+   cleanly within `docs/07-CODE-DESIGN.md`, stop and agree a design change with the
+   reviewer before writing code. The documents change before the code does.
+10. **Every phase is reviewed.** Hand over as `docs/07-CODE-DESIGN.md` §11 describes and
+    do not start the next phase until the reviewer accepts the current one.
+
+## Working conventions
+
+- `docs/07-CODE-DESIGN.md` is mandatory: layers and dependency rules, ports, error
+  handling, renderer state, test strategy, SOLID, lint and naming rules.
+
+- TypeScript strict mode everywhere. No `any` without a comment saying why.
+- pnpm, exact dependency versions, lockfile committed.
+- Validate every IPC payload in the main process with a zod schema.
+- Before coding a phase, write a short task list for it and check it against the spec.
+- `pnpm gate` (lint, type-check, unit tests) must pass before a phase is called done.
+- When the CLI behaves differently from `docs/03-CLI-PROTOCOL.md`, update that document
+  in the same change and say so in the hand-off note.
+- If a spec statement is unclear or contradicts another, ask the owner instead of guessing.

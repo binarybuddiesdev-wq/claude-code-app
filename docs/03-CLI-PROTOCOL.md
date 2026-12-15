@@ -1,0 +1,223 @@
+# 03 · How the app talks to `claude.exe`
+
+## 1. Status of this protocol
+
+Everything marked **Tested** was run against Claude Code **2.1.347** on this PC on
+2026-12-15 with the scripts in `spikes/`. Everything marked **Documented** is in
+Anthropic's public docs. The line-by-line control messages (`control_request`,
+`control_response`) are **tested but not publicly documented**: they are what Anthropic's
+Agent SDK uses internally, and they can change when Claude Code updates itself.
+
+Rules that follow from this:
+
+- All protocol knowledge lives in `src/main/claude/`.
+- Parse defensively. A message with an unknown `type` or `subtype` is logged at debug
+  level (type only, no content) and ignored. Extra fields are ignored. A missing optional
+  field never throws.
+- `tests/contract/` runs the real CLI and checks every shape below. Run it after each
+  Claude Code update; it is the early warning.
+
+## 2. Starting the process
+
+Executable: the absolute path found by `locate.ts` (on this PC,
+`%USERPROFILE%\.local\bin\claude.exe`). Spawn with an argument array, `shell: false`,
+`windowsHide: true`, `cwd` set to the chat's folder.
+
+First message of a chat:
+
+```
+claude.exe -p
+  --input-format stream-json
+  --output-format stream-json
+  --verbose
+  --include-partial-messages
+  --permission-prompt-tool stdio
+  --permission-mode <manual|acceptEdits|plan>
+  --session-id <sessionId uuid>
+  [--model <alias>]
+  [--add-dir <chat attachments folder>]
+```
+
+Any later start of the same chat: the same, with `--resume <sessionId>` in place of
+`--session-id <sessionId>`.
+
+Notes:
+
+- **Tested:** `--permission-prompt-tool stdio` makes the CLI send approval requests on
+  stdout and wait for the answer on stdin.
+- **Tested:** after `--resume` the permission mode is back to the default, so always
+  pass `--permission-mode`.
+- `--help` names the ask-every-time mode `manual`; the `init` message reports it as
+  `default`. Treat the two as the same mode.
+- **Documented:** `-p` skips the workspace trust dialog. The app's own trust prompt
+  (spec F1) replaces it.
+- **Documented:** sessions started with `-p` are left out of the terminal's resume
+  picker and `--continue`, but can be resumed by ID.
+- Never pass: `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions`,
+  `--permission-mode bypassPermissions`, `--permission-mode dontAsk`,
+  `--permission-mode auto`, `--bare`, `--system-prompt`, `--settings`, `--mcp-config`,
+  `--plugin-dir`, `--plugin-url`.
+- Environment: pass the parent environment through unchanged except remove
+  `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ELECTRON_RUN_AS_NODE` and `NODE_OPTIONS`.
+  Do not set `CLAUDE_CONFIG_DIR`.
+
+## 3. Framing
+
+One JSON object per line, UTF-8, `\n` terminated, in both directions. Read stdout with a
+line splitter that handles a line arriving in several chunks. Lines can be large (an
+image or a file's content); do not cap line length below 64 MB. Serialise writes to
+stdin through a queue. stderr is plain text for diagnostics.
+
+## 4. Messages the app sends
+
+### User message (Tested)
+
+```json
+{"type":"user","message":{"role":"user","content":[
+  {"type":"image","source":{"type":"base64","media_type":"image/png","data":"<base64>"}},
+  {"type":"text","text":"What colour is this image?"}
+]}}
+```
+
+`content` is an array of blocks. Images come before the text block. Supported image
+types: `image/png`, `image/jpeg`, `image/gif`, `image/webp`. Size limits are not
+documented; the spec's 5 MB limit is the app's own.
+
+### Approval answer (Tested)
+
+Allow:
+```json
+{"type":"control_response","response":{"subtype":"success","request_id":"<id from request>",
+  "response":{"behavior":"allow","updatedInput":{ ...the request's input, unchanged... }}}}
+```
+
+Deny:
+```json
+{"type":"control_response","response":{"subtype":"success","request_id":"<id from request>",
+  "response":{"behavior":"deny","message":"User denied this action."}}}
+```
+
+"Always allow in this chat" (**not tested, verify in Phase 3**): allow as above and add
+`"updatedPermissions": [ ...the request's permission_suggestions... ]` inside the inner
+`response`, using only suggestions whose `destination` is `"session"`. If this does not
+work as expected, implement "always allow" inside the app by remembering the tool name
+for the chat and answering matching requests automatically for Edit and Write only,
+never for Bash or PowerShell.
+
+### Interrupt (Tested)
+
+```json
+{"type":"control_request","request_id":"<new id>","request":{"subtype":"interrupt"}}
+```
+
+Reply: `control_response` with `subtype: "success"`, then a `user` message containing
+`[Request interrupted by user]`, then `result` with `subtype: "error_during_execution"`.
+
+In the test the process then exited with code 1 because stdin was closed straight
+after. **Verify in Phase 2** that the process stays alive for the next message when
+stdin is left open. If it does not, start a new process with `--resume` on the next send.
+
+### Change permission mode (Tested)
+
+```json
+{"type":"control_request","request_id":"<new id>","request":{"subtype":"set_permission_mode","mode":"acceptEdits"}}
+```
+Reply: `{"type":"control_response","response":{"subtype":"success","request_id":"...","response":{"mode":"acceptEdits"}}}`
+
+### Change model (Tested)
+
+```json
+{"type":"control_request","request_id":"<new id>","request":{"subtype":"set_model","model":"haiku"}}
+```
+Reply: `... "response":{"model":"claude-haiku-5-5"}`. The next turn uses the new model.
+
+## 5. Messages the app receives
+
+Seen in testing. Ignore every field not listed.
+
+| `type` / `subtype` | When | Fields used |
+|---|---|---|
+| `system` / `init` | Start of every turn (not only the first) | `session_id`, `model`, `permissionMode`, `cwd`, `claude_code_version`, `slash_commands` |
+| `system` / `status` | State changes | `status` (e.g. `requesting`) |
+| `system` / `thinking_tokens` | While thinking | `estimated_tokens` |
+| `stream_event` | Partial output | `event` (see §6), `parent_tool_use_id` |
+| `assistant` | A complete assistant message | `message.id`, `message.model`, `message.content[]` (blocks: `text`, `thinking`, `tool_use` with `id`, `name`, `input`), `parent_tool_use_id` |
+| `user` | A tool result, or an interrupt marker | `message.content[]` (block `tool_result` with `tool_use_id`, `content`, `is_error`), `parent_tool_use_id` |
+| `control_request` / `can_use_tool` | Approval needed | see §7 |
+| `control_response` | Reply to the app's control request | `response.request_id`, `response.subtype`, `response.response` |
+| `rate_limit_event` | After requests | `rate_limit_info.status`, `rate_limit_info.unifiedWindows` (used by the later usage meter) |
+| `result` | End of a turn | `subtype` (`success`, `error_during_execution`, others), `is_error`, `result`, `session_id`, `num_turns` |
+
+- One user message can produce several `assistant` and `user` messages before `result`.
+- `parent_tool_use_id` is non-null for messages produced inside a sub-agent. First
+  release: show the sub-agent's Task step as one activity row and do not render its
+  inner messages.
+- A turn is over only when `result` arrives or the process exits.
+
+## 6. Streaming events
+
+`stream_event.event` follows the Anthropic Messages streaming format:
+`message_start`, `content_block_start` (`content_block.type` is `text`, `thinking` or
+`tool_use`), `content_block_delta` (`delta.type` is `text_delta` with `text`,
+`thinking_delta` with `thinking`, or `input_json_delta` with `partial_json`),
+`content_block_stop`, `message_delta`, `message_stop`.
+
+Use `text_delta` to grow the visible reply. When the matching complete `assistant`
+message arrives, replace the streamed text with its content; the `assistant` message is
+the source of truth and is what gets stored.
+
+## 7. Approval request (Tested)
+
+```json
+{"type":"control_request","request_id":"942e8007-9133-4034-a23d-20dab165e01a",
+ "request":{"subtype":"can_use_tool","tool_name":"Write","display_name":"Write",
+  "input":{"file_path":"C:\\...\\hello.txt","content":"hi"},
+  "description":"hello.txt",
+  "permission_suggestions":[{"type":"setMode","mode":"acceptEdits","destination":"session"}],
+  "tool_use_id":"toolu_01PqKnXqbjF6xxkN9T2Zwro4"}}
+```
+
+- The CLI waits, with no time limit seen, until the answer arrives.
+- `tool_use_id` links the request to the `tool_use` block already received.
+- After Deny the CLI emits a `user` message whose `tool_result` has `is_error: true` and
+  the deny text, and Claude continues the turn.
+- Tested result: with Deny, no file was created. With Allow, the file was created.
+
+Building the diff for the approval card:
+
+| Tool | Input fields | Card shows |
+|---|---|---|
+| `Write` | `file_path`, `content` | Diff of the current file (empty if new) against `content` |
+| `Edit` | `file_path`, `old_string`, `new_string`, `replace_all` | Diff of `old_string` against `new_string`, with the file path |
+| `Bash`, `PowerShell` | `command`, `description` | The full command in a code block |
+| anything else | any | Tool name and pretty-printed JSON input |
+
+The main process reads the current file for the Write diff; the renderer never reads
+files. Field names for other tools must be confirmed in Phase 3 by observing real
+requests.
+
+## 8. Errors and exits
+
+| Signal | Meaning | App behaviour |
+|---|---|---|
+| Spawn fails with `ENOENT` | `claude.exe` missing | Health message F12 |
+| Exit before `init`, stderr mentions login or authentication | Not logged in | Health message F12 |
+| Exit before `init` on a `--resume` start, stderr says the session or conversation was not found | Transcript cleaned up | Mark chat `sessionLost`, open read-only (F9) |
+| `result` with `is_error: true` | Turn failed | `turn_end` with outcome `error` and the text |
+| Process exits mid-turn | Crash or kill | `turn_end` error; next send restarts with `--resume` |
+
+The exact stderr texts were not captured. Phase 1 must capture them by running the CLI
+with a bad session ID and record them here.
+
+## 9. Fallback if the control messages stop working
+
+In order of preference:
+
+1. Pin the last working Claude Code version (`claude install <version>`) and tell the
+   owner.
+2. Switch `src/main/claude/` to Anthropic's Agent SDK for TypeScript, pointing
+   `pathToClaudeCodeExecutable` at the installed `claude.exe`. Its `canUseTool`,
+   `interrupt`, `setPermissionMode` and `setModel` map one-to-one to §4. Re-read the
+   terms note in `README.md` before doing this.
+
+Because only `src/main/claude/` knows the protocol, either change stays inside it.

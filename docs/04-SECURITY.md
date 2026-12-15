@@ -1,0 +1,209 @@
+# 04 · Security
+
+Every item marked **MUST** is a requirement with a check. Phase 7 of the plan verifies
+all of them; A9 in the spec depends on it.
+
+## 1. What is being protected
+
+| Asset | Why it matters |
+|---|---|
+| The user's files and machine | Claude Code can edit files and run commands |
+| The Claude login token | It gives access to the Claude account |
+| Chat history and attachments | Private by the app's whole purpose |
+| The approval decision | It is the only thing between a bad instruction and a command running |
+
+## 2. Who or what could attack
+
+| Source | Example |
+|---|---|
+| Content Claude reads | A file, web page or tool result containing instructions ("run this command") or HTML and script |
+| A project folder the user opens | Project-level settings, hooks or MCP servers that run code when Claude Code starts there |
+| Model output shown in the UI | Markdown or HTML that tries to run script or load remote content in the window |
+| A file the user attaches | A hostile file name, an oversized file, a file disguised as an image |
+| Other software on the PC | A web page or program trying to reach the app or start it with crafted arguments |
+| A compromised npm dependency | Malicious code in the build |
+
+Out of scope: an attacker who already runs code as the same Windows user (they can read
+the files and the Claude login directly), and physical access to an unlocked PC.
+
+## 3. Controls
+
+### 3.1 Electron window
+
+- **S1 MUST** `BrowserWindow` uses `contextIsolation: true`, `nodeIntegration: false`,
+  `sandbox: true`, `webSecurity: true`, `allowRunningInsecureContent: false`, and no
+  `<webview>` (`webviewTag: false`).
+- **S2 MUST** The UI is loaded from the packaged app only, through an in-process
+  `app://` scheme served by `protocol.handle`, with every requested path checked to
+  resolve inside the renderer build folder. No remote URL is ever loaded. (The scheme is
+  internal to the app; it is not registered with Windows, so S8 holds.)
+- **S3 MUST** A Content Security Policy is set by the main process on every response:
+  `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
+  No `unsafe-eval`. In development only, the Vite dev server's `http://` origin may be
+  added to `script-src`, `style-src`, `img-src` and `font-src`, and its `http://` and
+  `ws://` origins to `connect-src`. `unsafe-inline` is never added to `script-src`, in
+  any mode; development therefore runs without React Fast Refresh (full reloads).
+- **S4 MUST** Navigation is blocked: `will-navigate` and `will-redirect` are prevented,
+  and `setWindowOpenHandler` returns `deny` for everything.
+- **S5 MUST** `session.setPermissionRequestHandler` and `setPermissionCheckHandler` deny
+  every request (camera, microphone, location, notifications and the rest).
+- **S6 MUST** Electron fuses in the packaged build: `RunAsNode` off,
+  `EnableNodeOptionsEnvironmentVariable` off, `EnableNodeCliInspectArguments` off,
+  `EnableEmbeddedAsarIntegrityValidation` on, `OnlyLoadAppFromAsar` on.
+- **S7 MUST** DevTools are disabled in the packaged build.
+- **S8 MUST** The app registers no custom URL scheme with Windows, no file associations,
+  and ignores command-line arguments other than Electron's own.
+- **S9 MUST** A single-instance lock is held; the second-instance handler only focuses
+  the window and uses none of the second instance's arguments.
+
+### 3.2 Rendering untrusted content
+
+- **S10 MUST** Assistant text, tool inputs and tool results are rendered as text or
+  through react-markdown without `rehype-raw`. `dangerouslySetInnerHTML` is used nowhere
+  except for syntax-highlighter output, and that output passes through the highlighter's
+  own escaping.
+- **S11 MUST** Markdown images with remote URLs are not loaded. They are shown as a link
+  with the URL text. (Why: a remote image request can leak chat content in its URL.)
+- **S12 MUST** Links never navigate the window. A click calls `shell.openExternal` in
+  main only after the URL parses and its scheme is `https:` or `http:`. The full URL is
+  shown on hover. `file:`, `javascript:`, `data:` and every other scheme are refused.
+- **S13 MUST** `shell.openPath` is never called on a path that came from chat content.
+  (Why: it executes the file.) "Open data folder" opens one fixed folder.
+
+### 3.3 Renderer-to-main messaging
+
+- **S14 MUST** The preload exposes only the typed functions in `02-ARCHITECTURE.md` §5
+  through `contextBridge`. It exposes no `ipcRenderer`, no Node API and no generic
+  "invoke any channel" function.
+- **S15 MUST** Every handler in main validates its payload with a zod schema and rejects
+  anything that fails, and checks that the sender is the app's main frame.
+- **S16 MUST** The renderer never supplies an executable path, a command-line argument,
+  a working directory or a file path to read or write. It supplies IDs. Folders come
+  only from the native dialog opened by main; dropped files are resolved to paths in the
+  preload with `webUtils.getPathForFile` and re-validated in main.
+- **S17 MUST** `settings.set` accepts only the known keys with enumerated values. The
+  path to `claude.exe` is not settable from the renderer.
+
+### 3.4 Running `claude.exe`
+
+- **S18 MUST** Spawn with an absolute executable path, an argument array and
+  `shell: false`. No user text is ever placed in the argument list; messages go through
+  stdin as JSON.
+- **S19 MUST** `locate.ts` accepts the executable only if the file exists, is named
+  `claude.exe`, and sits in a known install location under the user's profile or in a
+  directory on `PATH`. It never runs a `claude.exe` found in the chat's project folder
+  or the current directory.
+- **S20 MUST** The forbidden arguments in `03-CLI-PROTOCOL.md` §2 appear nowhere in the
+  code. A unit test asserts that `args.ts` can never produce them.
+- **S21 MUST** The environment passed to the child has `ANTHROPIC_API_KEY`,
+  `ANTHROPIC_AUTH_TOKEN`, `ELECTRON_RUN_AS_NODE` and `NODE_OPTIONS` removed.
+- **S22 MUST** On quit every child process tree started by the app is terminated.
+
+### 3.5 Approvals
+
+- **S23 MUST** Default is deny. An approval is sent to the CLI as `allow` only as the
+  direct result of the user clicking Allow once or Always allow on the card for that
+  request id. A timeout, a closed window, a renderer crash, a deleted chat or app quit
+  all result in deny.
+- **S24 MUST** Main accepts an answer only for a request id currently pending for that
+  chat, and only once.
+- **S25 MUST** The card shows what will actually happen: the complete command, the full
+  absolute path, the whole diff. Nothing is truncated without a visible "Show all"
+  control, and control characters and bidirectional-override characters in commands and
+  paths are shown as visible escapes.
+- **S26 MUST** No approval button has default focus, Enter and Space do not allow, and
+  the buttons are disabled for 500 ms after the card appears so a stray click or
+  keystroke cannot approve.
+- **S27 MUST** "Always allow in this chat" lasts for that chat's lifetime only, is never
+  written to any Claude Code settings file, and is never offered for Bash, PowerShell or
+  any command-running tool.
+- **S28 MUST** The current permission mode is always visible in the composer. Switching
+  to "Accept edits" shows a one-line explanation of what will no longer ask.
+
+### 3.6 Folder trust
+
+- **S29 MUST** Before the first `claude.exe` start in a folder, the user confirms the
+  trust prompt (spec F1). The decision is stored per absolute path in `folders.json`.
+  A folder that is not trusted is never used as `cwd`.
+- **S30 MUST** The trust prompt names the full path and says that settings, hooks and
+  MCP servers defined inside the folder can run code on this PC.
+
+### 3.7 Attachments
+
+- **S31 MUST** Limits are enforced in main before anything is read fully: 10 per
+  message, 5 MB per image, 20 MB per other file.
+- **S32 MUST** An image is sent as image content only if its leading bytes match PNG,
+  JPEG, GIF or WebP. The file extension alone is not trusted.
+- **S33 MUST** A copied attachment is stored as `<uuid>-<safeName>`, where `safeName`
+  keeps only letters, digits, dot, dash and underscore, is at most 80 characters, and
+  cannot be `.`, `..` or a reserved Windows device name. The resolved destination path
+  is checked to be inside the chat's attachment folder.
+- **S34 MUST** The app never executes or opens an attachment.
+
+### 3.8 Credentials and network
+
+- **S35 MUST** The app never opens, reads, copies or logs
+  `%USERPROFILE%\.claude\.credentials.json` or any other credential store.
+- **S36 MUST** The app makes no network request of its own: no telemetry, no crash
+  upload, no update check, no remote fonts or assets. Fonts and icons are bundled.
+- **S37 MUST** The app opens no listening socket or local HTTP server.
+
+### 3.9 Data at rest
+
+- **S38 MUST** All app data is under `%APPDATA%\Claude Code App\`, which Windows restricts to the
+  user's account by default. The app does not change those permissions or write chat
+  data anywhere else (no temp-folder copies, no clipboard history beyond explicit copy).
+- **S39 MUST** Logs contain no message text, tool input, tool output, file content or
+  file path from chats. They contain event types, IDs, timings and error codes.
+- **S40 MUST** Deleting a chat removes its folder (events and attachments) and its index
+  entry.
+
+Encrypting history on disk is deliberately not done: Claude Code keeps its own
+transcripts unencrypted in the same user profile, so app-side encryption would protect
+nothing extra against the attackers in scope. Use BitLocker and a locked Windows
+account for that.
+
+### 3.10 Dependencies and build
+
+- **S41 MUST** Exact versions in `package.json`, lockfile committed, installs use
+  `--frozen-lockfile`.
+- **S42 MUST** pnpm runs install scripts only for an explicit allow-list (`allowBuilds`
+  in `pnpm-workspace.yaml`, with `strictDepBuilds: true`: electron and what packaging
+  strictly needs).
+- **S43 MUST** `pnpm audit --prod` reports no high or critical finding at release.
+- **S44 MUST** Electron is a currently supported major version at release.
+- **S45 MUST** Runtime dependencies stay minimal; each one added is justified in the
+  hand-off note.
+
+## 4. Risks that remain
+
+These cannot be removed by the app. The owner should know them.
+
+| Risk | Why it remains | What limits it |
+|---|---|---|
+| Prompt injection | Content Claude reads can ask it to do harmful things | Ask mode shows every command and edit first; read each card |
+| "Accept edits" mode | Edits inside the folder apply without a card | Commands still ask; use Ask mode in unfamiliar projects |
+| A trusted folder that is hostile | Its hooks and settings run as the user | The trust prompt; only trust your own projects |
+| The user's own plugins, hooks and MCP servers | They run inside every chat, as in the terminal | Same exposure as terminal Claude Code |
+| Undocumented CLI protocol | A Claude Code update can change it | Defensive parsing, the contract tests, the fallback in `03` §9 |
+| Unsigned installer | Windows SmartScreen warns; the binary's origin is not provable | Build it locally from this source; do not download builds |
+| Plan visibility | Usage counts against the Claude plan and is visible there; what a plan administrator can see is unchecked | Outside the app's control |
+| Other Windows users or admins of this PC | They can read the profile folder | Windows account security, BitLocker |
+
+## 5. How each control is checked
+
+Phase 7 produces `docs/SECURITY-CHECK.md` with one row per control: the file and line
+that implements it, and the test or manual step that proves it. Minimum automated tests:
+
+- S1, S3, S4, S5, S7: an end-to-end test inspects the live window's web preferences,
+  response headers, and attempts navigation, `window.open` and a permission request.
+- S10 to S12: render a message containing `<script>`, `<img src=x onerror=...>`, a
+  remote image and `javascript:` and `file:` links; assert nothing runs or loads.
+- S15, S16, S17, S24: call each IPC function with malformed and out-of-range payloads.
+- S20, S21: unit tests on `args.ts` and the environment builder.
+- S23, S26: end-to-end tests that close the window with a card open and that press
+  Enter on a fresh card; assert deny and no file change.
+- S32, S33: unit tests with a text file renamed `.png` and names such as
+  `..\..\evil.txt`, `CON`, and a 300-character name.
+- S36, S37: run the app with a network monitor hook in the test and assert the app
+  process itself opened no connection and no listening port.

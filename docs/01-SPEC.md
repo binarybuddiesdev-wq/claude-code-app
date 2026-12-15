@@ -1,0 +1,187 @@
+# 01 · Product spec
+
+## 1. Purpose
+
+Give one person a private desktop chat interface for Claude Code on their own Windows PC.
+The owner wants the history of their coding chats kept only on their own PC, not in the
+chat history saved to the Claude account.
+
+## 2. Goals
+
+- G1. A standalone Windows app with its own window, taskbar icon and Start menu entry.
+- G2. The chat interface looks and behaves like the chat interface of the Claude desktop
+  app (layout, spacing, colours, interactions). See `05-UI.md`.
+- G3. It runs the Claude Code that is already installed, with the login that is already
+  saved. No API key, no extra paid service, no terminal window.
+- G4. The user picks any project folder per chat and Claude works in that folder.
+- G5. The user approves or denies file edits and commands, as in Claude Code.
+- G6. The user can attach files and images to a message.
+- G7. Chat history is kept by the app, on this PC, separate from terminal Claude Code
+  sessions, and survives Claude Code's own transcript clean-up.
+- G8. No security holes introduced by the app: see `04-SECURITY.md`.
+
+## 3. Non-goals
+
+The app does not include: Cowork; claude.ai Projects; an artifacts side panel; connector
+or integration settings screens; voice input; writing styles; memory screens; account,
+login or billing screens; sync between devices; auto-update; macOS or Linux builds;
+multiple user profiles; a mobile or web version.
+
+## 4. Anti-goals
+
+The app has failed, even if it works, when any of these is true:
+
+- It stores or transmits the user's Claude login token.
+- It lets Claude edit a file or run a command that needed approval without the user
+  clicking Allow.
+- It sends any chat content anywhere except to `claude.exe` on the same machine.
+- It needs a terminal to be open, or flashes a console window.
+- It uses the Claude or Anthropic logo or Anthropic's proprietary fonts, or presents
+  itself as an Anthropic product. (The name "Claude Code App" is the owner's choice for
+  a personal tool and appears as plain text only.)
+
+## 5. Constraints
+
+- Windows 11, x64. Per-user install, no administrator rights.
+- Claude Code must already be installed and logged in. The app detects when it is not
+  and tells the user what to do (see F12).
+- Tested against Claude Code 2.1.347. Claude Code updates itself, so the app must tolerate
+  unknown message types (see `03-CLI-PROTOCOL.md`).
+- Usage counts against the user's existing plan limits.
+
+## 6. Users
+
+One user: the owner of the PC. No sign-in, no roles.
+
+## 7. Features in the first release
+
+Each feature has an ID used by the plan and the checks.
+
+### F1 · Folder picker
+- A new chat starts by choosing a folder with the native Windows folder dialog, or by
+  picking one from a list of recent folders (most recent first, up to 10).
+- The first time a folder is used, the app asks "Do you trust this folder?" and explains
+  that project settings and hooks inside it can run code. Declining cancels the chat.
+  (Why: `claude -p` skips Claude Code's own trust dialog.)
+- The chosen folder is shown in the chat header. It cannot be changed after the first
+  message of a chat.
+
+### F2 · Streaming chat
+- The user types a message and sends it with Enter. Shift+Enter inserts a new line.
+- The reply appears as it is generated.
+- Replies render markdown: headings, lists, tables, links, inline code, fenced code blocks
+  with syntax highlighting and a copy button. Raw HTML in a reply is shown as text.
+- Each assistant message has a copy button.
+- While a reply is in progress the send button becomes a stop button (F6).
+
+### F3 · Activity steps
+- Each tool call appears in the reply as a one-line collapsed row: an icon, the tool name
+  and a short summary (file name for Read/Edit/Write, the command for Bash, the pattern
+  for Grep/Glob).
+- Clicking a row expands it to show the full input and the result.
+- A failed or denied step is visibly marked.
+- Thinking is shown as a collapsed "Thinking" row when the CLI sends thinking content.
+
+### F4 · Approvals
+- When Claude Code asks for permission, the conversation shows an approval card and the
+  reply pauses until the user answers.
+- For Edit and Write the card shows a diff of the change with the full file path.
+- For Bash and PowerShell the card shows the complete command, never truncated.
+- For any other tool the card shows the tool name and its full input as formatted JSON.
+- Buttons: **Allow once**, **Always allow in this chat**, **Deny**.
+  - "Always allow in this chat" is offered only when the CLI supplied a suggestion for it,
+    and lasts only for that chat.
+  - Deny has an optional text box; the text is sent to Claude as the reason.
+- No button is focused by default and Enter does not allow.
+- Closing the app or the chat with a card open counts as Deny.
+- A desktop notification is out of scope for the first release (see Phase 8).
+
+### F5 · Permission mode
+A switch in the input box with three modes:
+
+| Mode | CLI value | Behaviour |
+|---|---|---|
+| Ask (default) | `manual` | Every edit and command that needs approval shows a card |
+| Accept edits | `acceptEdits` | File edits inside the folder are applied without a card; commands still ask |
+| Plan | `plan` | Claude only reads and proposes a plan |
+
+The mode can be changed during a chat. `bypassPermissions`, `dontAsk` and `auto` are
+never offered.
+
+### F6 · Stop
+The stop button interrupts the current reply. The chat stays usable and the partial reply
+stays visible, marked as stopped.
+
+### F7 · Attachments
+- Add by the attach button, drag and drop onto the window, or paste from the clipboard.
+- Images (PNG, JPEG, GIF, WebP; up to 5 MB each) are sent to Claude as image content and
+  shown as thumbnails in the message.
+- Any other file (up to 20 MB each) is copied into the chat's attachment folder and its
+  path is given to Claude, which reads it with its own tools.
+- Up to 10 attachments per message. Over-limit or unreadable files are rejected with a
+  clear message before sending.
+- Attachments appear as removable chips above the input before sending.
+
+### F8 · Chat history
+- The left sidebar lists the app's chats, newest first, grouped: Today, Yesterday,
+  Previous 7 days, Previous 30 days, Older.
+- Each chat has a title: the first 50 characters of the first message. The user can
+  rename it.
+- The user can delete a chat after a confirmation. Deleting removes the app's copy and
+  its attachments.
+- A search box filters by title and message text.
+- Only chats created in this app are listed. Terminal Claude Code sessions never appear.
+- History is stored by the app (see `02-ARCHITECTURE.md` §6) and stays readable after
+  Claude Code deletes its own old transcripts.
+
+### F9 · Resume
+- Clicking a chat shows its full history and lets the user continue it in the same folder.
+- If Claude Code no longer has the session (cleaned up, or the folder is gone), the chat
+  opens read-only with a clear message and a "Start a new chat in this folder" button.
+
+### F10 · Model picker
+A menu in the input box listing the model aliases `fable`, `opus`, `sonnet`, `haiku` plus
+"Default" (no `--model` flag). The choice applies to the current chat and is remembered
+as the default for new chats. Changing it mid-chat takes effect on the next message.
+
+### F11 · Themes
+Light, dark and "match system", chosen in a small settings dialog. Default: match system.
+
+### F12 · Health check
+At start-up the app checks that `claude.exe` exists and reports a version. Messages:
+
+| Condition | What the user sees |
+|---|---|
+| `claude.exe` not found | "Claude Code is not installed" with the install link shown as text and a Retry button |
+| Not logged in or login expired (CLI reports an auth error) | "Open a terminal, run `claude`, log in, then click Retry" |
+| Version older than the tested version | A dismissible warning; the app still runs |
+| Usage limit reached (CLI reports it) | The CLI's message, shown in the chat |
+
+### F13 · Settings dialog
+Theme (F11), default model (F10), default permission mode (F5), the path to `claude.exe`
+(auto-detected, read-only display with a "Re-detect" button), and a "Open data folder"
+button. Nothing else.
+
+## 8. Later features (agreed, not in the first release)
+
+Slash-command and `@file` suggestions in the input; a task-list panel; several chats
+running at once beyond the first-release limit; desktop notifications; a usage and
+context meter; "open in editor" links; export a chat to markdown; pin chats; retry and
+edit an earlier message. See Phase 8 in `06-PLAN.md`.
+
+## 9. Acceptance criteria for the first release
+
+- A1. Installing and launching needs no admin rights and opens no console window, at
+  launch or when a message is sent.
+- A2. With Claude Code logged in and no `ANTHROPIC_API_KEY` set, a message gets a
+  streamed reply.
+- A3. Asking Claude to create a file shows an approval card; Deny leaves no file on disk;
+  Allow creates it.
+- A4. Asking Claude to run a shell command shows the complete command before it runs.
+- A5. Stop ends a long reply within 2 seconds and the next message works.
+- A6. An attached image is described correctly by Claude; an attached text file is read.
+- A7. After quitting and relaunching, every chat is listed and can be continued.
+- A8. A chat created in the app does not appear in the Claude desktop app's chat list.
+- A9. Every MUST in `04-SECURITY.md` passes its check.
+- A10. Side by side with the reference screenshots, the layout, spacing and colours match
+  to the tolerance in `05-UI.md` §8.
