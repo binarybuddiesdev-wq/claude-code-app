@@ -386,6 +386,14 @@ Keeping output small:
 - **Immutability:** `readonly` on data types and arrays in `shared/`; the reducer
   returns new objects.
 - **Formatting:** Prettier, default settings, run in the gate.
+- **Package manager: pnpm only.** `npm`, `npx` and `yarn` are never used; the
+  equivalents are `pnpm`, `pnpm exec` and `pnpm dlx`. Enforced by: the exact
+  `packageManager` field and `engines.pnpm` in `package.json`; a `preinstall` script
+  (`scripts/require-pnpm.mjs`, no dependencies, with a unit test) that exits with an
+  error unless `npm_config_user_agent` starts with `pnpm/`; `package-lock.json`,
+  `yarn.lock`, `npm-shrinkwrap.json` and `.yarnrc*` listed in `.gitignore`; and a lint
+  rule or gate check that fails if a script in `package.json` calls `npm`, `npx` or
+  `yarn`.
 - **Commits:** Conventional Commits, one logical change each, the gate green on each.
 - `pnpm gate` = format check + lint + type-check + unit, integration and component
   tests, over the whole repo. It runs once per phase at hand-over (§8.2), not per change.

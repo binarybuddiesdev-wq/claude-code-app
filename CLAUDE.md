@@ -39,6 +39,12 @@ Read `README.md`, then every file in `docs/` in number order, before writing cod
     logs; report one summary line per check and the text of failures only
     (`docs/07-CODE-DESIGN.md` §8.2).
 
+13. **pnpm only.** Never run `npm`, `npx` or `yarn` in this repo, in commands, scripts,
+    documents or CI. Use `pnpm`, `pnpm exec` and `pnpm dlx`. No `package-lock.json`,
+    `yarn.lock` or `.yarnrc` may exist. `package.json` pins the pnpm version in
+    `packageManager`, and a `preinstall` guard refuses any other package manager
+    (`docs/07-CODE-DESIGN.md` §10).
+
 ## Working conventions
 
 - `docs/07-CODE-DESIGN.md` is mandatory: layers and dependency rules, ports, error
