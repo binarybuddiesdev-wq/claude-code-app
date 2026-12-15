@@ -195,8 +195,16 @@ These cannot be removed by the app. The owner should know them.
 Phase 7 produces `docs/SECURITY-CHECK.md` with one row per control: the file and line
 that implements it, and the test or manual step that proves it. Minimum automated tests:
 
-- S1, S3, S4, S5, S7: an end-to-end test inspects the live window's web preferences,
-  response headers, and attempts navigation, `window.open` and a permission request.
+- S1: Electron exposes no public way to read a live window's web preferences, so S1 is
+  proved in three parts. A unit test asserts the exact object the web-preferences
+  builder returns. A unit test asserts the window factory passes that object, unchanged,
+  to the `BrowserWindow` constructor it is given (a fake constructor in the test). An
+  end-to-end test asserts the effects in the live page: `require` and `process` are
+  undefined, and `window.claudeCodeApp` exposes only the typed api with no
+  `ipcRenderer`.
+- S3, S4, S5, S7: an end-to-end test checks the response headers and attempts
+  navigation, `window.open`, a permission request and opening DevTools in the
+  packaged-mode build.
 - S10 to S12: render a message containing `<script>`, `<img src=x onerror=...>`, a
   remote image and `javascript:` and `file:` links; assert nothing runs or loads.
 - S15, S16, S17, S24: call each IPC function with malformed and out-of-range payloads.

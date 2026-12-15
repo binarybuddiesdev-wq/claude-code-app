@@ -105,7 +105,17 @@ src/
     styles/           tokens.css, base.css
 tests/
   unit/  component/  contract/  e2e/  fakes/
+scripts/
+  changed-files.mjs   pure: parse git status, pick files and projects, spot repo-wide config
+  check-changed.mjs   effects: runs git and the tools on what changed-files selects
+  require-pnpm.mjs    preinstall guard (pure exported decision + guarded main)
+tsconfig.base.json    the compiler flags from §10, written once
+tsconfig.shared.json  tsconfig.node.json  tsconfig.web.json  tsconfig.e2e.json
+tsconfig.json         references the four projects
 ```
+
+`tsconfig.e2e.json` exists because Playwright specs need both DOM and Node types, and
+neither may leak into the other projects.
 
 ## 4. Ports (interfaces in `main/ports.ts`)
 
@@ -206,7 +216,8 @@ screen and what is on disk cannot drift.
 - `shared/errors.ts` defines `AppErrorCode` (a closed string union such as
   `CLAUDE_NOT_FOUND`, `CLAUDE_NOT_LOGGED_IN`, `SESSION_LOST`, `SESSION_BUSY`,
   `FOLDER_NOT_TRUSTED`, `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_BAD_TYPE`,
-  `ATTACHMENT_LIMIT`, `NOT_FOUND`, `INVALID_REQUEST`, `IO_ERROR`, `INTERNAL`),
+  `ATTACHMENT_LIMIT`, `NOT_FOUND`, `INVALID_REQUEST`, `UNTRUSTED_SENDER`, `IO_ERROR`,
+  `INTERNAL`),
   `AppError { code; message; detail? }` and
   `Result<T> = { ok: true; value: T } | { ok: false; error: AppError }`.
 - **Expected failures are values.** Anything the user can cause or the environment can
