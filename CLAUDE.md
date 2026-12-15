@@ -30,6 +30,15 @@ Read `README.md`, then every file in `docs/` in number order, before writing cod
 10. **Every phase is reviewed.** Hand over as `docs/07-CODE-DESIGN.md` §11 describes and
     do not start the next phase until the reviewer accepts the current one.
 
+11. **Tests for everything that can be tested.** Unit, integration, component, contract
+    and end-to-end tests as `docs/07-CODE-DESIGN.md` §8.1 requires, written before the
+    logic they cover, and recorded in `docs/TEST-MAP.md`. Code without its tests is not
+    done.
+12. **Run only what the change needs.** Use `pnpm check:changed` while working and before
+    commits. Run the full `pnpm gate` once per phase at hand-over. Never paste passing
+    logs; report one summary line per check and the text of failures only
+    (`docs/07-CODE-DESIGN.md` §8.2).
+
 ## Working conventions
 
 - `docs/07-CODE-DESIGN.md` is mandatory: layers and dependency rules, ports, error
@@ -39,7 +48,7 @@ Read `README.md`, then every file in `docs/` in number order, before writing cod
 - pnpm, exact dependency versions, lockfile committed.
 - Validate every IPC payload in the main process with a zod schema.
 - Before coding a phase, write a short task list for it and check it against the spec.
-- `pnpm gate` (lint, type-check, unit tests) must pass before a phase is called done.
+- `pnpm gate` must pass once, at hand-over, before a phase is called done.
 - When the CLI behaves differently from `docs/03-CLI-PROTOCOL.md`, update that document
   in the same change and say so in the hand-off note.
 - If a spec statement is unclear or contradicts another, ask the owner instead of guessing.

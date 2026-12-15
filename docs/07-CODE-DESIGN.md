@@ -252,6 +252,7 @@ No state library. One small helper and three stores.
 | Level | Tool | What it covers | What is faked |
 |---|---|---|---|
 | Unit | Vitest, node | `args`, `env`, `line-reader`, `protocol` converters, `validate`, `session` state machine, `manager` rules, services, stores (in a temp folder), `applyEvent` reducer | `ProcessTransport`, `Clock`, `Logger` and other ports via the hand-written fakes in `tests/fakes/` |
+| Integration | Vitest, node | Real modules working together: IPC handler → service → real store in a temp folder; `ChatService` + real `session` + real `protocol` + fake transport replaying recorded CLI lines; attachment service on a real temp folder | Only the outermost edges: `ProcessTransport`, `Dialogs`, `Shell`, `Clock`, Electron's `ipcMain` |
 | Component | Vitest, jsdom, Testing Library | Message rendering and markdown safety, ApprovalCard rules (focus, delay, no Enter), Composer, Sidebar | `renderer/api.ts` |
 | Contract | Vitest, real `claude.exe` | Every message shape in `03-CLI-PROTOCOL.md` | Nothing. Runs on demand, tiny prompts, `haiku` |
 | End to end | Playwright for Electron | The acceptance criteria and the security tests in `04-SECURITY.md` §5 | `TransportFactory`, replaced by a scripted fake (see below) |
@@ -273,6 +274,83 @@ No state library. One small helper and three stores.
   `main/attachments/validate.ts` and `renderer/stores/`. No global threshold; UI layout
   code is judged against screenshots, not coverage.
 - Every bug fix comes with a test that failed before the fix.
+
+### 8.1 What must have tests (mandatory)
+
+Code without its tests is not done and will not pass review. "Wherever possible" means
+everything below; the only exemptions are listed at the end.
+
+| Thing | Required tests |
+|---|---|
+| Every source file that contains logic (a branch, a loop, a parser, a state change, a validation) | A unit test file beside its name in `tests/unit/`, covering the normal path, every branch, the boundary values and every error result |
+| Every `AppErrorCode` | At least one test that produces it |
+| Every `ChatEvent` kind | A converter test (CLI message → event) and a reducer test (event → view state) |
+| Every state in the session state machine, and every transition | A unit test, including the illegal transitions being rejected |
+| Every port method of every service and store | A unit test of the caller with a fake, and an integration test with the real implementation |
+| Every IPC channel | An integration test with a valid payload, a malformed payload, and an untrusted sender |
+| Every React component with behaviour (anything beyond layout) | A component test of what the user can do and see |
+| Every spec feature F1 to F13 and every acceptance criterion A1 to A10 that can be automated | At least one end-to-end test |
+| Every security control S1 to S45 that can be automated | A test at the lowest level that can prove it, as listed in `04-SECURITY.md` §5 |
+| Every CLI message shape in `03-CLI-PROTOCOL.md` | A contract test against the real CLI, and a recorded fixture used by the unit and integration tests |
+
+Rules:
+
+- Tests check behaviour through the public interface. They do not reach into private
+  state or assert on how the code is written.
+- Each test has one reason to fail and a name that states the behaviour
+  (`denies the request when the window closes`).
+- No test depends on another test, on the clock, on the network, or on run order. Time
+  comes from the fake `Clock`.
+- No skipped, commented-out or `.only` tests in a commit. A lint rule enforces this.
+- A test that fails intermittently is a bug to be fixed, never retried or muted.
+- **Traceability:** `docs/TEST-MAP.md` lists every F, A, S, error code, event kind and IPC
+  channel with the test file that covers it. The implementer updates it in the same
+  commit as the code. A row with no test names the reason. The reviewer checks it.
+
+Exemptions, each to be named in the hand-off note: type-only files, the composition
+root `main/index.ts` (covered by end-to-end tests), CSS, and components that are layout
+only (judged against screenshots). Controls that cannot be automated get a written
+manual step in `docs/SECURITY-CHECK.md`.
+
+### 8.2 Run only what the change needs
+
+Running everything on every change wastes time and tokens. Run the narrowest check that
+covers the change, and the full gate once per phase.
+
+| When | What to run |
+|---|---|
+| While working on a change | `pnpm check:changed` |
+| Before each commit | `pnpm check:changed` |
+| After changing anything in `src/main/claude/` | also `pnpm test:contract -- <the affected test file>` |
+| After changing a feature with end-to-end tests | also `pnpm test:e2e -- <that feature's spec file>` |
+| At phase hand-over | `pnpm gate` once, plus the end-to-end specs for that phase's features |
+| After a review fix | `pnpm check:changed` only; the reviewer asks for a full gate if the fix is wide |
+| Phase 7 | the complete end-to-end and contract suites once |
+
+`pnpm check:changed` (`scripts/check-changed.mjs`) works on the files changed since the
+last commit, staged, unstaged and untracked:
+
+1. `prettier --check` on those files only.
+2. `eslint --cache` on those files only.
+3. Type-check only the TypeScript projects that contain a changed file. The repo uses
+   project references (`tsconfig.node.json`, `tsconfig.web.json`, `tsconfig.shared.json`)
+   with `tsc -b` and incremental build info, so an unchanged project is not rechecked.
+4. `vitest related <changed files> --run`, which runs only the tests that import the
+   changed files.
+
+If a changed file is a config file that affects everything (`package.json`, a tsconfig,
+the ESLint, Prettier, Vite or Vitest config), the script runs the full gate instead and
+says so.
+
+Keeping output small:
+
+- Test runs use the `dot` reporter and print details for failures only. ESLint and
+  Prettier print problems only.
+- Never paste a full passing log into a message or a hand-off note. Report one line per
+  check (for example `unit: 84 passed, 0 failed`) and the full text of any failure.
+- Do not re-run a check that already passed on unchanged files.
+- Contract tests use the owner's plan quota: run only the affected file, never in a
+  loop, never as part of `check:changed` or the gate.
 
 ## 9. SOLID in this codebase
 
@@ -309,7 +387,9 @@ No state library. One small helper and three stores.
   returns new objects.
 - **Formatting:** Prettier, default settings, run in the gate.
 - **Commits:** Conventional Commits, one logical change each, the gate green on each.
-- `pnpm gate` = format check + lint + type-check + unit and component tests.
+- `pnpm gate` = format check + lint + type-check + unit, integration and component
+  tests, over the whole repo. It runs once per phase at hand-over (§8.2), not per change.
+- `pnpm check:changed` = the same checks limited to what the change touches (§8.2).
 
 ## 11. Review gate
 
@@ -319,15 +399,18 @@ Hand-over from the implementer, after the phase's checks pass:
 
 1. Everything committed.
 2. `docs/handoff/phase-N.md` written.
-3. A message to the reviewer with: the commit range `base..head`, the full output of
-   `pnpm gate`, the result of each check listed for the phase, and every departure from
-   the documents with its reason.
+3. `docs/TEST-MAP.md` updated for everything the phase added.
+4. A message to the reviewer with: the commit range `base..head`, one summary line per
+   check from the single hand-over run of `pnpm gate` (and the full text of any
+   failure), the result of each check listed for the phase, the list of files exempted
+   from tests, and every departure from the documents with its reason.
 
 The reviewer reads the code on disk and replies with findings, each marked **must fix**
 or **suggestion**. The phase is accepted when no must-fix remains. Review checks, in
 order: the phase's spec sections are met; the security controls for the phase hold; the
-dependency rules in §2 hold; the standards in this document hold; tests exist and test
-behaviour, not implementation.
+dependency rules in §2 hold; the standards in this document hold; every row §8.1
+requires is present in `docs/TEST-MAP.md` and its test checks behaviour, not
+implementation. The reviewer also runs only targeted checks on the files under review.
 
 Questions during a phase go to the reviewer. Permission prompts and anything blocked by
 the implementer's own settings go to the owner, never to the reviewer.

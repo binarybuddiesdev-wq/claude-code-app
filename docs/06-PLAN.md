@@ -32,9 +32,11 @@ Tasks
 3. Main window with every web preference from S1, the CSP from S3, navigation blocks
    (S4), permission handlers (S5), single-instance lock (S9).
 4. Preload with `contextBridge` exposing an empty typed `window.claudeCodeApp`.
-5. ESLint, Prettier, Vitest. Script `pnpm gate` = lint + type-check + unit tests.
-6. `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), pinned versions,
-   `onlyBuiltDependencies`.
+5. ESLint, Prettier, Vitest, TypeScript project references. Scripts `pnpm gate` (whole
+   repo) and `pnpm check:changed` (`scripts/check-changed.mjs`, with its own unit test)
+   as defined in `07-CODE-DESIGN.md` §8.2 and §10. Create `docs/TEST-MAP.md`.
+6. `.gitignore`, `.gitattributes` (`* text=auto eol=lf`), pinned versions, and the
+   pnpm build allow-list (`allowBuilds` with `strictDepBuilds: true`).
 7. `Logger` port and `platform/logger.ts` (console-backed, no log file), needed by
    `ipc/register.ts`.
 8. `tests/e2e/security-baseline.spec.ts` with Playwright for Electron, automating the

@@ -13,7 +13,14 @@
 
 ## 2. Stack
 
-Pin exact versions of the latest stable releases at the time Phase 0 starts.
+Pin exact versions of the latest stable releases at the time Phase 0 starts. Where the
+latest release of one tool is outside the supported range of another tool this design
+requires, pin the newest version every required tool supports and record it in the
+hand-off note. Never force a version past a declared peer range.
+
+Known case: TypeScript is pinned to the newest 6.x because typescript-eslint, which the
+type-aware lint rules in `07-CODE-DESIGN.md` §10 need, does not yet support TypeScript 7.
+Revisit when it does.
 
 | Layer | Choice |
 |---|---|
