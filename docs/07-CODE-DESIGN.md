@@ -394,7 +394,11 @@ Keeping output small:
   `yarn.lock`, `npm-shrinkwrap.json` and `.yarnrc*` listed in `.gitignore`; and a lint
   rule or gate check that fails if a script in `package.json` calls `npm`, `npx` or
   `yarn`.
-- **Commits:** Conventional Commits, one logical change each, the gate green on each.
+- **Commits:** Conventional Commits, one logical change each, `pnpm check:changed`
+  green on each (`git-commit` skill).
+- **Project skills:** the skills in `.claude/skills/` are mandatory at the moments
+  listed in `CLAUDE.md`. They are short working checklists that point back to these
+  documents; the documents stay the source of truth.
 - `pnpm gate` = format check + lint + type-check + unit, integration and component
   tests, over the whole repo. It runs once per phase at hand-over (§8.2), not per change.
 - `pnpm check:changed` = the same checks limited to what the change touches (§8.2).
@@ -406,7 +410,7 @@ Every phase is reviewed by the reviewer session before the next phase starts.
 Hand-over from the implementer, after the phase's checks pass:
 
 1. Everything committed.
-2. `docs/handoff/phase-N.md` written.
+2. `docs/handoff/phase-N.md` written, including the project skills used.
 3. `docs/TEST-MAP.md` updated for everything the phase added.
 4. A message to the reviewer with: the commit range `base..head`, one summary line per
    check from the single hand-over run of `pnpm gate` (and the full text of any

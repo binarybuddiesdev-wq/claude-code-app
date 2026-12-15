@@ -45,6 +45,25 @@ Read `README.md`, then every file in `docs/` in number order, before writing cod
     `packageManager`, and a `preinstall` guard refuses any other package manager
     (`docs/07-CODE-DESIGN.md` §10).
 
+14. **Use the project skills.** The skills in `.claude/skills/` are mandatory at the
+    moments in the table below. Load the skill with the Skill tool before the work it
+    covers, and name the skills you used in each hand-off note. A skill never overrides
+    the documents in `docs/`; if they disagree, the document wins and you tell the
+    reviewer.
+
+## Project skills
+
+| Before you… | Load |
+|---|---|
+| write or change TypeScript in `src/` or `scripts/` | `developer` |
+| write or change anything in `src/renderer/` | `react-developer` (with `developer`) |
+| touch window set-up, preload, IPC, process spawning, approvals, rendering of chat content, attachments, storage, logging or packaging | `security-controls` |
+| write or hand over anything the user can see | `ui-quality` |
+| add, upgrade or remove a package, or edit `package.json`, the lockfile or `pnpm-workspace.yaml` | `manage-dependencies` |
+| say a change is done, commit, or hand over a phase | `verify-implementation` |
+| commit | `git-commit` |
+| review a handed-over phase (reviewer session only) | `phase-review` |
+
 ## Working conventions
 
 - `docs/07-CODE-DESIGN.md` is mandatory: layers and dependency rules, ports, error

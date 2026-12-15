@@ -33,6 +33,7 @@ chat interface for coding work whose history stays only on their own PC.
 | [docs/06-PLAN.md](docs/06-PLAN.md) | Build phases, tasks and how to check each one |
 | [docs/07-CODE-DESIGN.md](docs/07-CODE-DESIGN.md) | Layers, dependency rules, interfaces, errors, state, tests, coding standards, review gate |
 | [CLAUDE.md](CLAUDE.md) | Standing rules for the implementing agent |
+| [.claude/skills/](.claude/skills/) | Eight project skills: working checklists for coding, React, security, UI, dependencies, verification, commits and phase review |
 | [spikes/](spikes/) | Two throwaway scripts that proved the CLI protocol on this machine |
 
 ## Open items for the owner
