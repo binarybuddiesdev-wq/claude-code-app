@@ -1,8 +1,13 @@
 import { z } from "zod";
 import { AppErrorCodeSchema } from "./errors";
 
-/** Spec F5. `bypassPermissions`, `dontAsk` and `auto` are never offered. */
-export const PERMISSION_MODES = ["manual", "acceptEdits", "plan"] as const;
+/** Spec F5. `bypassPermissions` and `dontAsk` are never offered. */
+export const PERMISSION_MODES = [
+  "auto",
+  "manual",
+  "acceptEdits",
+  "plan",
+] as const;
 export const PermissionModeSchema = z.enum(PERMISSION_MODES);
 export type PermissionMode = z.infer<typeof PermissionModeSchema>;
 

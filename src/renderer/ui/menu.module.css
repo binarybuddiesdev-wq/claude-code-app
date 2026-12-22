@@ -26,6 +26,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-input);
+  color: var(--text);
   box-shadow: var(--shadow);
 }
 
@@ -44,6 +45,39 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.end {
+  right: 0;
+  left: auto;
+}
+
+.end.list {
+  width: 288px;
+  max-height: 360px;
+}
+
+.heading {
+  padding: 6px 10px 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.list button:has(small) {
+  height: auto;
+  padding: 6px 10px;
+}
+
+.list button small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: normal;
 }
 
 .list button:focus-visible {

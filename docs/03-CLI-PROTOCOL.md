@@ -35,7 +35,7 @@ claude.exe -p
   --verbose
   --include-partial-messages
   --permission-prompt-tool stdio
-  --permission-mode <manual|acceptEdits|plan>
+  --permission-mode <auto|manual|acceptEdits|plan>
   --session-id <sessionId uuid>
   [--model <alias>]
   [--add-dir <chat attachments folder>]
@@ -62,7 +62,7 @@ Notes:
   `acceptEdits`, and carries no suggestions.
 - Never pass: `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions`,
   `--permission-mode bypassPermissions`, `--permission-mode dontAsk`,
-  `--permission-mode auto`, `--bare`, `--system-prompt`, `--settings`, `--mcp-config`,
+  `--bare`, `--system-prompt`, `--settings`, `--mcp-config`,
   `--plugin-dir`, `--plugin-url`.
 - Environment: pass the parent environment through unchanged except remove
   `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ELECTRON_RUN_AS_NODE` and `NODE_OPTIONS`.
@@ -134,6 +134,9 @@ answered so the CLI does not wait for ever:
 {"type":"control_request","request_id":"<new id>","request":{"subtype":"set_permission_mode","mode":"acceptEdits"}}
 ```
 Reply: `{"type":"control_response","response":{"subtype":"success","request_id":"...","response":{"mode":"acceptEdits"}}}`
+
+**2.1.355:** `auto` works with `-p`, both at start and by this request; a file write and a
+command ran with no approval request. `manual` is reported as `default` in `init`.
 
 ### Change model (Tested)
 

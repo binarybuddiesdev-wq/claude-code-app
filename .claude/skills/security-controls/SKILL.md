@@ -34,7 +34,7 @@ skill tells you which ones your change is responsible for.
 - Spawn with an absolute path, an argument array and `shell: false`.
 - These arguments never appear in the code: `--dangerously-skip-permissions`,
   `--allow-dangerously-skip-permissions`, `--permission-mode bypassPermissions`,
-  `dontAsk`, `auto`, `--bare`, `--system-prompt`, `--settings`, `--mcp-config`,
+  `dontAsk`, `--bare`, `--system-prompt`, `--settings`, `--mcp-config`,
   `--plugin-dir`, `--plugin-url`.
 - An approval is answered `allow` only by a user click on that request's card. Every
   other ending (timeout, close, crash, delete, quit) is `deny`.

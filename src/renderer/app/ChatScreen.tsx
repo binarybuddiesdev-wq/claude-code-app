@@ -1,5 +1,6 @@
 import { MessageList } from "../features/chat/MessageList";
 import { Composer } from "../features/composer/Composer";
+import { ModeMenu } from "../features/composer/ModeMenu";
 import { FolderChooser } from "../features/folders/FolderChooser";
 import { ERROR_MESSAGES } from "../features/health/error-messages";
 import type { ChatStatus } from "../../shared/chat";
@@ -21,12 +22,22 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const folder = useSelector(store, (state) => state.folder);
   const recent = useSelector(store, (state) => state.recent);
   const folderError = useSelector(store, (state) => state.folderError);
+  const mode = useSelector(store, (state) => state.mode);
   const isNew = items.length === 0;
 
   const statusLine = (
     <p className={styles["status"]} aria-live="polite">
       {STATUS_TEXT[status]}
     </p>
+  );
+  const modeMenu = (
+    <div className={styles["mode"]}>
+      <ModeMenu
+        mode={mode}
+        opens={isNew ? "down" : "up"}
+        onSelect={store.setMode}
+      />
+    </div>
   );
   const composer = (
     <Composer
@@ -50,6 +61,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
               onPick={() => void store.pickFolder()}
               onSelect={store.selectFolder}
             />
+            {modeMenu}
           </div>
           {folderError !== null && (
             <p role="alert">{ERROR_MESSAGES[folderError]}</p>
@@ -63,14 +75,14 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     <main className={styles["chat"]}>
       <MessageList
         items={items}
+        status={status}
         onOpenLink={store.openLink}
         onRetry={store.retry}
         onCopy={store.copy}
         onAnswer={store.answer}
       />
-      {statusLine}
       {composer}
-      <div className={styles["foot"]} />
+      <div className={styles["foot"]}>{modeMenu}</div>
     </main>
   );
 }

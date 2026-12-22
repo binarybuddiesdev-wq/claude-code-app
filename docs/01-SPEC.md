@@ -33,7 +33,8 @@ The app has failed, even if it works, when any of these is true:
 
 - It stores or transmits the user's Claude login token.
 - It lets Claude edit a file or run a command that needed approval without the user
-  clicking Allow.
+  clicking Allow. (In Auto mode, which the user can see and change, Claude Code itself
+  decides what needs approval.)
 - It sends any chat content anywhere except to `claude.exe` on the same machine.
 - It needs a terminal to be open, or flashes a console window.
 - It uses the Claude or Anthropic logo or Anthropic's proprietary fonts, or presents
@@ -102,16 +103,18 @@ Each feature has an ID used by the plan and the checks.
 - A desktop notification is out of scope for the first release (see Phase 8).
 
 ### F5 · Permission mode
-A switch in the input box with three modes:
+A menu under the input box, as in the desktop app. The choice is remembered and can be
+changed during a chat.
 
 | Mode | CLI value | Behaviour |
 |---|---|---|
-| Ask (default) | `manual` | Every edit and command that needs approval shows a card |
+| Auto (default) | `auto` | Claude Code runs on its own and asks only when its own safety check says so |
+| Manual | `manual` | Every edit and command that needs approval shows a card |
 | Accept edits | `acceptEdits` | File edits inside the folder are applied without a card; commands still ask |
-| Plan | `plan` | Claude only reads and proposes a plan |
+| Plan (Phase 3) | `plan` | Claude only reads and proposes a plan |
 
-The mode can be changed during a chat. `bypassPermissions`, `dontAsk` and `auto` are
-never offered.
+`bypassPermissions` and `dontAsk` are never offered. Auto was added on the owner's
+decision of 2026-12-22.
 
 ### F6 · Stop
 The stop button interrupts the current reply. The chat stays usable and the partial reply

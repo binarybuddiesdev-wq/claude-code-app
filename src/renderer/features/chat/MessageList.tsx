@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
+import type { ChatStatus } from "../../../shared/chat";
 import type { Item } from "../../stores/apply-event";
 import type { Copy } from "../../ui/CopyButton";
 import { Icon } from "../../ui/icons";
 import styles from "./chat.module.css";
 import { Message } from "./Message";
+import { Working } from "./Working";
 
 /** How close to the end still counts as "at the bottom". */
 const NEAR_BOTTOM = 40;
 
 export function MessageList(props: {
   readonly items: readonly Item[];
+  readonly status: ChatStatus;
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   readonly onCopy: Copy;
@@ -62,6 +65,7 @@ export function MessageList(props: {
             onAnswer={props.onAnswer}
           />
         ))}
+        <Working status={props.status} last={props.items.at(-1)} />
       </div>
       {!isFollowing && (
         <button

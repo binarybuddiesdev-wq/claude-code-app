@@ -25,7 +25,7 @@ export class DefaultSessionManager implements SessionManager {
         cwd: chat.cwd,
         sessionId: chat.sessionId,
         isResume: false,
-        mode: "manual",
+        mode: chat.mode,
         model: "default",
         addDir: undefined,
       },

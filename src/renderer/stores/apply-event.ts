@@ -17,6 +17,17 @@ export type Item = { readonly id: number } & (
   | { readonly kind: "error"; readonly text: string }
   | { readonly kind: "stopped" }
   | {
+      readonly kind: "tool";
+      readonly toolUseId: string;
+      readonly toolName: string;
+      readonly input: Readonly<Record<string, unknown>>;
+      readonly result?: {
+        readonly content: string;
+        readonly isError: boolean;
+        readonly denied: boolean;
+      };
+    }
+  | {
       readonly kind: "approval";
       readonly requestId: string;
       readonly toolName: string;
@@ -130,10 +141,26 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
             : item,
         ),
       };
-    case "thinking":
     case "tool_call":
-    case "tool_result":
-      // Activity rows arrive in Phase 3.
+      return add(view, {
+        kind: "tool",
+        toolUseId: event.toolUseId,
+        toolName: event.toolName,
+        input: event.input,
+      });
+    case "tool_result": {
+      const { content, isError, denied } = event;
+      return {
+        ...view,
+        items: view.items.map((item) =>
+          item.kind === "tool" && item.toolUseId === event.toolUseId
+            ? { ...item, result: { content, isError, denied } }
+            : item,
+        ),
+      };
+    }
+    case "thinking":
+      // Shown with the activity details in Phase 3.
       return view;
   }
 }

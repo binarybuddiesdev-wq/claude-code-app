@@ -18,7 +18,6 @@ const FORBIDDEN = [
   "--allow-dangerously-skip-permissions",
   "bypassPermissions",
   "dontAsk",
-  "auto",
   "--bare",
   "--system-prompt",
   "--settings",

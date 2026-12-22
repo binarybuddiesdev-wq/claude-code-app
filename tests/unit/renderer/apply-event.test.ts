@@ -122,17 +122,30 @@ describe("applyEvent", () => {
     ).toMatchObject([{ kind: "approval", decision: "allow" }]);
   });
 
-  it.each<ChatEvent>([
-    { kind: "thinking", text: "hm" },
-    { kind: "tool_call", toolUseId: "t", toolName: "Read", input: {} },
-    {
+  it("shows each tool call, then its result", () => {
+    const call: ChatEvent = {
+      kind: "tool_call",
+      toolUseId: "t",
+      toolName: "Bash",
+      input: { command: "ls" },
+    };
+    const result: ChatEvent = {
       kind: "tool_result",
       toolUseId: "t",
-      content: "",
+      content: "a.txt",
       isError: false,
       denied: false,
-    },
-  ])("leaves the view alone for $kind until Phase 3", (event) => {
-    expect(applyEvent(emptyChat, event)).toBe(emptyChat);
+    };
+
+    expect(run(call).items).toMatchObject([{ kind: "tool", toolName: "Bash" }]);
+    expect(run(call, result).items).toMatchObject([
+      { kind: "tool", result: { content: "a.txt" } },
+    ]);
+  });
+
+  it("leaves thinking text out until Phase 3", () => {
+    expect(applyEvent(emptyChat, { kind: "thinking", text: "hm" })).toBe(
+      emptyChat,
+    );
   });
 });

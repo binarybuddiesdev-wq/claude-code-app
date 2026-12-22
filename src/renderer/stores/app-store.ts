@@ -1,4 +1,4 @@
-import type { ChatEvent } from "../../shared/chat";
+import type { ChatEvent, PermissionMode } from "../../shared/chat";
 import type { AppError, AppErrorCode } from "../../shared/errors";
 import type { Api, Folder, Health } from "../../shared/ipc";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
@@ -16,6 +16,8 @@ export interface AppState {
   /** A trusted folder, or null for none (F1). */
   readonly folder: Folder | null;
   readonly pendingTrust: Folder | null;
+  /** The permission mode (F5); manual until the saved one is known. */
+  readonly mode: PermissionMode;
   readonly folderError: AppErrorCode | null;
   readonly chatId: string | null;
   readonly chat: ChatView;
@@ -27,6 +29,7 @@ const initial: AppState = {
   recent: [],
   folder: null,
   pendingTrust: null,
+  mode: "manual",
   folderError: null,
   chatId: null,
   chat: emptyChat,
@@ -90,6 +93,8 @@ export function createAppStore(api: Api, schedule: Schedule) {
       return;
     }
     setState({ health: { kind: "ready", ...health.value } });
+    const mode = await api.mode.get();
+    if (mode.ok) setState({ mode: mode.value });
     prepare();
     await loadRecent();
   }
@@ -126,6 +131,12 @@ export function createAppStore(api: Api, schedule: Schedule) {
     }
     const sent = await api.chats.send(chatId, text);
     if (!sent.ok) fail(sent.error);
+  }
+
+  async function setMode(mode: PermissionMode): Promise<void> {
+    const saved = await api.mode.set(mode);
+    if (saved.ok) setState({ mode });
+    else fail(saved.error);
   }
 
   async function answer(
@@ -193,6 +204,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     pickFolder,
     confirmTrust,
     newChat,
+    setMode: (mode: PermissionMode) => void setMode(mode),
     declineTrust: () => {
       setState({ pendingTrust: null });
     },

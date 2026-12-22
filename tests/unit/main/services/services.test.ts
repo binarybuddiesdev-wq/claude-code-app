@@ -10,6 +10,7 @@ import {
   FakeFolderStore,
   FakeLocator,
   FakeWorkspace,
+  FakeSettingsStore,
 } from "../../../fakes/fake-ports";
 import { FakeLogger } from "../../../fakes/fake-logger";
 import { fakeTransports } from "../../../fakes/fake-transport";
@@ -122,9 +123,11 @@ describe("ChatService with the real session manager", () => {
       return factory;
     }, new FakeLogger());
     const workspace = new FakeWorkspace();
+    const settings = new FakeSettingsStore();
     const service = new ChatService({
       folders: store,
       workspace,
+      settings,
       locator,
       manager,
       sink,
@@ -147,6 +150,7 @@ describe("ChatService with the real session manager", () => {
       service,
       folderId,
       workspace,
+      settings,
       create,
     };
   }
@@ -259,6 +263,30 @@ describe("ChatService with the real session manager", () => {
     expect(context.started[0]?.written.at(-1)).toContain('"behavior":"allow"');
   });
 
+  it("starts in the remembered mode and switches open chats (F5)", async () => {
+    const context = await setup();
+    context.settings.mode = "acceptEdits";
+    await context.create();
+    expect(context.started[0]?.start.mode).toBe("acceptEdits");
+
+    expect((await context.service.setMode("manual")).ok).toBe(true);
+
+    expect(context.started[0]?.written.at(-1)).toContain('"mode":"manual"');
+    expect(await context.service.getMode()).toEqual({
+      ok: true,
+      value: "manual",
+    });
+  });
+
+  it("changes nothing when the mode cannot be saved", async () => {
+    const context = await setup();
+    await context.create();
+    context.settings.writeResult = err("IO_ERROR", "denied");
+
+    expect((await context.service.setMode("manual")).ok).toBe(false);
+    expect(context.started[0]?.written).toEqual([]);
+  });
+
   it("passes on a missing claude.exe", async () => {
     const context = await setup();
     context.locator.result = err("CLAUDE_NOT_FOUND", "gone");
@@ -286,7 +314,7 @@ describe("ChatService with the real session manager", () => {
     expect(executables).toEqual(["C:\\tools\\claude.exe"]);
     expect(started[0]?.start).toMatchObject({
       cwd: "C:\\dev\\app",
-      mode: "manual",
+      mode: "auto",
       model: "default",
       isResume: false,
     });

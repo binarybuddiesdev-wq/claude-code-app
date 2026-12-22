@@ -1,4 +1,8 @@
-import type { ApprovalDecision, ChatEvent } from "../../src/shared/chat";
+import type {
+  ApprovalDecision,
+  ChatEvent,
+  PermissionMode,
+} from "../../src/shared/chat";
 import { err, ok, type Result } from "../../src/shared/errors";
 import type {
   Api,
@@ -62,6 +66,12 @@ export class FakeApi implements Api {
         `approvals.answer ${requestId} ${decision.behavior}`,
         ok(undefined),
       ),
+  };
+  currentMode: PermissionMode = "auto";
+  readonly mode = {
+    get: () => this.record("mode.get", ok(this.currentMode)),
+    set: (mode: PermissionMode) =>
+      this.record(`mode.set ${mode}`, ok(undefined)),
   };
   readonly shell = {
     copyText: (text: string) =>

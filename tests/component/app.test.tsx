@@ -626,3 +626,73 @@ describe("approvals (F4, S23, S25, S26)", () => {
     },
   );
 });
+
+describe("permission mode (F5, S28)", () => {
+  it("shows Auto, and changes it from the menu", async () => {
+    const { user, api } = await open();
+
+    await user.click(button("Auto"));
+    const manual = screen.getByRole("menuitemradio", { name: /^Manual/ });
+    expect(screen.getByRole("menu").textContent).toContain("without asking");
+    await user.click(manual);
+
+    expect(api.calls).toContain("mode.set manual");
+    expect(button("Manual")).toBeDefined();
+  });
+
+  it("shows the remembered mode, also inside a chat", async () => {
+    const api = new FakeApi();
+    api.currentMode = "acceptEdits";
+    const { user } = await open(api);
+
+    await user.type(box(), "hello{Enter}");
+
+    expect(button("Accept edits")).toBeDefined();
+  });
+});
+
+describe("while Claude works", () => {
+  const log = () => screen.getByRole("log").textContent;
+
+  it("shows a sign of life until text arrives, and again during a tool", async () => {
+    const { emit } = await chatting();
+    expect(log()).toContain("Starting…");
+
+    emit({ kind: "assistant_text_delta", messageId: "m1", text: "On it" });
+    emit({ kind: "status", status: "responding" });
+    expect(log()).not.toMatch(/Starting|Working/);
+
+    emit({
+      kind: "tool_call",
+      toolUseId: "t1",
+      toolName: "Bash",
+      input: { command: "git status" },
+    });
+    expect(log()).toContain("Working…");
+  });
+
+  it("lists what ran, with its input and result (F3)", async () => {
+    const { emit } = await chatting();
+
+    emit(
+      {
+        kind: "tool_call",
+        toolUseId: "t1",
+        toolName: "Bash",
+        input: { command: "git status" },
+      },
+      {
+        kind: "tool_result",
+        toolUseId: "t1",
+        content: "<b>clean</b>",
+        isError: true,
+        denied: false,
+      },
+    );
+
+    expect(log()).toContain("Used Bash");
+    expect(log()).toContain("git status");
+    expect(log()).toContain("<b>clean</b>");
+    expect(log()).toContain("Failed");
+  });
+});

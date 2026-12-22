@@ -33,6 +33,10 @@ const api: Api = {
     answer: (chatId, requestId, decision) =>
       call(CHANNELS.approvalsAnswer, { chatId, requestId, decision }),
   },
+  mode: {
+    get: () => call(CHANNELS.modeGet),
+    set: (mode) => call(CHANNELS.modeSet, { mode }),
+  },
   shell: {
     openExternal: (url) => call(CHANNELS.openExternal, { url }),
     copyText: (text) => call(CHANNELS.copyText, { text }),

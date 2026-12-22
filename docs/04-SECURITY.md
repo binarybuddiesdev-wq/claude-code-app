@@ -118,7 +118,7 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   written to any Claude Code settings file, and is never offered for Bash, PowerShell or
   any command-running tool.
 - **S28 MUST** The current permission mode is always visible in the composer. Switching
-  to "Accept edits" shows a one-line explanation of what will no longer ask.
+  to "Accept edits" or "Auto" shows a one-line explanation of what will no longer ask.
 
 ### 3.6 Folder trust
 
@@ -185,6 +185,7 @@ These cannot be removed by the app. The owner should know them.
 | Risk | Why it remains | What limits it |
 |---|---|---|
 | Prompt injection | Content Claude reads can ask it to do harmful things | Ask mode shows every command and edit first; read each card |
+| "Auto" mode (the default, owner's choice) | Edits and commands can run without a card; a hostile file or page could steer them | Claude Code's own safety check; every tool call is shown in the chat; Manual is one click away |
 | "Accept edits" mode | Edits inside the folder apply without a card | Commands still ask; use Ask mode in unfamiliar projects |
 | A trusted folder that is hostile | Its hooks and settings run as the user | The trust prompt; only trust your own projects |
 | The user's own plugins, hooks and MCP servers | They run inside every chat, as in the terminal | Same exposure as terminal Claude Code |

@@ -132,6 +132,7 @@ export interface SessionChat {
   readonly chatId: string;
   readonly sessionId: string;
   readonly cwd: string;
+  readonly mode: PermissionMode;
 }
 
 export interface SessionManager {
@@ -141,4 +142,11 @@ export interface SessionManager {
   /** Disposes the chat's session and forgets it. */
   release(chatId: string): Promise<void>;
   disposeAll(): Promise<void>;
+}
+
+/** The user's preferences, kept in settings.json. */
+export interface SettingsStore {
+  /** `auto` until the user chooses; `manual`, which asks most, if unreadable. */
+  getMode(): Promise<PermissionMode>;
+  setMode(mode: PermissionMode): Promise<Result<void>>;
 }

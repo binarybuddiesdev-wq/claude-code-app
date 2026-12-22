@@ -75,3 +75,9 @@ verify-implementation, git-commit.
 Replies stalled on tool requests, so the approval card was built now: Allow once and
 Deny (S23 to S26). Still Phase 3: line diffs against the current file, Deny reason,
 Always allow, activity rows, permission modes.
+
+## Auto mode (owner's decision, 2026-12-22)
+
+F5 changed: Auto is the default and the mode menu sits under the composer. Tried with
+CLI 2.1.355: a file write and a command ran without an approval request. Also pulled
+forward: tool rows and the working indicator.

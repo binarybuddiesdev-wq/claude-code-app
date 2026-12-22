@@ -3,6 +3,7 @@ import type { Item } from "../../stores/apply-event";
 import { CopyButton, type Copy } from "../../ui/CopyButton";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { ERROR_MESSAGES } from "../health/error-messages";
+import { ActivityStep } from "./ActivityStep";
 import styles from "./chat.module.css";
 import { Markdown } from "./Markdown";
 
@@ -41,6 +42,8 @@ export const Message = memo(function Message(props: {
       );
     case "error":
       return <div className={styles["notice"]}>{item.text}</div>;
+    case "tool":
+      return <ActivityStep item={item} />;
     case "approval":
       return (
         <ApprovalCard

@@ -5,7 +5,9 @@ import styles from "./menu.module.css";
 export interface MenuItem {
   readonly id: string;
   readonly label: string;
-  readonly icon: ReactNode;
+  readonly icon?: ReactNode;
+  /** A second, muted line. */
+  readonly description?: string;
   /** Shown on hover, for labels that are shortened. */
   readonly hint?: string;
   readonly isSelected?: boolean;
@@ -17,6 +19,10 @@ export function Menu(props: {
   readonly label: string;
   readonly button: ReactNode;
   readonly items: readonly MenuItem[];
+  readonly heading?: string;
+  readonly opens?: "up" | "down";
+  /** Which edge of the button the list lines up with. */
+  readonly align?: "start" | "end";
 }) {
   const [isOpen, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -64,11 +70,22 @@ export function Menu(props: {
       </button>
       {isOpen && (
         <div
-          className={styles["list"]}
+          className={[
+            styles["list"],
+            props.opens === "up" && styles["up"],
+            props.align === "end" && styles["end"],
+          ]
+            .filter(Boolean)
+            .join(" ")}
           role="menu"
           aria-label={props.label}
           ref={list}
         >
+          {props.heading !== undefined && (
+            <div className={styles["heading"]} aria-hidden="true">
+              {props.heading}
+            </div>
+          )}
           {props.items.map((item, index) => (
             <button
               key={item.id}
@@ -83,7 +100,12 @@ export function Menu(props: {
               }}
             >
               {item.icon}
-              <span>{item.label}</span>
+              <span>
+                {item.label}
+                {item.description !== undefined && (
+                  <small>{item.description}</small>
+                )}
+              </span>
               {item.isSelected === true && <Icon name="check" />}
             </button>
           ))}

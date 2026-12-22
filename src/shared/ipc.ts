@@ -4,6 +4,8 @@ import {
   ChatEventSchema,
   ApprovalDecisionSchema,
   type ApprovalDecision,
+  PermissionModeSchema,
+  type PermissionMode,
 } from "./chat";
 import type { Result } from "./errors";
 
@@ -16,6 +18,8 @@ export const CHANNELS = {
   chatsSend: "chats:send",
   chatsStop: "chats:stop",
   approvalsAnswer: "approvals:answer",
+  modeGet: "mode:get",
+  modeSet: "mode:set",
   openExternal: "shell:open-external",
   copyText: "shell:copy-text",
   chatEvent: "chat:event",
@@ -39,6 +43,9 @@ export const ApprovalAnswerRequestSchema = z.strictObject({
   chatId: z.uuid(),
   requestId: z.string().min(1).max(200),
   decision: ApprovalDecisionSchema,
+});
+export const ModeSetRequestSchema = z.strictObject({
+  mode: PermissionModeSchema,
 });
 export const OpenExternalRequestSchema = z.strictObject({
   url: z.string().max(8000),
@@ -94,6 +101,10 @@ export interface Api {
       requestId: string,
       decision: ApprovalDecision,
     ): Promise<Result<void>>;
+  };
+  readonly mode: {
+    get(): Promise<Result<PermissionMode>>;
+    set(mode: PermissionMode): Promise<Result<void>>;
   };
   readonly shell: {
     openExternal(url: string): Promise<Result<void>>;

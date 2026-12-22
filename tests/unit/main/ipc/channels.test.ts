@@ -18,6 +18,7 @@ import {
   FakeLocator,
   FakeShell,
   FakeWorkspace,
+  FakeSettingsStore,
 } from "../../../fakes/fake-ports";
 import { fakeTransports } from "../../../fakes/fake-transport";
 
@@ -45,6 +46,7 @@ function setup() {
     new ChatService({
       folders,
       workspace: new FakeWorkspace(),
+      settings: new FakeSettingsStore(),
       locator,
       manager,
       sink: new FakeEventSink(),
@@ -70,6 +72,8 @@ const CASES: [string, unknown, unknown][] = [
     { chatId: ID, requestId: "r1", decision: { behavior: "deny" } },
     { chatId: ID, requestId: "r1", decision: { behavior: "allowAlways" } },
   ],
+  [CHANNELS.modeGet, undefined, "auto"],
+  [CHANNELS.modeSet, { mode: "manual" }, { mode: "bypassPermissions" }],
   [CHANNELS.copyText, { text: "a" }, { text: 1 }],
 ];
 

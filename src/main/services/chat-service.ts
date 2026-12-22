@@ -1,4 +1,4 @@
-import type { ApprovalDecision } from "../../shared/chat";
+import type { ApprovalDecision, PermissionMode } from "../../shared/chat";
 import { err, ok, type Result } from "../../shared/errors";
 import type {
   ChatSession,
@@ -7,12 +7,14 @@ import type {
   FolderStore,
   SessionChat,
   SessionManager,
+  SettingsStore,
   Workspace,
 } from "../ports";
 
 export interface ChatServiceDependencies {
   readonly folders: FolderStore;
   readonly workspace: Workspace;
+  readonly settings: SettingsStore;
   readonly locator: ClaudeLocator;
   readonly manager: SessionManager;
   readonly sink: EventSink;
@@ -46,11 +48,27 @@ export class ChatService {
     const { path: executable } = found.value;
     const chatId = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
-    const chat = { chatId, sessionId, cwd, executable };
+    const mode = await this.deps.settings.getMode();
+    const chat = { chatId, sessionId, cwd, executable, mode };
     this.chats.set(chatId, chat);
     // A slow, older request must not stop the process of a newer one.
     if (request === this.requests) await this.warm(chat);
     return ok({ chatId });
+  }
+
+  async getMode(): Promise<Result<PermissionMode>> {
+    return ok(await this.deps.settings.getMode());
+  }
+
+  /** Saved first, so a mode that cannot be remembered changes nothing. */
+  async setMode(mode: PermissionMode): Promise<Result<void>> {
+    const saved = await this.deps.settings.setMode(mode);
+    if (!saved.ok) return saved;
+    for (const [chatId, chat] of this.chats) {
+      this.chats.set(chatId, { ...chat, mode });
+      this.deps.manager.find(chatId)?.setMode(mode);
+    }
+    return saved;
   }
 
   /** The session accepts only an id it is waiting on, and only once (S24). */

@@ -192,3 +192,62 @@
   background: var(--bg-input);
   box-shadow: var(--shadow);
 }
+
+.step {
+  padding: 0 16px;
+  color: var(--text-muted);
+}
+
+.step summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.step summary:hover {
+  color: var(--text);
+}
+
+.step summary svg {
+  transform: rotate(-90deg);
+}
+
+.step[open] summary svg {
+  transform: none;
+}
+
+.step pre {
+  max-height: 240px;
+  margin: 8px 0 0;
+  overflow: auto;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+  white-space: pre-wrap;
+}
+
+.working {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  color: var(--text-muted);
+}
+
+.working::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
