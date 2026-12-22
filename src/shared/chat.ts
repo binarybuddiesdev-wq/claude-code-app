@@ -22,6 +22,24 @@ export const MODEL_CHOICES = [
 export const ModelChoiceSchema = z.enum(MODEL_CHOICES);
 export type ModelChoice = z.infer<typeof ModelChoiceSchema>;
 
+/** Spec F10. `default` leaves the effort to Claude Code. */
+export const EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"] as const;
+export const EffortLevelSchema = z.enum(EFFORT_LEVELS);
+export type EffortLevel = z.infer<typeof EffortLevelSchema>;
+export const EffortChoiceSchema = z.enum(["default", ...EFFORT_LEVELS]);
+export type EffortChoice = z.infer<typeof EffortChoiceSchema>;
+
+/** What this Claude Code offers: names with their versions, and what Default is. */
+export interface Catalog {
+  readonly models: readonly {
+    readonly value: string;
+    readonly name: string;
+    readonly effortLevels: readonly EffortLevel[];
+  }[];
+  readonly defaultModel?: string;
+  readonly defaultEffort?: EffortLevel;
+}
+
 export const ApprovalDecisionSchema = z.discriminatedUnion("behavior", [
   z.object({ behavior: z.literal("allow") }).readonly(),
   z

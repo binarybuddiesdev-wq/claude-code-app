@@ -138,6 +138,15 @@ Reply: `{"type":"control_response","response":{"subtype":"success","request_id":
 **2.1.355:** `auto` works with `-p`, both at start and by this request; a file write and a
 command ran with no approval request. `manual` is reported as `default` in `init`.
 
+### Models and effort (Tested, 2.1.355)
+
+`{"subtype":"initialize"}` answers with `models`: `value`, `resolvedModel`, `displayName`,
+`supportedEffortLevels`. It also carries account details, which the app does not read.
+`{"subtype":"get_settings"}` answers with `applied.model` and `applied.effort`.
+`--effort <low|medium|high|xhigh|max>` sets the effort at start, and
+`{"subtype":"apply_flag_settings","settings":{"effortLevel":"high"}}` changes it (`null`
+for the default). The app sends no other setting.
+
 ### Change model (Tested)
 
 ```json

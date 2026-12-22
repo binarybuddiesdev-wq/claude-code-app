@@ -312,6 +312,38 @@ describe("ChatService with the real session manager", () => {
     expect(context.settings.model).toBe("opus");
   });
 
+  it("starts in the remembered effort and changes it (F10)", async () => {
+    const context = await setup();
+    context.settings.effort = "low";
+    const chatId = await context.create();
+    expect(context.started[0]?.start.effort).toBe("low");
+
+    expect((await context.service.setEffort("max", chatId)).ok).toBe(true);
+
+    expect(context.started[0]?.written.at(-1)).toContain('"effortLevel":"max"');
+  });
+
+  it("lists the models the started process reports, and keeps them", async () => {
+    const context = await setup();
+    await context.create();
+
+    const listed = context.service.listModels();
+    for (const response of [
+      { models: [{ value: "opus", displayName: "Opus 9" }] },
+      { applied: { model: "claude-a", effort: null } },
+    ]) {
+      context.started[0]?.say({
+        type: "control_response",
+        response: { subtype: "success", request_id: "x", response },
+      });
+    }
+
+    const expected = { value: { models: [{ name: "Opus 9" }] } };
+    expect(await listed).toMatchObject(expected);
+    context.service.send(await context.create(), "hi");
+    expect(await context.service.listModels()).toBeDefined();
+  });
+
   it("passes on a missing claude.exe", async () => {
     const context = await setup();
     context.locator.result = err("CLAUDE_NOT_FOUND", "gone");

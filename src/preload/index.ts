@@ -39,7 +39,12 @@ const api: Api = {
   },
   model: {
     get: () => call(CHANNELS.modelGet),
+    list: () => call(CHANNELS.modelList),
     set: (model, chatId) => call(CHANNELS.modelSet, { model, chatId }),
+  },
+  effort: {
+    get: () => call(CHANNELS.effortGet),
+    set: (effort, chatId) => call(CHANNELS.effortSet, { effort, chatId }),
   },
   shell: {
     openExternal: (url) => call(CHANNELS.openExternal, { url }),

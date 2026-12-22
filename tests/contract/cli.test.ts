@@ -69,6 +69,7 @@ function chat(options: Partial<SessionStart> = {}) {
     isResume: false,
     mode: "manual",
     model: "haiku",
+    effort: "default",
     addDir: undefined,
     ...options,
   };

@@ -1,7 +1,9 @@
 import type {
   ApprovalDecision,
+  Catalog,
   ChatEvent,
   ChatStatus,
+  EffortChoice,
   ModelChoice,
   PermissionMode,
 } from "../../shared/chat";
@@ -16,11 +18,15 @@ import type {
   SessionState,
   TransportFactory,
 } from "../ports";
+import { CatalogRequest } from "./catalog-request";
 import {
   allowLine,
   denyLine,
+  getSettingsLine,
+  initializeLine,
   interruptLine,
   parseLine,
+  setEffortLine,
   setModeLine,
   setModelLine,
   unsupportedRequestLine,
@@ -52,6 +58,7 @@ export class Session implements ChatSession {
   private isStopRequested = false;
   private isSessionLost = false;
   private controlCount = 0;
+  private asked: CatalogRequest | undefined;
 
   constructor(
     private readonly factory: TransportFactory,
@@ -100,6 +107,24 @@ export class Session implements ChatSession {
     this.transport?.write(setModelLine(this.nextControlId(), model));
   }
 
+  setEffort(effort: EffortChoice): void {
+    this.start = { ...this.start, effort };
+    this.transport?.write(setEffortLine(this.nextControlId(), effort));
+  }
+
+  catalog(): Promise<Catalog> {
+    if (this.transport === undefined) return Promise.resolve({ models: [] });
+    if (this.asked === undefined) {
+      this.asked = new CatalogRequest(() => ({
+        model: this.start.model === "default",
+        effort: this.start.effort === "default",
+      }));
+      this.transport.write(initializeLine(this.nextControlId()));
+      this.transport.write(getSettingsLine(this.nextControlId()));
+    }
+    return this.asked.result;
+  }
+
   answerApproval(requestId: string, decision: ApprovalDecision): Result<void> {
     const ask = this.pending.get(requestId);
     if (ask === undefined) {
@@ -118,6 +143,7 @@ export class Session implements ChatSession {
     this.denyPending();
     // Let go first, so the exit this causes is not reported as a crash.
     this.transport = undefined;
+    this.asked?.finish();
     if (this.isTurnActive()) {
       this.endTurn({ kind: "turn_end", outcome: "stopped" });
     }
@@ -128,6 +154,7 @@ export class Session implements ChatSession {
   private open(): ProcessTransport {
     const transport = this.factory(this.start);
     this.transport = transport;
+    this.asked = undefined;
     this.stderr = "";
     this.hasSeenInit = false;
     this.isSessionLost = false;
@@ -178,6 +205,10 @@ export class Session implements ChatSession {
         break;
       case "control_error":
         this.notice(message.text);
+        break;
+      case "models":
+      case "applied":
+        this.asked?.receive(message);
         break;
       case "result":
         this.finished(message);
@@ -262,6 +293,7 @@ export class Session implements ChatSession {
   private exited(info: ExitInfo): void {
     // The process is gone, so the denials are recorded but not written.
     this.transport = undefined;
+    this.asked?.finish();
     this.denyPending();
     const wasActive = this.isTurnActive();
     this.state = "stopped";

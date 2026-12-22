@@ -3,7 +3,15 @@
  * tolerant: unknown types and extra fields are ignored and nothing throws.
  */
 import { z } from "zod";
-import type { ChatEvent, ModelChoice, PermissionMode } from "../../shared/chat";
+import {
+  EffortLevelSchema,
+  type Catalog,
+  type ChatEvent,
+  type EffortChoice,
+  type EffortLevel,
+  type ModelChoice,
+  type PermissionMode,
+} from "../../shared/chat";
 import type { OutgoingMessage } from "../ports";
 
 export type CliMessage =
@@ -22,6 +30,12 @@ export type CliMessage =
     }
   | { readonly kind: "unsupported_request"; readonly requestId: string }
   | { readonly kind: "control_error"; readonly text: string }
+  | { readonly kind: "models"; readonly models: readonly CliModel[] }
+  | {
+      readonly kind: "applied";
+      readonly model: string;
+      readonly effort?: EffortLevel;
+    }
   | {
       readonly kind: "result";
       readonly isError: boolean;
@@ -86,8 +100,31 @@ const CanUseTool = z.object({
   input: z.record(z.string(), z.unknown()),
 });
 const ControlResponse = z.object({
-  response: z.object({ subtype: z.string(), error: z.string().optional() }),
+  response: z.object({
+    subtype: z.string(),
+    error: z.string().optional(),
+    response: z.unknown().optional(),
+  }),
 });
+const effortLevel = (value: unknown) => EffortLevelSchema.safeParse(value).data;
+// Only these fields are read; the same reply also holds account details.
+const Models = z.object({
+  models: z.array(
+    z.object({
+      value: z.string(),
+      resolvedModel: z.string().optional(),
+      displayName: z.string(),
+      supportedEffortLevels: z.array(z.string()).optional(),
+    }),
+  ),
+});
+const Applied = z.object({
+  applied: z.object({ model: z.string(), effort: z.string().nullish() }),
+});
+export type CliModel = Catalog["models"][number] & {
+  /** The full model name behind an alias. */
+  readonly resolved: string | undefined;
+};
 const Result = z.object({
   is_error: z.boolean(),
   result: z.string().optional(),
@@ -241,9 +278,35 @@ function parseControlRequest(json: unknown): CliMessage | undefined {
 
 function parseControlResponse(json: unknown): CliMessage {
   const response = ControlResponse.safeParse(json).data?.response;
-  return response?.subtype === "error"
-    ? { kind: "control_error", text: response.error ?? "Request refused" }
-    : ignored("control_response");
+  if (response?.subtype === "error") {
+    return { kind: "control_error", text: response.error ?? "Request refused" };
+  }
+  return parseAnswer(response?.response) ?? ignored("control_response");
+}
+
+function parseAnswer(body: unknown): CliMessage | undefined {
+  const listed = Models.safeParse(body);
+  if (listed.success) {
+    const models = listed.data.models
+      .filter((model) => model.value !== "default")
+      .map((model) => ({
+        value: model.value,
+        name: model.displayName,
+        resolved: model.resolvedModel,
+        effortLevels: (model.supportedEffortLevels ?? []).flatMap(
+          (level) => effortLevel(level) ?? [],
+        ),
+      }));
+    return { kind: "models", models };
+  }
+  const applied = Applied.safeParse(body).data?.applied;
+  if (applied === undefined) return undefined;
+  const effort = effortLevel(applied.effort);
+  return {
+    kind: "applied",
+    model: applied.model,
+    ...(effort === undefined ? {} : { effort }),
+  };
 }
 
 function parseResult(json: unknown): CliMessage | undefined {
@@ -328,5 +391,21 @@ export function setModelLine(requestId: string, model: ModelChoice): string {
   return requestLine(requestId, {
     subtype: "set_model",
     ...(model === "default" ? {} : { model }),
+  });
+}
+
+export function initializeLine(requestId: string): string {
+  return requestLine(requestId, { subtype: "initialize" });
+}
+
+export function getSettingsLine(requestId: string): string {
+  return requestLine(requestId, { subtype: "get_settings" });
+}
+
+export function setEffortLine(requestId: string, effort: EffortChoice): string {
+  // Only this one setting, for this process; nothing is written to disk.
+  return requestLine(requestId, {
+    subtype: "apply_flag_settings",
+    settings: { effortLevel: effort === "default" ? null : effort },
   });
 }

@@ -1,4 +1,10 @@
-import type { ChatEvent, ModelChoice, PermissionMode } from "../../shared/chat";
+import type {
+  Catalog,
+  ChatEvent,
+  EffortChoice,
+  ModelChoice,
+  PermissionMode,
+} from "../../shared/chat";
 import type { AppError, AppErrorCode } from "../../shared/errors";
 import type { Api, Folder, Health } from "../../shared/ipc";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
@@ -20,6 +26,8 @@ export interface AppState {
   readonly mode: PermissionMode;
   readonly folderError: AppErrorCode | null;
   readonly model: ModelChoice;
+  readonly effort: EffortChoice;
+  readonly catalog: Catalog;
   readonly chatId: string | null;
   readonly chat: ChatView;
 }
@@ -33,6 +41,8 @@ const initial: AppState = {
   mode: "manual",
   folderError: null,
   model: "default",
+  effort: "default",
+  catalog: { models: [] },
   chatId: null,
   chat: emptyChat,
 };
@@ -51,7 +61,16 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   function prepare(): void {
     const folderId = getState().folder?.folderId ?? null;
-    ahead = { folderId, created: api.chats.create(folderId) };
+    const created = api.chats.create(folderId);
+    ahead = { folderId, created };
+    void created.then(loadCatalog);
+  }
+
+  /** Model versions come from the started process, so they arrive a little later. */
+  async function loadCatalog(): Promise<void> {
+    if (getState().catalog.defaultModel !== undefined) return;
+    const listed = await api.model.list();
+    if (listed.ok) setState({ catalog: listed.value });
   }
 
   /** The prepared chat for this folder, or a new one when there is none that worked. */
@@ -99,6 +118,8 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (mode.ok) setState({ mode: mode.value });
     const model = await api.model.get();
     if (model.ok) setState({ model: model.value });
+    const effort = await api.effort.get();
+    if (effort.ok) setState({ effort: effort.value });
     prepare();
     await loadRecent();
   }
@@ -146,6 +167,12 @@ export function createAppStore(api: Api, schedule: Schedule) {
   async function setModel(model: ModelChoice): Promise<void> {
     const saved = await api.model.set(model, getState().chatId);
     if (saved.ok) setState({ model });
+    else fail(saved.error);
+  }
+
+  async function setEffort(effort: EffortChoice): Promise<void> {
+    const saved = await api.effort.set(effort, getState().chatId);
+    if (saved.ok) setState({ effort });
     else fail(saved.error);
   }
 
@@ -216,6 +243,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     newChat,
     setMode: (mode: PermissionMode) => void setMode(mode),
     setModel: (model: ModelChoice) => void setModel(model),
+    setEffort: (effort: EffortChoice) => void setEffort(effort),
     declineTrust: () => {
       setState({ pendingTrust: null });
     },

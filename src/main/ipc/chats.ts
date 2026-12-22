@@ -1,6 +1,7 @@
 import {
   ApprovalAnswerRequestSchema,
   CHANNELS,
+  EffortSetRequestSchema,
   ModeSetRequestSchema,
   ModelSetRequestSchema,
   NoRequestSchema,
@@ -31,6 +32,11 @@ export function registerChatChannels(handle: Handle, chats: ChatService): void {
   handle(CHANNELS.modelGet, NoRequestSchema, () => chats.getModel());
   handle(CHANNELS.modelSet, ModelSetRequestSchema, ({ model, chatId }) =>
     chats.setModel(model, chatId),
+  );
+  handle(CHANNELS.modelList, NoRequestSchema, () => chats.listModels());
+  handle(CHANNELS.effortGet, NoRequestSchema, () => chats.getEffort());
+  handle(CHANNELS.effortSet, EffortSetRequestSchema, ({ effort, chatId }) =>
+    chats.setEffort(effort, chatId),
   );
   handle(CHANNELS.chatsStop, ChatIdRequestSchema, ({ chatId }) =>
     Promise.resolve(chats.stop(chatId)),

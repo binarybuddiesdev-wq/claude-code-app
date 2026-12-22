@@ -12,6 +12,7 @@ const start: SessionStart = {
   isResume: false,
   mode: "manual",
   model: "default",
+  effort: "default",
   addDir: undefined,
 };
 const hello = { text: "hello", images: [] };
@@ -615,5 +616,75 @@ describe("Session warm-up", () => {
 
     expect(started).toHaveLength(2);
     expect(kinds()).toEqual(["user_message", "status:starting"]);
+  });
+});
+
+describe("models and effort (F10)", () => {
+  const answer = (response: Record<string, unknown>) => ({
+    type: "control_response",
+    response: { subtype: "success", request_id: "x", response },
+  });
+  const MODELS = answer({
+    models: [
+      { value: "default", resolvedModel: "claude-b", displayName: "Default" },
+      {
+        value: "opus",
+        resolvedModel: "claude-a",
+        displayName: "Opus 9",
+        supportedEffortLevels: ["low", "max", "turbo"],
+      },
+      {
+        value: "old",
+        resolvedModel: "claude-b",
+        displayName: "Old 1",
+        overflow: true,
+      },
+    ],
+    account: { email: "someone@example.com" },
+  });
+  const APPLIED = answer({ applied: { model: "claude-b", effort: "medium" } });
+
+  it("asks the started process once and keeps only what the menu needs", async () => {
+    const { session, cli } = setup();
+    session.warm();
+
+    const first = session.catalog();
+    const second = session.catalog();
+    cli().say(MODELS);
+    cli().say(APPLIED);
+
+    expect(cli().written.join()).toContain('"subtype":"initialize"');
+    expect(cli().written).toHaveLength(2);
+    expect(await second).toBe(await first);
+    expect(await first).toEqual({
+      models: [
+        { value: "opus", name: "Opus 9", effortLevels: ["low", "max"] },
+        { value: "old", name: "Old 1", effortLevels: [] },
+      ],
+      defaultModel: "Old 1",
+      defaultEffort: "medium",
+    });
+  });
+
+  it("is empty without a process, or when it ends first", async () => {
+    const { session, cli, started } = setup();
+    expect(await session.catalog()).toEqual({ models: [] });
+    expect(started).toHaveLength(0);
+
+    session.warm();
+    const asked = session.catalog();
+    cli().exit({ code: 1, signal: null });
+
+    expect(await asked).toEqual({ models: [] });
+  });
+
+  it("changes effort in the running process", () => {
+    const { session, cli } = running();
+
+    session.setEffort("high");
+    session.setEffort("default");
+
+    expect(cli().written.at(-2)).toContain('"effortLevel":"high"');
+    expect(cli().written.at(-1)).toContain('"effortLevel":null');
   });
 });

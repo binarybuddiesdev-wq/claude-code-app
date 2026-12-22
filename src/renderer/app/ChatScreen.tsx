@@ -25,6 +25,8 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const folderError = useSelector(store, (state) => state.folderError);
   const mode = useSelector(store, (state) => state.mode);
   const model = useSelector(store, (state) => state.model);
+  const effort = useSelector(store, (state) => state.effort);
+  const catalog = useSelector(store, (state) => state.catalog);
   const isNew = items.length === 0;
 
   const statusLine = (
@@ -36,8 +38,11 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     <div className={styles["mode"]}>
       <ModelMenu
         model={model}
+        effort={effort}
+        catalog={catalog}
         opens={isNew ? "down" : "up"}
-        onSelect={store.setModel}
+        onSelectModel={store.setModel}
+        onSelectEffort={store.setEffort}
       />
       <ModeMenu
         mode={mode}

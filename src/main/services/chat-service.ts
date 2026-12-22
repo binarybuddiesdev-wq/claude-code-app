@@ -1,5 +1,7 @@
 import type {
   ApprovalDecision,
+  Catalog,
+  EffortChoice,
   ModelChoice,
   PermissionMode,
 } from "../../shared/chat";
@@ -35,6 +37,7 @@ export class ChatService {
   /** The one started chat that has had no message yet (02 §3). */
   private unused: string | undefined;
   private requests = 0;
+  private catalog: Catalog = { models: [] };
 
   constructor(private readonly deps: ChatServiceDependencies) {}
 
@@ -80,20 +83,58 @@ export class ChatService {
     return ok((await this.deps.settings.get()).model);
   }
 
-  /** For the shown chat, the one waiting for its first message and later ones. */
+  async getEffort(): Promise<Result<EffortChoice>> {
+    return ok((await this.deps.settings.get()).effort);
+  }
+
   async setModel(
     model: ModelChoice,
     shownChatId: string | null,
   ): Promise<Result<void>> {
     const saved = await this.deps.settings.setModel(model);
     if (!saved.ok) return saved;
+    this.change(shownChatId, { model }, (session) => {
+      session.setModel(model);
+    });
+    return saved;
+  }
+
+  async setEffort(
+    effort: EffortChoice,
+    shownChatId: string | null,
+  ): Promise<Result<void>> {
+    const saved = await this.deps.settings.setEffort(effort);
+    if (!saved.ok) return saved;
+    this.change(shownChatId, { effort }, (session) => {
+      session.setEffort(effort);
+    });
+    return saved;
+  }
+
+  /** Names with versions, from the process waiting for its first message. */
+  async listModels(): Promise<Result<Catalog>> {
+    const waiting = this.deps.manager.find(this.unused ?? "");
+    if (waiting !== undefined) {
+      const found = await waiting.catalog();
+      // A process that was given a model cannot say what the default is.
+      if (found.models.length > 0) this.catalog = { ...this.catalog, ...found };
+    }
+    return ok(this.catalog);
+  }
+
+  /** For the shown chat, the one waiting for its first message and later ones. */
+  private change(
+    shownChatId: string | null,
+    part: Partial<OpenChat>,
+    tell: (session: ChatSession) => void,
+  ): void {
     for (const chatId of new Set([shownChatId, this.unused])) {
       const chat = this.chats.get(chatId ?? "");
       if (chat === undefined) continue;
-      this.chats.set(chat.chatId, { ...chat, model });
-      this.deps.manager.find(chat.chatId)?.setModel(model);
+      this.chats.set(chat.chatId, { ...chat, ...part });
+      const session = this.deps.manager.find(chat.chatId);
+      if (session !== undefined) tell(session);
     }
-    return saved;
   }
 
   /** The session accepts only an id it is waiting on, and only once (S24). */

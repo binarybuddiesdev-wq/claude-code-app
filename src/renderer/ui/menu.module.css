@@ -59,7 +59,7 @@
 
 .end.list {
   width: 288px;
-  max-height: min(360px, 50vh);
+  max-height: min(420px, 55vh);
 }
 
 .heading {
@@ -82,4 +82,27 @@
 
 .list button:focus-visible {
   background: var(--bg-hover);
+}
+
+.list:focus {
+  outline: 0;
+}
+
+.back svg {
+  transform: rotate(90deg);
+}
+
+.list .more {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--text-muted);
+}
+
+.list .more span {
+  color: var(--text);
+}
+
+.more svg {
+  transform: rotate(-90deg);
 }

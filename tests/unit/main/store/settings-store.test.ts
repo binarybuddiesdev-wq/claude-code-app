@@ -48,8 +48,20 @@ describe("FileSettingsStore", () => {
     const writes = [store.setMode("manual"), store.setModel("haiku")];
 
     // A read asked for after them sees both, so no chat starts on a stale mode.
-    expect(await store.get()).toEqual({ mode: "manual", model: "haiku" });
+    expect(await store.get()).toEqual({
+      mode: "manual",
+      model: "haiku",
+      effort: "default",
+    });
     expect((await Promise.all(writes)).every((each) => each.ok)).toBe(true);
+  });
+
+  it("remembers the effort (F10)", async () => {
+    await new FileSettingsStore(file).setEffort("high");
+
+    expect(await new FileSettingsStore(file).get()).toMatchObject({
+      effort: "high",
+    });
   });
 
   it.each(["not json", '{"mode":"bypassPermissions"}'])(

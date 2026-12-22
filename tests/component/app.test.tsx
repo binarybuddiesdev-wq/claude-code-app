@@ -799,3 +799,45 @@ describe("model picker (F10)", () => {
     expect(button("Haiku")).toBeDefined();
   });
 });
+
+describe("model versions and effort (F10)", () => {
+  const catalog = {
+    models: [
+      { value: "opus", name: "Opus 9.1", effortLevels: ["low" as const] },
+      {
+        value: "sonnet",
+        name: "Sonnet 9.2",
+        effortLevels: ["low" as const, "high" as const],
+      },
+    ],
+    defaultModel: "Sonnet 9.2",
+    defaultEffort: "medium" as const,
+  };
+  const listed = async () => {
+    const api = new FakeApi();
+    api.currentCatalog = catalog;
+    return open(api);
+  };
+  const item = (name: RegExp) => screen.getByRole("menuitemradio", { name });
+
+  it("names versions, and what Default means", async () => {
+    const { user } = await listed();
+
+    await user.click(button("Sonnet 9.2 Medium"));
+
+    expect(item(/^Opus 9\.1/)).toBeDefined();
+    expect(item(/^Default/).textContent).toContain("Sonnet 9.2");
+  });
+
+  it("changes effort from its own list, offering what the model supports", async () => {
+    const { user, api } = await listed();
+
+    await user.click(button("Sonnet 9.2 Medium"));
+    await user.click(screen.getByRole("menuitem", { name: /^Effort/ }));
+    expect(screen.queryByRole("menuitemradio", { name: "Max" })).toBeNull();
+    await user.click(item(/^High/));
+
+    expect(api.calls).toContain("effort.set high none");
+    expect(button("Sonnet 9.2 High")).toBeDefined();
+  });
+});

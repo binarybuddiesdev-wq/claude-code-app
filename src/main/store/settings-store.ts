@@ -1,7 +1,9 @@
 import { z } from "zod";
 import {
+  EffortChoiceSchema,
   ModelChoiceSchema,
   PermissionModeSchema,
+  type EffortChoice,
   type ModelChoice,
   type PermissionMode,
 } from "../../shared/chat";
@@ -12,10 +14,15 @@ import { readJson, writeJson } from "./json-file";
 const SettingsSchema = z.object({
   mode: PermissionModeSchema.default("auto"),
   model: ModelChoiceSchema.default("default"),
+  effort: EffortChoiceSchema.default("default"),
 });
-const DEFAULTS: Settings = { mode: "auto", model: "default" };
+const DEFAULTS: Settings = {
+  mode: "auto",
+  model: "default",
+  effort: "default",
+};
 /** For a file that cannot be read: the mode that asks most. */
-const CAUTIOUS: Settings = { mode: "manual", model: "default" };
+const CAUTIOUS: Settings = { ...DEFAULTS, mode: "manual" };
 
 export class FileSettingsStore implements SettingsStore {
   /** One read or write at a time, so no change is lost and none is read too early. */
@@ -33,6 +40,10 @@ export class FileSettingsStore implements SettingsStore {
 
   setModel(model: ModelChoice): Promise<Result<void>> {
     return this.change({ model });
+  }
+
+  setEffort(effort: EffortChoice): Promise<Result<void>> {
+    return this.change({ effort });
   }
 
   private change(part: Partial<Settings>): Promise<Result<void>> {

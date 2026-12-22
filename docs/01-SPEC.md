@@ -148,9 +148,12 @@ stays visible, marked as stopped.
   opens read-only with a clear message and a "Start a new chat in this folder" button.
 
 ### F10 · Model picker
-A menu under the input box, left of the mode button, listing the model aliases `fable`, `opus`, `sonnet`, `haiku` plus
-"Default" (no `--model` flag). The choice applies to the current chat and is remembered
-as the default for new chats. Changing it mid-chat takes effect on the next message.
+A menu under the input box, left of the mode button, listing the model aliases `fable`,
+`opus`, `sonnet`, `haiku` plus "Default" (no `--model` flag). Names show the version
+that Claude Code reports, such as "Sonnet 5.6"; the app holds no version numbers. The
+same menu has "Effort": `low`, `medium`, `high`, `xhigh`, `max` or "Default" (no
+`--effort` flag), limited to what the model supports. Both choices apply to the current
+chat, are remembered for new chats and take effect on the next message.
 
 ### F11 · Themes
 Light, dark and "match system", chosen in a small settings dialog. Default: match system.

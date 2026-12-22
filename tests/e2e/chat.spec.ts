@@ -193,3 +193,16 @@ test("the model menu stays inside the window (05 §6)", async ({
   await expect(page.getByRole("menu")).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
 });
+
+test("effort is chosen inside the model menu (F10)", async ({
+  appPage: page,
+}) => {
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "Default", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Effort/ }).click();
+  await page.getByRole("menuitemradio", { name: "High", exact: true }).click();
+
+  await expect(
+    page.getByRole("button", { name: "Default High" }),
+  ).toBeVisible();
+});

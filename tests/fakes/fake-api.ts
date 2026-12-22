@@ -1,6 +1,8 @@
 import type {
   ApprovalDecision,
+  Catalog,
   ChatEvent,
+  EffortChoice,
   ModelChoice,
   PermissionMode,
 } from "../../src/shared/chat";
@@ -77,8 +79,16 @@ export class FakeApi implements Api {
   currentModel: ModelChoice = "default";
   readonly model = {
     get: () => this.record("model.get", ok(this.currentModel)),
+    list: () => this.record("model.list", ok(this.currentCatalog)),
     set: (model: ModelChoice, chatId: string | null) =>
       this.record(`model.set ${model} ${chatId ?? "none"}`, ok(undefined)),
+  };
+  currentEffort: EffortChoice = "default";
+  currentCatalog: Catalog = { models: [] };
+  readonly effort = {
+    get: () => this.record("effort.get", ok(this.currentEffort)),
+    set: (effort: EffortChoice, chatId: string | null) =>
+      this.record(`effort.set ${effort} ${chatId ?? "none"}`, ok(undefined)),
   };
   readonly shell = {
     copyText: (text: string) =>

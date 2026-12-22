@@ -102,6 +102,7 @@ describe("createTransportFactory", () => {
       isResume: false,
       mode: "manual",
       model: "default",
+      effort: "default",
       addDir: undefined,
     });
     let stderr = "";

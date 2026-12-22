@@ -32,7 +32,16 @@ test("the preload exposes only the typed api object (S14)", async ({
 
   expect(exposed).toEqual({
     type: "object",
-    keys: ["health", "folders", "chats", "approvals", "mode", "model", "shell"],
+    keys: [
+      "health",
+      "folders",
+      "chats",
+      "approvals",
+      "mode",
+      "model",
+      "effort",
+      "shell",
+    ],
     hasIpcRenderer: false,
   });
 });

@@ -1,5 +1,7 @@
 import type {
   ApprovalDecision,
+  Catalog,
+  EffortChoice,
   ChatEvent,
   ModelChoice,
   PermissionMode,
@@ -37,6 +39,7 @@ export interface SessionStart {
   readonly isResume: boolean;
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
+  readonly effort: EffortChoice;
   readonly addDir: string | undefined;
 }
 
@@ -81,6 +84,9 @@ export interface ChatSession {
   stop(): void;
   setMode(mode: PermissionMode): void;
   setModel(model: ModelChoice): void;
+  setEffort(effort: EffortChoice): void;
+  /** Asked once per process; empty when none is running. */
+  catalog(): Promise<Catalog>;
   /** NOT_FOUND unless the id is pending; each request is answered once (S24). */
   answerApproval(requestId: string, decision: ApprovalDecision): Result<void>;
   onEvent(listener: (event: ChatEvent) => void): void;
@@ -134,6 +140,7 @@ export interface SessionChat {
   readonly cwd: string;
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
+  readonly effort: EffortChoice;
 }
 
 export interface SessionManager {
@@ -148,6 +155,7 @@ export interface SessionManager {
 export interface Settings {
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
+  readonly effort: EffortChoice;
 }
 
 /** The user's preferences, kept in settings.json. Calls run in the order made. */
@@ -156,4 +164,5 @@ export interface SettingsStore {
   get(): Promise<Settings>;
   setMode(mode: PermissionMode): Promise<Result<void>>;
   setModel(model: ModelChoice): Promise<Result<void>>;
+  setEffort(effort: EffortChoice): Promise<Result<void>>;
 }

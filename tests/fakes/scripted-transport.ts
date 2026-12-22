@@ -64,6 +64,16 @@ export const scriptedTransports: TransportFactory = () => {
       if (line.includes('"interrupt"')) finish(true);
       if (line.includes('"behavior":"allow"')) reply("It was allowed.");
       if (line.includes('"behavior":"deny"')) reply("It was denied.");
+      const answer = (response: unknown) => {
+        say({
+          type: "control_response",
+          response: { subtype: "success", request_id: "x", response },
+        });
+      };
+      if (line.includes('"initialize"')) answer({ models: [] });
+      if (line.includes('"get_settings"')) {
+        answer({ applied: { model: "scripted", effort: null } });
+      }
       if (!line.startsWith('{"type":"user"')) return;
       say({ type: "system", subtype: "init" });
       if (line.includes("slow")) {

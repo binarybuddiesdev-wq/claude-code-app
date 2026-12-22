@@ -80,6 +80,13 @@ const CASES: [string, unknown, unknown][] = [
     { model: "opus", chatId: null },
     { model: "gpt", chatId: null },
   ],
+  [CHANNELS.modelList, undefined, "opus"],
+  [CHANNELS.effortGet, undefined, "low"],
+  [
+    CHANNELS.effortSet,
+    { effort: "max", chatId: null },
+    { effort: "turbo", chatId: null },
+  ],
   [CHANNELS.copyText, { text: "a" }, { text: 1 }],
 ];
 

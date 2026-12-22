@@ -81,3 +81,8 @@ Always allow, activity rows, permission modes.
 F5 changed: Auto is the default and the mode menu sits under the composer. Tried with
 CLI 2.1.355: a file write and a command ran without an approval request. Also pulled
 forward: tool rows and the working indicator.
+
+## Effort and model versions (owner's request)
+
+F10 extended. The CLI reports model names and effort levels (`initialize`, `get_settings`).
+Effort changes mid-chat with `apply_flag_settings`, which carries only `effortLevel`.

@@ -11,7 +11,11 @@ import type {
   Settings,
 } from "../../src/main/ports";
 import type { ChatEvent } from "../../src/shared/chat";
-import type { ModelChoice, PermissionMode } from "../../src/shared/chat";
+import type {
+  EffortChoice,
+  ModelChoice,
+  PermissionMode,
+} from "../../src/shared/chat";
 import { err, ok, type Result } from "../../src/shared/errors";
 
 export class FakeClock implements Clock {
@@ -112,9 +116,14 @@ export class FakeWorkspace implements Workspace {
 export class FakeSettingsStore implements SettingsStore {
   mode: PermissionMode = "auto";
   model: ModelChoice = "default";
+  effort: EffortChoice = "default";
   writeResult: Result<void> = ok(undefined);
   get(): Promise<Settings> {
-    return Promise.resolve({ mode: this.mode, model: this.model });
+    return Promise.resolve({
+      mode: this.mode,
+      model: this.model,
+      effort: this.effort,
+    });
   }
   setMode(mode: PermissionMode): Promise<Result<void>> {
     if (this.writeResult.ok) this.mode = mode;
@@ -122,6 +131,10 @@ export class FakeSettingsStore implements SettingsStore {
   }
   setModel(model: ModelChoice): Promise<Result<void>> {
     if (this.writeResult.ok) this.model = model;
+    return Promise.resolve(this.writeResult);
+  }
+  setEffort(effort: EffortChoice): Promise<Result<void>> {
+    if (this.writeResult.ok) this.effort = effort;
     return Promise.resolve(this.writeResult);
   }
 }

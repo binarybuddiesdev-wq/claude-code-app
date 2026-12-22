@@ -8,6 +8,9 @@ import {
   type PermissionMode,
   ModelChoiceSchema,
   type ModelChoice,
+  EffortChoiceSchema,
+  type EffortChoice,
+  type Catalog,
 } from "./chat";
 import type { Result } from "./errors";
 
@@ -24,6 +27,9 @@ export const CHANNELS = {
   modeSet: "mode:set",
   modelGet: "model:get",
   modelSet: "model:set",
+  modelList: "model:list",
+  effortGet: "effort:get",
+  effortSet: "effort:set",
   openExternal: "shell:open-external",
   copyText: "shell:copy-text",
   chatEvent: "chat:event",
@@ -53,6 +59,10 @@ export const ModeSetRequestSchema = z.strictObject({
 });
 export const ModelSetRequestSchema = z.strictObject({
   model: ModelChoiceSchema,
+  chatId: z.uuid().nullable(),
+});
+export const EffortSetRequestSchema = z.strictObject({
+  effort: EffortChoiceSchema,
   chatId: z.uuid().nullable(),
 });
 export const OpenExternalRequestSchema = z.strictObject({
@@ -116,7 +126,12 @@ export interface Api {
   };
   readonly model: {
     get(): Promise<Result<ModelChoice>>;
+    list(): Promise<Result<Catalog>>;
     set(model: ModelChoice, chatId: string | null): Promise<Result<void>>;
+  };
+  readonly effort: {
+    get(): Promise<Result<EffortChoice>>;
+    set(effort: EffortChoice, chatId: string | null): Promise<Result<void>>;
   };
   readonly shell: {
     openExternal(url: string): Promise<Result<void>>;

@@ -34,6 +34,7 @@ export function buildArgs(start: SessionStart): string[] {
     start.isResume ? "--resume" : "--session-id",
     start.sessionId,
     ...(start.model === "default" ? [] : ["--model", start.model]),
+    ...(start.effort === "default" ? [] : ["--effort", start.effort]),
     ...(start.addDir === undefined ? [] : ["--add-dir", start.addDir]),
   ];
 }

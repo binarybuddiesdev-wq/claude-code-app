@@ -10,6 +10,7 @@ const start: SessionStart = {
   isResume: false,
   mode: "manual",
   model: "default",
+  effort: "default",
   addDir: undefined,
 };
 
@@ -27,6 +28,13 @@ const FORBIDDEN = [
 ];
 
 describe("buildArgs", () => {
+  it("passes a chosen effort, and none by default (F10)", () => {
+    expect(buildArgs(start)).not.toContain("--effort");
+    expect(buildArgs({ ...start, effort: "high" }).join(" ")).toContain(
+      "--effort high",
+    );
+  });
+
   it("builds the first start of a chat", () => {
     expect(buildArgs(start)).toEqual([
       "-p",
