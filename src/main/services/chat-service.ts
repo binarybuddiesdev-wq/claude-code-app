@@ -107,6 +107,13 @@ export class ChatService {
     return ok({ chatId });
   }
 
+  /** At quit: the chat started ahead leaves nothing behind. */
+  async close(): Promise<void> {
+    if (this.unused !== undefined) {
+      await this.deps.attachments.discard(this.unused);
+    }
+  }
+
   async getMode(): Promise<Result<PermissionMode>> {
     return ok((await this.deps.settings.get()).mode);
   }

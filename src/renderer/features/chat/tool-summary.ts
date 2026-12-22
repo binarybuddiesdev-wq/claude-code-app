@@ -20,6 +20,9 @@ export function toolSummary(
   if (typeof value !== "string") return "";
   // A file is known by its name; the whole path is inside the row.
   const shown =
-    field === "file_path" ? (value.split(/[\\/]/).at(-1) ?? "") : value;
+    field === "file_path"
+      ? // An attached file is stored with an id in front, which says nothing.
+        (value.split(/[\\/]/).at(-1) ?? "").replace(/^[0-9a-f-]{36}-/, "")
+      : value;
   return shown.split("\n")[0] ?? "";
 }

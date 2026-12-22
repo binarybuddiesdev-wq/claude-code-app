@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ChatHistory } from "../../../../src/main/services/chat-history";
@@ -595,6 +595,19 @@ describe("ChatService with the real session manager", () => {
     await sending;
 
     expect(context.started.at(-1)?.start.mode).toBe("manual");
+  });
+
+  it("leaves no folder for the chat that was started ahead", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+    const folder = context.started[0];
+    context.manager.find(chatId)?.warm();
+    const addDir = (folder ?? context.started[0])?.start.addDir ?? "";
+
+    await context.service.close();
+
+    expect(addDir).not.toBe("");
+    expect(existsSync(addDir)).toBe(false);
   });
 
   it("passes on a missing claude.exe", async () => {

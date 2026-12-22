@@ -898,6 +898,11 @@ describe("activity rows (F3)", () => {
   it.each([
     ["Read", { file_path: "C:\\dev\\app\\main.ts" }, "main.ts"],
     ["Grep", { pattern: "TODO", path: "src" }, "TODO"],
+    [
+      "Read",
+      { file_path: "C:\\x\\33333333-3333-4333-8333-333333333333-a.txt" },
+      "a.txt",
+    ],
     ["WebFetch", { url: "https://example.com/a" }, "https://example.com/a"],
     ["mcp__x__y", { id: 4 }, ""],
   ])("summarises %s", async (toolName, input, summary) => {

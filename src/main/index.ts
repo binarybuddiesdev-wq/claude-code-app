@@ -169,6 +169,7 @@ function main(): void {
     event.preventDefault();
     void manager
       .disposeAll()
+      .then(() => chats.close())
       .then(() => chatStore.list())
       .finally(() => {
         isDisposed = true;
