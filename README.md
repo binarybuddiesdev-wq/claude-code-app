@@ -4,8 +4,20 @@ A private Windows desktop chat app that drives the locally installed Claude Code
 The name was chosen by the owner for a personal tool. It is not an Anthropic product and
 must not be presented or distributed as one.
 
-**Status:** design complete, nothing built yet. This folder holds the documents an
-implementing agent needs to build the app.
+**Status:** Phases 0 to 7 of [docs/06-PLAN.md](docs/06-PLAN.md) are built; most are not yet
+reviewed. How to use it: [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
+
+## Building the installer
+
+Needs Node 24 or newer and pnpm 11.15.1.
+
+```
+pnpm install --frozen-lockfile
+pnpm package
+```
+
+The installer is written to `dist/`. It installs for the current user only and needs no
+administrator rights. It is not signed, so Windows asks before running it.
 
 ## What it is, in one paragraph
 

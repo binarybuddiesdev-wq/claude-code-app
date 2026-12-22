@@ -1,0 +1,62 @@
+# Using Claude Code App
+
+## Before the first start
+
+Install Claude Code and sign in once from a terminal. The app uses that login and never
+sees your password or token.
+
+## Installing
+
+Run `Claude Code App Setup <version>.exe`. It installs for you only, with no
+administrator rights. The installer is not signed, so Windows shows a warning first:
+choose "More info", then "Run anyway".
+
+## Chatting
+
+- Type and press Enter. Shift+Enter starts a new line.
+- A chat runs in the app's own folder unless you choose one under the message box. A
+  new folder asks whether you trust it.
+- Attach with the plus button, by dropping files on the window or by pasting a picture:
+  10 files at most, 5 MB per image, 20 MB per other file.
+
+## Permissions
+
+The mode button under the message box decides what Claude may do without asking.
+
+| Mode | What happens |
+|---|---|
+| Manual | Claude asks before using tools that need your permission. |
+| Accept edits | File edits in the folder apply without asking. Commands still ask. |
+| Plan | Claude only reads and proposes a plan. |
+| Auto | Claude runs on its own, without asking unless something looks unsafe. |
+
+The app starts in Auto. A request is answered only by clicking its card.
+
+## Settings
+
+Ctrl+, or the Settings button: theme, default model, default mode, where Claude Code
+was found, and the data folder.
+
+## Keyboard
+
+| Keys | Action |
+|---|---|
+| Ctrl+N | New chat |
+| Ctrl+K | Search chats |
+| Ctrl+B | Show or hide the sidebar |
+| Ctrl+, | Settings |
+| Esc | Stop the reply |
+
+## Your data
+
+Chats and attached files are kept in `%APPDATA%\Claude Code App\`, unencrypted. The
+app's own working folder is `Documents\Claude Code App`. Claude Code keeps its own copy
+of each session under your user folder. Deleting a chat here removes the app's copy.
+Uninstalling keeps your data.
+
+## If something is wrong
+
+- "Claude Code was not found": install it, then press Retry.
+- Signed out: run `claude` in a terminal and sign in.
+- A chat is read-only: Claude Code no longer has that session. Start a new chat.
+- Slow first reply: your own Claude Code plugins and servers load first.
