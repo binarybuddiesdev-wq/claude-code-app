@@ -264,7 +264,7 @@ describe("chat (F2, F6)", () => {
     await user.type(box(), "hello{Enter}");
 
     expect(screen.getByRole("log").textContent).toContain(
-      "This folder cannot be used.",
+      "This folder is not trusted.",
     );
     expect(button("Send")).toBeDefined();
   });

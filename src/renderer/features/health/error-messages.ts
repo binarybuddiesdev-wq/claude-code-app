@@ -7,7 +7,8 @@ export const ERROR_MESSAGES: Readonly<Record<AppErrorCode, string>> = {
     "Open a terminal, run `claude`, log in, then click Retry.",
   SESSION_LOST: "Claude Code no longer has this conversation.",
   SESSION_BUSY: "A reply is still in progress.",
-  FOLDER_NOT_TRUSTED: "This folder cannot be used.",
+  FOLDER_NOT_TRUSTED:
+    "This folder is not trusted. Choose it with “Add folder…” to review it.",
   ATTACHMENT_TOO_LARGE: "That file is too large.",
   ATTACHMENT_BAD_TYPE: "That file type is not supported.",
   ATTACHMENT_LIMIT: "Too many attachments.",

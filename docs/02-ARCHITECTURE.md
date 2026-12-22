@@ -147,6 +147,7 @@ Everything lives under `%APPDATA%\Claude Code App\` (Electron `app.getPath('user
 ```
 settings.json                 theme, default model, default mode
 folders.json                  [{id, path, name, trusted, lastUsedAt}]
+workspace.json                {path}: the app made this workspace folder (S29)
 chats/
   index.json                  [{id, sessionId, title, folderId, createdAt, updatedAt,
                                 model, mode, sessionLost}]

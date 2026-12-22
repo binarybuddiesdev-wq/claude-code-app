@@ -26,11 +26,11 @@ import { systemClock } from "./platform/clock";
 import { createDialogs } from "./platform/dialogs";
 import { ConsoleLogger } from "./platform/logger";
 import { createShell } from "./platform/shell";
-import { createWorkspace } from "./platform/workspace";
 import { ChatService } from "./services/chat-service";
 import { FolderService } from "./services/folder-service";
 import { HealthService } from "./services/health-service";
 import { FileFolderStore } from "./store/folder-store";
+import { createWorkspace } from "./store/workspace";
 import {
   APP_ENTRY_URL,
   APP_ORIGIN,
@@ -105,7 +105,10 @@ function main(): void {
   );
   const chats = new ChatService({
     folders,
-    workspace: createWorkspace(() => app.getPath("documents")),
+    workspace: createWorkspace(
+      () => app.getPath("documents"),
+      join(app.getPath("userData"), "workspace.json"),
+    ),
     locator,
     manager,
     sink: {

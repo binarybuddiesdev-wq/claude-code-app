@@ -109,7 +109,10 @@ export interface Dialogs {
 }
 
 export interface Workspace {
-  /** The folder for chats without a chosen one (F1), created when missing; IO_ERROR. */
+  /**
+   * The folder for chats without a chosen one (F1), created when missing.
+   * FOLDER_NOT_TRUSTED for one the app did not make; IO_ERROR.
+   */
   ensure(): Promise<Result<string>>;
 }
 
