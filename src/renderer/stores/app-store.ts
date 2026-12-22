@@ -13,7 +13,7 @@ export interface AppState {
   readonly health: HealthState;
   readonly isWarningDismissed: boolean;
   readonly recent: readonly Folder[];
-  /** Always a trusted folder. */
+  /** A trusted folder, or null for none (F1). */
   readonly folder: Folder | null;
   readonly pendingTrust: Folder | null;
   readonly folderError: AppErrorCode | null;
@@ -82,9 +82,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
     else setState({ folderError: recent.error.code });
   }
 
-  function selectFolder(folder: Folder): void {
+  function selectFolder(folder: Folder | null): void {
     setState(
-      folder.trusted
+      folder === null || folder.trusted
         ? { folder, pendingTrust: null, folderError: null }
         : { pendingTrust: folder, folderError: null },
     );
@@ -92,12 +92,12 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   async function send(text: string): Promise<void> {
     const { folder, chat } = getState();
-    if (folder === null || chat.status !== "idle") return;
+    if (chat.status !== "idle") return;
     // Before the first await, so a second Enter cannot send twice.
     apply([{ kind: "status", status: "starting" }]);
     let { chatId } = getState();
     if (chatId === null) {
-      const created = await api.chats.create(folder.folderId);
+      const created = await api.chats.create(folder?.folderId ?? null);
       if (!created.ok) {
         fail(created.error);
         return;

@@ -9,6 +9,7 @@ import {
   FakeEventSink,
   FakeFolderStore,
   FakeLocator,
+  FakeWorkspace,
 } from "../../../fakes/fake-ports";
 import { FakeLogger } from "../../../fakes/fake-logger";
 import { fakeTransports } from "../../../fakes/fake-transport";
@@ -120,7 +121,14 @@ describe("ChatService with the real session manager", () => {
       executables.push(executable);
       return factory;
     }, new FakeLogger());
-    const service = new ChatService({ folders: store, locator, manager, sink });
+    const workspace = new FakeWorkspace();
+    const service = new ChatService({
+      folders: store,
+      workspace,
+      locator,
+      manager,
+      sink,
+    });
     const added = await store.upsert(path, "app");
     const folderId = added.ok ? added.value.folderId : "";
     const create = async () => {
@@ -138,6 +146,7 @@ describe("ChatService with the real session manager", () => {
       manager,
       service,
       folderId,
+      workspace,
       create,
     };
   }
@@ -161,6 +170,24 @@ describe("ChatService with the real session manager", () => {
     ]) {
       expect(result).toMatchObject({ error: { code: "NOT_FOUND" } });
     }
+  });
+
+  it("runs a chat with no folder in the app's workspace (F1)", async () => {
+    const context = await setup();
+
+    const chat = await context.service.create(null);
+    if (!chat.ok) throw new Error(chat.error.message);
+    context.service.send(chat.value.chatId, "hi");
+
+    expect(context.locator.asked).toEqual(["C:\\workspace"]);
+    expect(context.started[0]?.start).toMatchObject({ cwd: "C:\\workspace" });
+  });
+
+  it("passes on a workspace that cannot be made", async () => {
+    const context = await setup();
+    context.workspace.result = err("IO_ERROR", "denied");
+
+    expect(await context.service.create(null)).toBe(context.workspace.result);
   });
 
   it("passes on a missing claude.exe", async () => {

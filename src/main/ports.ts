@@ -108,6 +108,11 @@ export interface Dialogs {
   pickFolder(): Promise<string | null>;
 }
 
+export interface Workspace {
+  /** The folder for chats without a chosen one (F1), created when missing; IO_ERROR. */
+  ensure(): Promise<Result<string>>;
+}
+
 export interface Shell {
   /** The caller has already checked the scheme (S12). */
   openExternal(url: URL): Promise<void>;

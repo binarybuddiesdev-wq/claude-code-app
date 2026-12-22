@@ -1,14 +1,28 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { _electron as electron } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // One app for all tests here: each step builds on the one before.
 test.describe.configure({ mode: "serial" });
 
+test("a chat starts straight away, in the app's own folder (F1)", async ({
+  appPage: page,
+  sandbox,
+}) => {
+  await page.getByRole("textbox", { name: "Message" }).fill("sample");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("table")).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  expect(existsSync(join(sandbox.userData, "Claude Code App"))).toBe(true);
+  await page.getByRole("button", { name: "New", exact: true }).click();
+});
+
 test("a folder is used only after it is trusted (F1, S29, S30)", async ({
   appPage: page,
   sandbox,
 }) => {
-  const box = page.getByRole("textbox", { name: "Message" });
   const addFolder = async () => {
     await page.getByRole("button", { name: "Choose folder" }).click();
     await page.getByRole("menuitemradio", { name: "Add folder…" }).click();
@@ -18,8 +32,9 @@ test("a folder is used only after it is trusted (F1, S29, S30)", async ({
   await expect(dialog).toContainText(sandbox.project);
 
   await dialog.getByRole("button", { name: "Cancel" }).click();
-  await box.fill("hello");
-  await expect(page.getByRole("button", { name: "Send" })).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Choose folder" }),
+  ).toBeVisible();
 
   await addFolder();
   await dialog.getByRole("button", { name: "Trust this folder" }).click();

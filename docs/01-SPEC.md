@@ -57,14 +57,19 @@ One user: the owner of the PC. No sign-in, no roles.
 
 Each feature has an ID used by the plan and the checks.
 
-### F1 · Folder picker
-- A new chat starts by choosing a folder with the native Windows folder dialog, or by
-  picking one from a list of recent folders (most recent first, up to 10).
-- The first time a folder is used, the app asks "Do you trust this folder?" and explains
-  that project settings and hooks inside it can run code. Declining cancels the chat.
-  (Why: `claude -p` skips Claude Code's own trust dialog.)
-- The chosen folder is shown in the chat header. It cannot be changed after the first
-  message of a chat.
+### F1 · Folder choice
+- A new chat needs no folder: the user can type and send straight away. It then runs in
+  the app's workspace, `Documents\Claude Code App`, which the app creates when first
+  needed. All chats without a chosen folder share it.
+- For work on a project, the user can choose a folder before the first message, with the
+  native Windows folder dialog or from a list of recent folders (most recent first, up to
+  10), and can go back to "No folder".
+- The first time a chosen folder is used, the app asks "Do you trust this folder?" and
+  explains that project settings and hooks inside it can run code. Declining leaves the
+  folder unused. (Why: `claude -p` skips Claude Code's own trust dialog.) The workspace
+  is not asked about: the app made it for itself.
+- A chosen folder is shown in the chat header. The folder cannot be changed after the
+  first message of a chat.
 
 ### F2 · Streaming chat
 - The user types a message and sends it with Enter. Shift+Enter inserts a new line.

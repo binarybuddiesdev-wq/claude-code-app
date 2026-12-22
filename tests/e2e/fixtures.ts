@@ -38,6 +38,10 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       const app = await electron.launch({
         args: [".", `--user-data-dir=${sandbox.userData}`],
       });
+      // Chats without a folder must not write to the user's real Documents.
+      await app.evaluate(({ app: electronApp }, documents) => {
+        electronApp.setPath("documents", documents);
+      }, sandbox.userData);
       // The native folder dialog cannot be driven; it answers with the sandbox project.
       await app.evaluate(({ dialog }, project) => {
         dialog.showOpenDialog = () =>

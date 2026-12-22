@@ -32,7 +32,6 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const composer = (
     <Composer
       layout={isNew ? "new" : "reply"}
-      canSend={folder !== null}
       isBusy={status !== "idle"}
       onSend={(text) => void store.send(text)}
       onStop={() => void store.stop()}

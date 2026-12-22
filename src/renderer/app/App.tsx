@@ -84,13 +84,13 @@ export function App({ store }: { readonly store: AppStore }) {
                 <Icon name="sidebar" />
               </button>
             )}
+            {chatTitle !== null && (
+              <strong className={styles["title"]}>{chatTitle}</strong>
+            )}
             {chatTitle !== null && folder !== null && (
-              <>
-                <strong className={styles["title"]}>{chatTitle}</strong>
-                <span className={styles["folder"]} title={folder.path}>
-                  {folder.name}
-                </span>
-              </>
+              <span className={styles["folder"]} title={folder.path}>
+                {folder.name}
+              </span>
             )}
           </header>
           {health.isOutdated && !isWarningDismissed && (

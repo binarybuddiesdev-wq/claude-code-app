@@ -45,8 +45,8 @@ export class FakeApi implements Api {
       ),
   };
   readonly chats = {
-    create: (id: string) =>
-      this.record(`chats.create ${id}`, this.createResult),
+    create: (id: string | null) =>
+      this.record(`chats.create ${String(id)}`, this.createResult),
     send: (_chatId: string, text: string) =>
       this.record(`chats.send ${text}`, this.sendResult),
     stop: () => this.record("chats.stop", ok(undefined)),

@@ -17,7 +17,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 
 | ID | Test |
 |---|---|
-| F1 | ui, chat, svc, store |
+| F1 | ui, chat, svc, store, `tests/unit/main/platform/workspace.test.ts` |
 | F2 | ui, chat, reducer |
 | F3 to F5 | none yet: Phase 3 |
 | F6 | ui, chat, reducer, bridge `session`, contract |

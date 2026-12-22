@@ -122,8 +122,9 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 
 ### 3.6 Folder trust
 
-- **S29 MUST** Before the first `claude.exe` start in a folder, the user confirms the
-  trust prompt (spec F1). The decision is stored per absolute path in `folders.json`.
+- **S29 MUST** Before the first `claude.exe` start in a folder the user chose, the user
+  confirms the trust prompt (spec F1). The one exception is the app's own workspace
+  (F1), whose path the main process builds itself; the renderer cannot name it. The decision is stored per absolute path in `folders.json`.
   A folder that is not trusted is never used as `cwd`.
 - **S30 MUST** The trust prompt names the full path and says that settings, hooks and
   MCP servers defined inside the folder can run code on this PC.

@@ -6,7 +6,7 @@ export function FolderChooser(props: {
   readonly selected: Folder | null;
   readonly recent: readonly Folder[];
   readonly onPick: () => void;
-  readonly onSelect: (folder: Folder) => void;
+  readonly onSelect: (folder: Folder | null) => void;
 }) {
   const { selected, recent } = props;
   return (
@@ -30,6 +30,15 @@ export function FolderChooser(props: {
             props.onSelect(folder);
           },
         })),
+        {
+          id: "none",
+          label: "No folder",
+          icon: <Icon name="folder" />,
+          isSelected: selected === null,
+          onSelect: () => {
+            props.onSelect(null);
+          },
+        },
         {
           id: "add",
           label: "Add folder…",

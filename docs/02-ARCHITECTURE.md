@@ -124,7 +124,7 @@ Requests (renderer → main):
 | `folders.pick()` | Opens the native dialog in main; returns `{folderId, name, path, trusted}`, or null when cancelled |
 | `folders.listRecent()` / `folders.trust(folderId)` | Recent list, record trust |
 | `chats.list()` / `chats.search(query)` | Sidebar data |
-| `chats.create({folderId})` | New chat; returns the chat |
+| `chats.create({folderId})` | New chat; returns the chat. `folderId` null means the app's workspace (F1) |
 | `chats.open(chatId)` | Returns chat metadata and its stored events |
 | `chats.rename(chatId, title)` / `chats.delete(chatId)` | |
 | `chats.send(chatId, {text, attachmentIds})` | Sends a message |

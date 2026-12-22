@@ -178,6 +178,7 @@ interface AttachmentService {
 }
 
 interface Dialogs  { pickFolder(): Promise<string | null>; pickFiles(): Promise<string[]> }
+interface Workspace { ensure(): Promise<Result<string>> }          // the folder for chats with none
 interface Shell    { openExternal(url: URL): Promise<void>; openDataFolder(): Promise<void> }
 interface Clock    { now(): Date; setTimer(ms: number, fn: () => void): Cancel }
 interface Logger   { debug; info; warn; error }    // structured, no chat content (S39)

@@ -26,6 +26,7 @@ import { systemClock } from "./platform/clock";
 import { createDialogs } from "./platform/dialogs";
 import { ConsoleLogger } from "./platform/logger";
 import { createShell } from "./platform/shell";
+import { createWorkspace } from "./platform/workspace";
 import { ChatService } from "./services/chat-service";
 import { FolderService } from "./services/folder-service";
 import { HealthService } from "./services/health-service";
@@ -104,6 +105,7 @@ function main(): void {
   );
   const chats = new ChatService({
     folders,
+    workspace: createWorkspace(() => app.getPath("documents")),
     locator,
     manager,
     sink: {

@@ -6,6 +6,7 @@ import type {
   StoredFolder,
   FolderStore,
   ClaudeLocator,
+  Workspace,
 } from "../../src/main/ports";
 import type { ChatEvent } from "../../src/shared/chat";
 import { err, ok, type Result } from "../../src/shared/errors";
@@ -94,6 +95,13 @@ export class FakeLocator implements ClaudeLocator {
     projectFolder?: string,
   ): Promise<Result<{ path: string; version: string }>> {
     this.asked.push(projectFolder);
+    return Promise.resolve(this.result);
+  }
+}
+
+export class FakeWorkspace implements Workspace {
+  result: Result<string> = ok("C:\\workspace");
+  ensure(): Promise<Result<string>> {
     return Promise.resolve(this.result);
   }
 }

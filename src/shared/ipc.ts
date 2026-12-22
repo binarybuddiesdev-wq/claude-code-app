@@ -18,6 +18,10 @@ export const CHANNELS = {
 
 export const NoRequestSchema = z.undefined();
 export const FolderIdRequestSchema = z.strictObject({ folderId: z.uuid() });
+/** Null: no folder chosen (F1). */
+export const ChatCreateRequestSchema = z.strictObject({
+  folderId: z.uuid().nullable(),
+});
 export const ChatIdRequestSchema = z.strictObject({ chatId: z.uuid() });
 export const SendRequestSchema = z.strictObject({
   chatId: z.uuid(),
@@ -66,7 +70,9 @@ export interface Api {
     trust(folderId: string): Promise<Result<Folder>>;
   };
   readonly chats: {
-    create(folderId: string): Promise<Result<{ readonly chatId: string }>>;
+    create(
+      folderId: string | null,
+    ): Promise<Result<{ readonly chatId: string }>>;
     send(chatId: string, text: string): Promise<Result<void>>;
     stop(chatId: string): Promise<Result<void>>;
     /** Returns the function that stops listening. */

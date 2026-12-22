@@ -97,13 +97,28 @@ describe("start-up health (F12)", () => {
 });
 
 describe("folders and trust (F1, S29, S30)", () => {
-  it("cannot send before a folder is chosen", async () => {
+  it("sends straight away, with no folder chosen", async () => {
     const { user, api } = await open();
 
     await user.type(box(), "hello{Enter}");
 
-    expect(button("Send").disabled).toBe(true);
-    expect(api.calls.filter((call) => call.startsWith("chats."))).toEqual([]);
+    expect(api.calls.slice(-2)).toEqual([
+      "chats.create null",
+      "chats.send hello",
+    ]);
+  });
+
+  it("can go back to no folder", async () => {
+    const api = new FakeApi();
+    api.recent = [{ ...FOLDER, trusted: true }];
+    const { user } = await open(api);
+    await chooseFolder(user, "my-project");
+
+    await user.click(button("my-project"));
+    await user.click(screen.getByRole("menuitemradio", { name: "No folder" }));
+    await user.type(box(), "hello{Enter}");
+
+    expect(api.calls).toContain("chats.create null");
   });
 
   it("asks before using a new folder, naming its path and the risk", async () => {
@@ -121,14 +136,17 @@ describe("folders and trust (F1, S29, S30)", () => {
     expect(document.activeElement).toBe(button("Cancel"));
   });
 
-  it("starts nothing when trust is declined", async () => {
+  it("leaves the folder unused when trust is declined", async () => {
     const { user, api } = await open();
     await chooseFolder(user);
 
     await user.click(button("Cancel"));
     await user.type(box(), "hello{Enter}");
 
-    expect(api.calls.some((call) => /trust|chats\./.test(call))).toBe(false);
+    expect(api.calls.some((call) => call.startsWith("folders.trust"))).toBe(
+      false,
+    );
+    expect(api.calls).toContain("chats.create null");
   });
 
   it("offers recent folders, and does not ask again for a trusted one", async () => {
@@ -400,10 +418,13 @@ describe("layout (05-UI §4, §7)", () => {
     const { user } = await open(api);
 
     await user.click(button("Choose folder"));
-    const [first, second] = screen.getAllByRole("menuitemradio");
+    // The recent folder, "No folder", "Add folder…".
+    const [first, second, third] = screen.getAllByRole("menuitemradio");
     expect(document.activeElement).toBe(first);
     await user.keyboard("{ArrowDown}");
     expect(document.activeElement).toBe(second);
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(third);
     await user.keyboard("{ArrowDown}");
     expect(document.activeElement).toBe(first);
     await user.keyboard("{Escape}");
@@ -420,4 +441,13 @@ describe("layout (05-UI §4, §7)", () => {
 
     expect(screen.queryByRole("menu")).toBeNull();
   });
+});
+
+it("names a chat without a folder in the header", async () => {
+  const { user, emit } = await open();
+  await user.type(box(), "hello{Enter}");
+
+  emit({ kind: "user_message", text: "hello" });
+
+  expect(screen.getByRole("banner").textContent).toBe("hello");
 });

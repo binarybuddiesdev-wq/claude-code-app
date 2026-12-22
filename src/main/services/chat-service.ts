@@ -6,10 +6,12 @@ import type {
   FolderStore,
   SessionChat,
   SessionManager,
+  Workspace,
 } from "../ports";
 
 export interface ChatServiceDependencies {
   readonly folders: FolderStore;
+  readonly workspace: Workspace;
   readonly locator: ClaudeLocator;
   readonly manager: SessionManager;
   readonly sink: EventSink;
@@ -25,13 +27,14 @@ export class ChatService {
 
   constructor(private readonly deps: ChatServiceDependencies) {}
 
-  async create(folderId: string): Promise<Result<{ chatId: string }>> {
-    const folder = await this.deps.folders.get(folderId);
+  /** A null folder is the app's own workspace, which needs no trust prompt (S29). */
+  async create(folderId: string | null): Promise<Result<{ chatId: string }>> {
+    const folder =
+      folderId === null
+        ? await this.deps.workspace.ensure()
+        : await this.trustedPath(folderId);
     if (!folder.ok) return folder;
-    if (!folder.value.trusted) {
-      return err("FOLDER_NOT_TRUSTED", "The folder is not trusted");
-    }
-    const cwd = folder.value.path;
+    const cwd = folder.value;
     const found = await this.deps.locator.locate(cwd);
     if (!found.ok) return found;
     const { path: executable } = found.value;
@@ -39,6 +42,14 @@ export class ChatService {
     const sessionId = crypto.randomUUID();
     this.chats.set(chatId, { chatId, sessionId, cwd, executable });
     return ok({ chatId });
+  }
+
+  private async trustedPath(folderId: string): Promise<Result<string>> {
+    const folder = await this.deps.folders.get(folderId);
+    if (!folder.ok) return folder;
+    return folder.value.trusted
+      ? ok(folder.value.path)
+      : err("FOLDER_NOT_TRUSTED", "The folder is not trusted");
   }
 
   send(chatId: string, text: string): Result<void> {

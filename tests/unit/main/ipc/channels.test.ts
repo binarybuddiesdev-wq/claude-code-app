@@ -17,6 +17,7 @@ import {
   FakeFolderStore,
   FakeLocator,
   FakeShell,
+  FakeWorkspace,
 } from "../../../fakes/fake-ports";
 import { fakeTransports } from "../../../fakes/fake-transport";
 
@@ -41,7 +42,13 @@ function setup() {
   registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
   registerChatChannels(
     handle,
-    new ChatService({ folders, locator, manager, sink: new FakeEventSink() }),
+    new ChatService({
+      folders,
+      workspace: new FakeWorkspace(),
+      locator,
+      manager,
+      sink: new FakeEventSink(),
+    }),
   );
   registerShellChannels(handle, shell);
   const invoke = (channel: string, payload?: unknown, isTrusted = true) =>
