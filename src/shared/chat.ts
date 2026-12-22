@@ -1,0 +1,93 @@
+import { z } from "zod";
+import { AppErrorCodeSchema } from "./errors";
+
+/** Spec F5. `bypassPermissions`, `dontAsk` and `auto` are never offered. */
+export const PERMISSION_MODES = ["manual", "acceptEdits", "plan"] as const;
+export const PermissionModeSchema = z.enum(PERMISSION_MODES);
+export type PermissionMode = z.infer<typeof PermissionModeSchema>;
+
+/** Spec F10. `default` leaves the model to Claude Code. */
+export const MODEL_CHOICES = [
+  "default",
+  "fable",
+  "opus",
+  "sonnet",
+  "haiku",
+] as const;
+export const ModelChoiceSchema = z.enum(MODEL_CHOICES);
+export type ModelChoice = z.infer<typeof ModelChoiceSchema>;
+
+export const ApprovalDecisionSchema = z.discriminatedUnion("behavior", [
+  z.object({ behavior: z.literal("allow") }).readonly(),
+  z
+    .object({ behavior: z.literal("deny"), reason: z.string().optional() })
+    .readonly(),
+]);
+export type ApprovalDecision = z.infer<typeof ApprovalDecisionSchema>;
+
+const ToolInputSchema = z.record(z.string(), z.unknown());
+
+/** The app's own events (02-ARCHITECTURE §6): what the UI renders and the store keeps. */
+export const ChatEventSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("user_message"), text: z.string() }),
+  z.object({
+    kind: z.literal("assistant_text"),
+    messageId: z.string(),
+    text: z.string(),
+  }),
+  z.object({
+    kind: z.literal("assistant_text_delta"),
+    messageId: z.string(),
+    text: z.string(),
+  }),
+  z.object({ kind: z.literal("thinking"), text: z.string() }),
+  z.object({
+    kind: z.literal("tool_call"),
+    toolUseId: z.string(),
+    toolName: z.string(),
+    input: ToolInputSchema,
+  }),
+  z.object({
+    kind: z.literal("tool_result"),
+    toolUseId: z.string(),
+    content: z.string(),
+    isError: z.boolean(),
+    denied: z.boolean(),
+  }),
+  z.object({
+    kind: z.literal("approval_request"),
+    requestId: z.string(),
+    toolUseId: z.string(),
+    toolName: z.string(),
+    input: ToolInputSchema,
+    canAlwaysAllow: z.boolean(),
+  }),
+  z.object({
+    kind: z.literal("approval_answer"),
+    requestId: z.string(),
+    decision: z.enum(["allow", "deny"]),
+    reason: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("turn_end"),
+    outcome: z.enum(["done", "stopped", "error"]),
+    error: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("status"),
+    status: z.enum([
+      "starting",
+      "thinking",
+      "responding",
+      "waiting_approval",
+      "idle",
+    ]),
+  }),
+  z.object({
+    kind: z.literal("notice"),
+    text: z.string(),
+    code: AppErrorCodeSchema.optional(),
+  }),
+]);
+export type ChatEvent = z.infer<typeof ChatEventSchema>;
+export type ChatStatus = Extract<ChatEvent, { kind: "status" }>["status"];

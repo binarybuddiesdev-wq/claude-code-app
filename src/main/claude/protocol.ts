@@ -1,0 +1,332 @@
+/**
+ * Every CLI message shape and field name (03-CLI-PROTOCOL §4 to §7). Parsing is
+ * tolerant: unknown types and extra fields are ignored and nothing throws.
+ */
+import { z } from "zod";
+import type { ChatEvent, ModelChoice, PermissionMode } from "../../shared/chat";
+import type { OutgoingMessage } from "../ports";
+
+export type CliMessage =
+  | { readonly kind: "init" }
+  | { readonly kind: "thinking" }
+  | { readonly kind: "message_start"; readonly messageId: string }
+  | { readonly kind: "text_delta"; readonly text: string }
+  | { readonly kind: "events"; readonly events: readonly ChatEvent[] }
+  | { readonly kind: "auth_failed"; readonly text: string }
+  | {
+      readonly kind: "approval_request";
+      readonly requestId: string;
+      readonly toolUseId: string;
+      readonly toolName: string;
+      readonly input: Readonly<Record<string, unknown>>;
+    }
+  | { readonly kind: "unsupported_request"; readonly requestId: string }
+  | { readonly kind: "control_error"; readonly text: string }
+  | {
+      readonly kind: "result";
+      readonly isError: boolean;
+      readonly isSessionLost: boolean;
+      readonly text: string;
+    }
+  /** `label` is a message type, safe to log: it never holds content. */
+  | { readonly kind: "ignored"; readonly label: string };
+
+const Envelope = z.object({
+  type: z.string(),
+  subtype: z.string().optional(),
+  parent_tool_use_id: z.string().nullish(),
+});
+const Block = z.object({ type: z.string() });
+const TextBlock = z.object({ type: z.literal("text"), text: z.string() });
+const ThinkingBlock = z.object({
+  type: z.literal("thinking"),
+  thinking: z.string(),
+});
+const ToolUseBlock = z.object({
+  type: z.literal("tool_use"),
+  id: z.string(),
+  name: z.string(),
+  input: z.record(z.string(), z.unknown()),
+});
+const ToolResultBlock = z.object({
+  type: z.literal("tool_result"),
+  tool_use_id: z.string(),
+  content: z.union([z.string(), z.array(z.unknown())]).optional(),
+  is_error: z.boolean().optional(),
+});
+const Assistant = z.object({
+  message: z.object({ id: z.string(), content: z.array(z.unknown()) }),
+  error: z.string().optional(),
+});
+const User = z.object({
+  message: z.object({
+    content: z.union([z.string(), z.array(z.unknown())]),
+  }),
+});
+const StreamEvent = z.object({
+  event: z.discriminatedUnion("type", [
+    z.object({
+      type: z.literal("message_start"),
+      message: z.object({ id: z.string() }),
+    }),
+    z.object({
+      type: z.literal("content_block_delta"),
+      delta: z.object({ type: z.string(), text: z.string().optional() }),
+    }),
+  ]),
+});
+const ControlRequest = z.object({
+  request_id: z.string(),
+  request: z.unknown(),
+});
+const CanUseTool = z.object({
+  subtype: z.literal("can_use_tool"),
+  tool_name: z.string(),
+  tool_use_id: z.string(),
+  input: z.record(z.string(), z.unknown()),
+});
+const ControlResponse = z.object({
+  response: z.object({ subtype: z.string(), error: z.string().optional() }),
+});
+const Result = z.object({
+  is_error: z.boolean(),
+  result: z.string().optional(),
+  errors: z.array(z.string()).optional(),
+  startup_failure_reason: z.string().optional(),
+});
+
+export function parseLine(line: string): CliMessage {
+  let json: unknown;
+  try {
+    json = JSON.parse(line);
+  } catch {
+    // A stray non-JSON line is noise, not a reason to end the chat.
+    return ignored("not-json");
+  }
+  const envelope = Envelope.safeParse(json);
+  if (!envelope.success) return ignored("malformed");
+  const { type, subtype, parent_tool_use_id: parent } = envelope.data;
+  // First release: a sub-agent shows as its Task step only (03 §5).
+  if (typeof parent === "string") return ignored("sub-agent");
+
+  switch (type) {
+    case "system":
+      return parseSystem(subtype);
+    case "assistant":
+      return parseAssistant(json) ?? ignored(type);
+    case "user":
+      return parseUser(json) ?? ignored(type);
+    case "stream_event":
+      return parseStream(json);
+    case "control_request":
+      return parseControlRequest(json) ?? ignored(type);
+    case "control_response":
+      return parseControlResponse(json);
+    case "result":
+      return parseResult(json) ?? ignored(type);
+    default:
+      return ignored(type);
+  }
+}
+
+function ignored(label: string): CliMessage {
+  return { kind: "ignored", label };
+}
+
+function parseSystem(subtype: string | undefined): CliMessage {
+  if (subtype === "init") return { kind: "init" };
+  if (subtype === "thinking_tokens") return { kind: "thinking" };
+  return ignored(`system/${subtype ?? ""}`);
+}
+
+function parseAssistant(json: unknown): CliMessage | undefined {
+  const parsed = Assistant.safeParse(json);
+  if (!parsed.success) return undefined;
+  const { message, error } = parsed.data;
+  if (error === "authentication_failed") {
+    return { kind: "auth_failed", text: joinText(message.content) };
+  }
+  const events = message.content.flatMap((block) =>
+    assistantEvent(message.id, block),
+  );
+  return { kind: "events", events };
+}
+
+function assistantEvent(messageId: string, block: unknown): ChatEvent[] {
+  const text = TextBlock.safeParse(block);
+  if (text.success) {
+    return [{ kind: "assistant_text", messageId, text: text.data.text }];
+  }
+  const thinking = ThinkingBlock.safeParse(block);
+  if (thinking.success) {
+    return [{ kind: "thinking", text: thinking.data.thinking }];
+  }
+  const tool = ToolUseBlock.safeParse(block);
+  if (tool.success) {
+    const { id, name, input } = tool.data;
+    return [{ kind: "tool_call", toolUseId: id, toolName: name, input }];
+  }
+  return [];
+}
+
+function parseUser(json: unknown): CliMessage | undefined {
+  const parsed = User.safeParse(json);
+  if (!parsed.success) return undefined;
+  const { content } = parsed.data.message;
+  const blocks = typeof content === "string" ? [] : content;
+  const events = blocks.flatMap((block): ChatEvent[] => {
+    const result = ToolResultBlock.safeParse(block);
+    if (!result.success) return [];
+    const { data } = result;
+    const body = data.content;
+    return [
+      {
+        kind: "tool_result",
+        toolUseId: data.tool_use_id,
+        content: typeof body === "string" ? body : joinText(body ?? []),
+        isError: data.is_error ?? false,
+        // The session knows which calls the user denied.
+        denied: false,
+      },
+    ];
+  });
+  return { kind: "events", events };
+}
+
+/** Text blocks as they are; any other block is named, so nothing vanishes silently. */
+function joinText(blocks: readonly unknown[]): string {
+  return blocks
+    .map((block) => {
+      const text = TextBlock.safeParse(block);
+      if (text.success) return text.data.text;
+      return `[${Block.safeParse(block).data?.type ?? "unknown"}]`;
+    })
+    .join("\n");
+}
+
+function parseStream(json: unknown): CliMessage {
+  const parsed = StreamEvent.safeParse(json);
+  if (!parsed.success) {
+    const type = z.object({ event: Block }).safeParse(json).data?.event.type;
+    return ignored(`stream_event/${type ?? ""}`);
+  }
+  const { event } = parsed.data;
+  if (event.type === "message_start") {
+    return { kind: "message_start", messageId: event.message.id };
+  }
+  const { type, text } = event.delta;
+  if (type === "text_delta" && text !== undefined) {
+    return { kind: "text_delta", text };
+  }
+  return type === "thinking_delta"
+    ? { kind: "thinking" }
+    : ignored(`stream_event/${type}`);
+}
+
+function parseControlRequest(json: unknown): CliMessage | undefined {
+  const parsed = ControlRequest.safeParse(json);
+  if (!parsed.success) return undefined;
+  const requestId = parsed.data.request_id;
+  const ask = CanUseTool.safeParse(parsed.data.request);
+  // Anything not understood is refused rather than ignored: the CLI waits for an answer.
+  if (!ask.success) return { kind: "unsupported_request", requestId };
+  return {
+    kind: "approval_request",
+    requestId,
+    toolUseId: ask.data.tool_use_id,
+    toolName: ask.data.tool_name,
+    input: ask.data.input,
+  };
+}
+
+function parseControlResponse(json: unknown): CliMessage {
+  const response = ControlResponse.safeParse(json).data?.response;
+  return response?.subtype === "error"
+    ? { kind: "control_error", text: response.error ?? "Request refused" }
+    : ignored("control_response");
+}
+
+function parseResult(json: unknown): CliMessage | undefined {
+  const parsed = Result.safeParse(json);
+  if (!parsed.success) return undefined;
+  const { data } = parsed;
+  return {
+    kind: "result",
+    isError: data.is_error,
+    isSessionLost: data.startup_failure_reason === "resume_target_not_found",
+    text: data.result ?? data.errors?.join("\n") ?? "",
+  };
+}
+
+export function userMessageLine(message: OutgoingMessage): string {
+  const images = message.images.map(({ mediaType, data }) => ({
+    type: "image",
+    source: { type: "base64", media_type: mediaType, data },
+  }));
+  return JSON.stringify({
+    type: "user",
+    message: {
+      role: "user",
+      content: [...images, { type: "text", text: message.text }],
+    },
+  });
+}
+
+function responseLine(response: Readonly<Record<string, unknown>>): string {
+  return JSON.stringify({ type: "control_response", response });
+}
+
+/** The input goes back unchanged: what the card showed is what runs (S25). */
+export function allowLine(
+  requestId: string,
+  input: Readonly<Record<string, unknown>>,
+): string {
+  return responseLine({
+    subtype: "success",
+    request_id: requestId,
+    response: { behavior: "allow", updatedInput: input },
+  });
+}
+
+export function denyLine(requestId: string, message: string): string {
+  return responseLine({
+    subtype: "success",
+    request_id: requestId,
+    response: { behavior: "deny", message },
+  });
+}
+
+export function unsupportedRequestLine(requestId: string): string {
+  return responseLine({
+    subtype: "error",
+    request_id: requestId,
+    error: "Unsupported request",
+  });
+}
+
+function requestLine(
+  requestId: string,
+  request: Readonly<Record<string, unknown>>,
+): string {
+  return JSON.stringify({
+    type: "control_request",
+    request_id: requestId,
+    request,
+  });
+}
+
+export function interruptLine(requestId: string): string {
+  return requestLine(requestId, { subtype: "interrupt" });
+}
+
+export function setModeLine(requestId: string, mode: PermissionMode): string {
+  return requestLine(requestId, { subtype: "set_permission_mode", mode });
+}
+
+export function setModelLine(requestId: string, model: ModelChoice): string {
+  // Leaving the model out asks the CLI for its default.
+  return requestLine(requestId, {
+    subtype: "set_model",
+    ...(model === "default" ? {} : { model }),
+  });
+}

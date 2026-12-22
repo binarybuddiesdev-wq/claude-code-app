@@ -1,0 +1,584 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { Session } from "../../../../src/main/claude/session";
+import type { SessionStart } from "../../../../src/main/ports";
+import type { ChatEvent } from "../../../../src/shared/chat";
+import { FakeLogger } from "../../../fakes/fake-logger";
+import { fakeTransports } from "../../../fakes/fake-transport";
+
+const start: SessionStart = {
+  cwd: "C:\\work",
+  sessionId: "0f8fad5b-d9cb-469f-a165-70867728950e",
+  isResume: false,
+  mode: "manual",
+  model: "default",
+  addDir: undefined,
+};
+const hello = { text: "hello", images: [] };
+
+const INIT = { type: "system", subtype: "init" };
+const RESULT = { type: "result", is_error: false, result: "ok" };
+const ASK = {
+  type: "control_request",
+  request_id: "r1",
+  request: {
+    subtype: "can_use_tool",
+    tool_name: "Write",
+    input: { file_path: "a.txt" },
+    tool_use_id: "t1",
+  },
+};
+
+function setup() {
+  const { factory, started } = fakeTransports();
+  const logger = new FakeLogger();
+  const session = new Session(factory, start, logger);
+  const events: ChatEvent[] = [];
+  session.onEvent((event) => events.push(event));
+  const cli = () => {
+    const transport = started.at(-1);
+    if (transport === undefined) throw new Error("no process started");
+    return transport;
+  };
+  const kinds = () =>
+    events.map((event) =>
+      event.kind === "status" ? `status:${event.status}` : event.kind,
+    );
+  return { session, events, started, cli, kinds, logger };
+}
+
+/** A session with a turn running. */
+function running() {
+  const context = setup();
+  context.session.send(hello);
+  context.cli().say(INIT);
+  return context;
+}
+
+/** A session with one approval card open. */
+function asking() {
+  const context = running();
+  context.cli().say(ASK);
+  return context;
+}
+
+describe("Session states", () => {
+  it("starts idle with no process", () => {
+    const { session, started } = setup();
+
+    expect(session.state).toBe("idle");
+    expect(started).toHaveLength(0);
+  });
+
+  it("idle -> starting on send, which starts a process and writes the message", () => {
+    const { session, cli, kinds } = setup();
+
+    expect(session.send(hello).ok).toBe(true);
+
+    expect(session.state).toBe("starting");
+    expect(kinds()).toEqual(["user_message", "status:starting"]);
+    expect(cli().messages).toMatchObject([{ type: "user" }]);
+    expect(cli().start).toEqual(start);
+  });
+
+  it("starting -> running on init", () => {
+    expect(running().session.state).toBe("running");
+  });
+
+  it("running -> idle on result", () => {
+    const { session, cli, events } = running();
+
+    cli().say(RESULT);
+
+    expect(session.state).toBe("idle");
+    expect(events.slice(-2)).toEqual([
+      { kind: "turn_end", outcome: "done" },
+      { kind: "status", status: "idle" },
+    ]);
+  });
+
+  it("reuses the process for the next message", () => {
+    const { session, cli, started } = running();
+    cli().say(RESULT);
+
+    session.send(hello);
+
+    expect(started).toHaveLength(1);
+    expect(session.state).toBe("starting");
+  });
+
+  it.each([
+    [
+      "starting",
+      () => {
+        const context = setup();
+        context.session.send(hello);
+        return context;
+      },
+    ],
+    ["running", running],
+    ["waiting_approval", asking],
+  ])("refuses send while %s with SESSION_BUSY", (state, arrange) => {
+    const { session } = arrange();
+
+    expect(session.state).toBe(state);
+    expect(session.send(hello)).toMatchObject({
+      ok: false,
+      error: { code: "SESSION_BUSY" },
+    });
+  });
+
+  it("any -> stopped on process exit, and the next send resumes", () => {
+    const { session, cli, events, started } = running();
+
+    cli().exit({ code: 1, signal: null });
+
+    expect(session.state).toBe("stopped");
+    expect(events.at(-2)).toEqual({
+      kind: "turn_end",
+      outcome: "error",
+      error: "Claude Code exited (code 1)",
+    });
+    session.send(hello);
+    expect(started).toHaveLength(2);
+    expect(cli().start.isResume).toBe(true);
+  });
+
+  it("starts afresh, not with resume, when the first start never reached init", () => {
+    const { session, cli } = setup();
+    session.send(hello);
+    cli().complain("crash detail");
+    cli().exit({ code: 1, signal: null });
+
+    session.send(hello);
+
+    expect(cli().start.isResume).toBe(false);
+  });
+
+  it("adds stderr to the error when the process dies before init", () => {
+    const { session, cli, events } = setup();
+    session.send(hello);
+    cli().complain("crash detail\n");
+
+    cli().exit({ code: 1, signal: null });
+
+    expect(events.at(-2)).toMatchObject({
+      error: "Claude Code exited (code 1): crash detail",
+    });
+  });
+
+  it("ends an idle session quietly when its process exits", () => {
+    const { session, cli, kinds } = running();
+    cli().say(RESULT);
+    const before = kinds().length;
+
+    cli().exit({ code: 0, signal: null });
+
+    expect(session.state).toBe("stopped");
+    expect(kinds()).toHaveLength(before);
+  });
+});
+
+describe("Session events", () => {
+  it("streams deltas under the current message id and reports status changes once", () => {
+    const { cli, events, kinds } = running();
+    const stream = (event: unknown) => {
+      cli().say({ type: "stream_event", event });
+    };
+    const delta = (text: string) => {
+      stream({
+        type: "content_block_delta",
+        delta: { type: "text_delta", text },
+      });
+    };
+
+    cli().say({ type: "system", subtype: "thinking_tokens" });
+    stream({ type: "message_start", message: { id: "m1" } });
+    delta("a");
+    delta("b");
+
+    expect(kinds().slice(2)).toEqual([
+      "status:thinking",
+      "status:responding",
+      "assistant_text_delta",
+      "assistant_text_delta",
+    ]);
+    expect(events.at(-1)).toEqual({
+      kind: "assistant_text_delta",
+      messageId: "m1",
+      text: "b",
+    });
+  });
+
+  it("logs only the label of a line it ignores", () => {
+    const { cli, logger } = running();
+
+    cli().say('{"type":"brand_new","secret":"chat text"}');
+
+    expect(logger.entries).toContainEqual({
+      level: "debug",
+      event: "claude.line_ignored",
+      fields: { label: "brand_new" },
+    });
+    expect(JSON.stringify(logger.entries)).not.toContain("chat text");
+  });
+
+  it("ends a failed turn with the CLI's text", () => {
+    const { cli, events } = running();
+
+    cli().say({ type: "result", is_error: true, result: "usage limit" });
+
+    expect(events.at(-2)).toEqual({
+      kind: "turn_end",
+      outcome: "error",
+      error: "usage limit",
+    });
+  });
+
+  it("shows a refused control request as a notice", () => {
+    const { cli, events } = running();
+
+    cli().say({
+      type: "control_response",
+      response: { subtype: "error", error: "bad model" },
+    });
+
+    expect(events.at(-1)).toEqual({ kind: "notice", text: "bad model" });
+  });
+
+  it("refuses a request it does not support", () => {
+    const { cli } = running();
+
+    cli().say({
+      type: "control_request",
+      request_id: "r9",
+      request: { subtype: "new_thing" },
+    });
+
+    expect(cli().messages.at(-1)).toMatchObject({
+      response: { subtype: "error", request_id: "r9" },
+    });
+  });
+
+  it("reports a missing executable as CLAUDE_NOT_FOUND", () => {
+    const { session, cli, events } = setup();
+    session.send(hello);
+
+    cli().exit({ code: null, signal: null });
+
+    expect(events).toContainEqual({
+      kind: "notice",
+      text: "Claude Code could not be started",
+      code: "CLAUDE_NOT_FOUND",
+    });
+  });
+
+  it("reports a lost session named only on stderr", () => {
+    const { session, cli, events } = setup();
+    session.send(hello);
+    cli().complain("No conversation found with session ID: x\n");
+
+    cli().exit({ code: 1, signal: null });
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "notice", code: "SESSION_LOST" }),
+    );
+  });
+});
+
+describe("Session approvals", () => {
+  it("running -> waiting_approval on a permission request", () => {
+    const { session, events } = asking();
+
+    expect(session.state).toBe("waiting_approval");
+    expect(events.slice(-2)).toEqual([
+      { kind: "status", status: "waiting_approval" },
+      {
+        kind: "approval_request",
+        requestId: "r1",
+        toolUseId: "t1",
+        toolName: "Write",
+        input: { file_path: "a.txt" },
+        canAlwaysAllow: false,
+      },
+    ]);
+  });
+
+  it("writes nothing to the CLI until an answer arrives (S23)", () => {
+    expect(asking().cli().written).toHaveLength(1);
+  });
+
+  it("waiting_approval -> running on allow", () => {
+    const { session, cli, events } = asking();
+
+    expect(session.answerApproval("r1", { behavior: "allow" }).ok).toBe(true);
+
+    expect(session.state).toBe("running");
+    expect(cli().messages.at(-1)).toMatchObject({
+      response: {
+        request_id: "r1",
+        response: {
+          behavior: "allow",
+          updatedInput: { file_path: "a.txt" },
+        },
+      },
+    });
+    expect(events).toContainEqual({
+      kind: "approval_answer",
+      requestId: "r1",
+      decision: "allow",
+    });
+  });
+
+  it("marks the tool result of a denied call", () => {
+    const { session, cli, events } = asking();
+    session.answerApproval("r1", { behavior: "deny", reason: "not now" });
+
+    cli().say({
+      type: "user",
+      message: {
+        content: [
+          {
+            type: "tool_result",
+            tool_use_id: "t1",
+            is_error: true,
+            content: "not now",
+          },
+        ],
+      },
+    });
+
+    expect(events.at(-1)).toMatchObject({ kind: "tool_result", denied: true });
+    expect(events).toContainEqual({
+      kind: "approval_answer",
+      requestId: "r1",
+      decision: "deny",
+      reason: "not now",
+    });
+  });
+
+  it("stays waiting until every request is answered", () => {
+    const { session, cli } = asking();
+    cli().say({ ...ASK, request_id: "r2" });
+
+    session.answerApproval("r1", { behavior: "deny" });
+
+    expect(session.state).toBe("waiting_approval");
+  });
+
+  it("accepts an answer only once and only for a pending id (S24)", () => {
+    const { session, cli } = asking();
+    const unknown = session.answerApproval("nope", { behavior: "allow" });
+    session.answerApproval("r1", { behavior: "deny" });
+    const written = cli().written.length;
+
+    const again = session.answerApproval("r1", { behavior: "allow" });
+
+    expect(unknown).toMatchObject({ error: { code: "NOT_FOUND" } });
+    expect(again).toMatchObject({ error: { code: "NOT_FOUND" } });
+    expect(cli().written).toHaveLength(written);
+  });
+
+  it("denies the open request when the process dies", () => {
+    const { cli, events } = asking();
+
+    cli().exit({ code: 1, signal: null });
+
+    expect(events).toContainEqual({
+      kind: "approval_answer",
+      requestId: "r1",
+      decision: "deny",
+    });
+  });
+
+  it("denies the open request on dispose and kills the process (S23)", async () => {
+    const { session, cli, events } = asking();
+
+    await session.dispose();
+
+    expect(cli().messages.at(-1)).toMatchObject({
+      response: { response: { behavior: "deny" } },
+    });
+    expect(cli().isKilled).toBe(true);
+    expect(session.state).toBe("stopped");
+    expect(events).toContainEqual({ kind: "turn_end", outcome: "stopped" });
+  });
+
+  it("disposes a session that never started", async () => {
+    const { session, events } = setup();
+
+    await session.dispose();
+
+    expect(session.state).toBe("stopped");
+    expect(events.filter((event) => event.kind === "turn_end")).toEqual([]);
+  });
+});
+
+describe("Session ordering", () => {
+  it("stays consistent when a request is answered as soon as it is emitted", () => {
+    const { session, cli, kinds } = running();
+    session.onEvent((event) => {
+      if (event.kind === "approval_request") {
+        session.answerApproval(event.requestId, { behavior: "allow" });
+      }
+    });
+
+    cli().say(ASK);
+
+    expect(session.state).toBe("running");
+    expect(kinds().at(-1)).toBe("status:responding");
+  });
+
+  it("is no longer busy when turn_end is emitted", () => {
+    const { session, cli } = running();
+    const states: string[] = [];
+    session.onEvent((event) => {
+      if (event.kind === "turn_end") states.push(session.state);
+    });
+
+    cli().say(RESULT);
+
+    expect(states).toEqual(["idle"]);
+  });
+
+  it("leaves waiting_approval when stop denies the request", () => {
+    const { session } = asking();
+
+    session.stop();
+
+    expect(session.state).toBe("running");
+  });
+});
+
+describe("Session controls", () => {
+  it("interrupts, denies open requests and marks the turn stopped", () => {
+    const { session, cli, events } = asking();
+
+    session.stop();
+    cli().say({ type: "result", is_error: true, errors: ["aborted"] });
+
+    expect(cli().messages.slice(-2)).toMatchObject([
+      { response: { response: { behavior: "deny" } } },
+      { request: { subtype: "interrupt" } },
+    ]);
+    expect(events.at(-2)).toEqual({ kind: "turn_end", outcome: "stopped" });
+  });
+
+  it("reports stopped when the process exits after a stop", () => {
+    const { session, cli, events } = running();
+    session.stop();
+
+    cli().exit({ code: 1, signal: null });
+
+    expect(events.at(-2)).toEqual({ kind: "turn_end", outcome: "stopped" });
+  });
+
+  it("does nothing on stop when no turn is running", () => {
+    const { session, started } = setup();
+
+    session.stop();
+
+    expect(started).toHaveLength(0);
+    expect(session.state).toBe("idle");
+  });
+
+  it("sends mode and model changes to a live process", () => {
+    const { session, cli } = running();
+
+    session.setMode("plan");
+    session.setModel("haiku");
+
+    expect(cli().messages.slice(-2)).toMatchObject([
+      { request: { subtype: "set_permission_mode", mode: "plan" } },
+      { request: { subtype: "set_model", model: "haiku" } },
+    ]);
+  });
+
+  it("uses mode and model changes made with no process at the next start", () => {
+    const { session, cli } = setup();
+
+    session.setMode("acceptEdits");
+    session.setModel("opus");
+    session.send(hello);
+
+    expect(cli().start).toMatchObject({
+      mode: "acceptEdits",
+      model: "opus",
+    });
+  });
+
+  it("ignores lines and exit from a process it has let go", async () => {
+    const { session, cli, events } = running();
+    const old = cli();
+    await session.dispose();
+    const count = events.length;
+
+    old.say(RESULT);
+    old.exit({ code: 0, signal: null });
+
+    expect(events).toHaveLength(count);
+  });
+});
+
+describe("Session with recorded CLI output (2.1.355)", () => {
+  function replay(name: string) {
+    const context = setup();
+    context.session.send(hello);
+    const lines = readFileSync(`tests/fakes/fixtures/${name}.ndjson`, "utf8")
+      .split("\n")
+      .filter((line) => line !== "");
+    for (const line of lines) {
+      context.cli().say(line);
+      if (context.session.state === "waiting_approval") {
+        const asked = context.events.findLast(
+          (event) => event.kind === "approval_request",
+        );
+        context.session.answerApproval(asked?.requestId ?? "", {
+          behavior: "deny",
+        });
+      }
+    }
+    return context;
+  }
+
+  it("shows a denied write and the reply after it", () => {
+    const { session, events } = replay("approval-denied");
+
+    expect(session.state).toBe("idle");
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "tool_result", denied: true }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "assistant_text", text: "denied" }),
+    );
+    expect(events.at(-2)).toEqual({ kind: "turn_end", outcome: "done" });
+  });
+
+  it("reports a missing login", () => {
+    const { events } = replay("not-logged-in");
+
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        kind: "notice",
+        code: "CLAUDE_NOT_LOGGED_IN",
+      }),
+    );
+    expect(events.at(-2)).toMatchObject({ outcome: "error" });
+  });
+
+  it("reports a lost session", () => {
+    const { events } = replay("lost-session");
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "notice", code: "SESSION_LOST" }),
+    );
+  });
+
+  it("keeps the partial text of an interrupted reply", () => {
+    const { events } = replay("interrupt");
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "assistant_text", text: "1" }),
+    );
+  });
+});

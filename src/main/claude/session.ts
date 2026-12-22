@@ -1,0 +1,324 @@
+import type {
+  ApprovalDecision,
+  ChatEvent,
+  ChatStatus,
+  ModelChoice,
+  PermissionMode,
+} from "../../shared/chat";
+import { err, ok, type AppErrorCode, type Result } from "../../shared/errors";
+import type {
+  ChatSession,
+  ExitInfo,
+  Logger,
+  OutgoingMessage,
+  ProcessTransport,
+  SessionStart,
+  SessionState,
+  TransportFactory,
+} from "../ports";
+import {
+  allowLine,
+  denyLine,
+  interruptLine,
+  parseLine,
+  setModeLine,
+  setModelLine,
+  unsupportedRequestLine,
+  userMessageLine,
+  type CliMessage,
+} from "./protocol";
+
+type Ask = Extract<CliMessage, { kind: "approval_request" }>;
+type TurnEnd = Extract<ChatEvent, { kind: "turn_end" }>;
+
+const DENIED = "User denied this action.";
+/** 2.1.355 also reports this in `result`; older versions only on stderr. */
+const LOST_SESSION = /No conversation found with session ID/;
+const STDERR_LIMIT = 4000;
+
+/** The conversation state machine of 02-ARCHITECTURE §7. */
+export class Session implements ChatSession {
+  state: SessionState = "idle";
+  private transport: ProcessTransport | undefined;
+  private start: SessionStart;
+  private readonly listeners: ((event: ChatEvent) => void)[] = [];
+  /** Open approval requests by id; anything not here cannot be answered (S24). */
+  private readonly pending = new Map<string, Ask>();
+  private readonly deniedCalls = new Set<string>();
+  private status: ChatStatus = "idle";
+  private messageId = "";
+  private stderr = "";
+  private hasSeenInit = false;
+  private isStopRequested = false;
+  private isSessionLost = false;
+  private controlCount = 0;
+
+  constructor(
+    private readonly factory: TransportFactory,
+    start: SessionStart,
+    private readonly logger: Logger,
+  ) {
+    this.start = start;
+  }
+
+  onEvent(listener: (event: ChatEvent) => void): void {
+    this.listeners.push(listener);
+  }
+
+  send(message: OutgoingMessage): Result<void> {
+    if (this.isTurnActive()) {
+      return err("SESSION_BUSY", "A reply is still in progress");
+    }
+    const transport = this.transport ?? this.open();
+    this.state = "starting";
+    this.isStopRequested = false;
+    this.emit({ kind: "user_message", text: message.text });
+    this.setStatus("starting");
+    transport.write(userMessageLine(message));
+    return ok(undefined);
+  }
+
+  stop(): void {
+    if (!this.isTurnActive()) return;
+    this.isStopRequested = true;
+    this.denyPending();
+    if (this.state === "waiting_approval") this.state = "running";
+    this.transport?.write(interruptLine(this.nextControlId()));
+  }
+
+  setMode(mode: PermissionMode): void {
+    this.start = { ...this.start, mode };
+    this.transport?.write(setModeLine(this.nextControlId(), mode));
+  }
+
+  setModel(model: ModelChoice): void {
+    this.start = { ...this.start, model };
+    this.transport?.write(setModelLine(this.nextControlId(), model));
+  }
+
+  answerApproval(requestId: string, decision: ApprovalDecision): Result<void> {
+    const ask = this.pending.get(requestId);
+    if (ask === undefined) {
+      return err("NOT_FOUND", "No pending approval with that id");
+    }
+    this.answer(ask, decision);
+    if (this.pending.size === 0) {
+      this.state = "running";
+      this.setStatus("responding");
+    }
+    return ok(undefined);
+  }
+
+  async dispose(): Promise<void> {
+    const transport = this.transport;
+    this.denyPending();
+    // Let go first, so the exit this causes is not reported as a crash.
+    this.transport = undefined;
+    if (this.isTurnActive()) {
+      this.endTurn({ kind: "turn_end", outcome: "stopped" });
+    }
+    this.state = "stopped";
+    await transport?.kill();
+  }
+
+  private open(): ProcessTransport {
+    const transport = this.factory(this.start);
+    this.transport = transport;
+    this.stderr = "";
+    this.hasSeenInit = false;
+    this.isSessionLost = false;
+    transport.onLine((line) => {
+      if (this.transport === transport) this.receive(line);
+    });
+    transport.onStderr((text) => {
+      this.stderr = (this.stderr + text).slice(-STDERR_LIMIT);
+    });
+    transport.onExit((info) => {
+      if (this.transport === transport) this.exited(info);
+    });
+    return transport;
+  }
+
+  private receive(line: string): void {
+    const message = parseLine(line);
+    switch (message.kind) {
+      case "init":
+        this.initialised();
+        break;
+      case "thinking":
+        this.setStatus("thinking");
+        break;
+      case "message_start":
+        this.messageId = message.messageId;
+        break;
+      case "text_delta":
+        this.setStatus("responding");
+        this.emit({
+          kind: "assistant_text_delta",
+          messageId: this.messageId,
+          text: message.text,
+        });
+        break;
+      case "events":
+        for (const event of message.events) this.emit(this.markDenied(event));
+        break;
+      case "auth_failed":
+        this.notice(message.text, "CLAUDE_NOT_LOGGED_IN");
+        break;
+      case "approval_request":
+        this.ask(message);
+        break;
+      case "unsupported_request":
+        this.logger.warn("claude.request_refused");
+        this.transport?.write(unsupportedRequestLine(message.requestId));
+        break;
+      case "control_error":
+        this.notice(message.text);
+        break;
+      case "result":
+        this.finished(message);
+        break;
+      case "ignored":
+        this.logger.debug("claude.line_ignored", { label: message.label });
+        break;
+      default:
+        message satisfies never;
+    }
+  }
+
+  private initialised(): void {
+    this.hasSeenInit = true;
+    // The transcript now exists, so any later start must resume it.
+    this.start = { ...this.start, isResume: true };
+    if (this.state === "starting") this.state = "running";
+  }
+
+  private ask(request: Ask): void {
+    this.pending.set(request.requestId, request);
+    this.state = "waiting_approval";
+    const { requestId, toolUseId, toolName, input } = request;
+    // Before the request goes out, so an immediate answer is not overwritten.
+    this.setStatus("waiting_approval");
+    this.emit({
+      kind: "approval_request",
+      requestId,
+      toolUseId,
+      toolName,
+      input,
+      // "Always allow" is verified and added in Phase 3 (plan, task 4).
+      canAlwaysAllow: false,
+    });
+  }
+
+  private answer(ask: Ask, decision: ApprovalDecision): void {
+    const { requestId, toolUseId, input } = ask;
+    this.pending.delete(requestId);
+    if (decision.behavior === "allow") {
+      this.transport?.write(allowLine(requestId, input));
+      this.emit({ kind: "approval_answer", requestId, decision: "allow" });
+      return;
+    }
+    const { reason } = decision;
+    this.deniedCalls.add(toolUseId);
+    this.transport?.write(denyLine(requestId, reason ?? DENIED));
+    this.emit({
+      kind: "approval_answer",
+      requestId,
+      decision: "deny",
+      ...(reason === undefined ? {} : { reason }),
+    });
+  }
+
+  private denyPending(): void {
+    for (const ask of [...this.pending.values()]) {
+      this.answer(ask, { behavior: "deny" });
+    }
+  }
+
+  private markDenied(event: ChatEvent): ChatEvent {
+    return event.kind === "tool_result" && this.deniedCalls.has(event.toolUseId)
+      ? { ...event, denied: true }
+      : event;
+  }
+
+  private finished(result: Extract<CliMessage, { kind: "result" }>): void {
+    if (result.isSessionLost) this.lostSession();
+    this.denyPending();
+    // Idle before turn_end goes out, so its listeners may send the next message.
+    this.state = "idle";
+    if (this.isStopRequested) {
+      this.endTurn({ kind: "turn_end", outcome: "stopped" });
+    } else if (result.isError) {
+      this.endTurn({ kind: "turn_end", outcome: "error", error: result.text });
+    } else {
+      this.endTurn({ kind: "turn_end", outcome: "done" });
+    }
+  }
+
+  private exited(info: ExitInfo): void {
+    // The process is gone, so the denials are recorded but not written.
+    this.transport = undefined;
+    this.denyPending();
+    const wasActive = this.isTurnActive();
+    this.state = "stopped";
+    if (info.code === null && info.signal === null) {
+      this.notice("Claude Code could not be started", "CLAUDE_NOT_FOUND");
+    } else if (LOST_SESSION.test(this.stderr) && !this.isSessionLost) {
+      this.lostSession();
+    }
+    if (!wasActive) return;
+    if (this.isStopRequested) {
+      this.endTurn({ kind: "turn_end", outcome: "stopped" });
+      return;
+    }
+    // Stderr explains a start-up failure; it goes to the chat, never to the log (S39).
+    const detail = this.hasSeenInit ? "" : this.stderr.trim();
+    const error = `Claude Code exited (code ${String(info.code)})`;
+    this.endTurn({
+      kind: "turn_end",
+      outcome: "error",
+      error: detail === "" ? error : `${error}: ${detail}`,
+    });
+  }
+
+  private lostSession(): void {
+    this.isSessionLost = true;
+    this.notice("Claude Code no longer has this conversation", "SESSION_LOST");
+  }
+
+  private isTurnActive(): boolean {
+    return (
+      this.state === "starting" ||
+      this.state === "running" ||
+      this.state === "waiting_approval"
+    );
+  }
+
+  private endTurn(event: TurnEnd): void {
+    this.emit(event);
+    this.setStatus("idle");
+  }
+
+  private notice(text: string, code?: AppErrorCode): void {
+    this.emit({
+      kind: "notice",
+      text,
+      ...(code === undefined ? {} : { code }),
+    });
+  }
+
+  private setStatus(status: ChatStatus): void {
+    if (status === this.status) return;
+    this.status = status;
+    this.emit({ kind: "status", status });
+  }
+
+  private emit(event: ChatEvent): void {
+    for (const listener of this.listeners) listener(event);
+  }
+
+  private nextControlId(): string {
+    this.controlCount += 1;
+    return `app-${String(this.controlCount)}`;
+  }
+}

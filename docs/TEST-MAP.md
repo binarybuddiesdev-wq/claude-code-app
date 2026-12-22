@@ -1,11 +1,12 @@
 # Test map
 
 Which test covers each requirement (`07-CODE-DESIGN.md` §8.1). A row with no test says why.
-Update it in the same commit as the code. State: end of Phase 0.
+Update it in the same commit as the code. State: end of Phase 1.
 
 Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ipc/register.test.ts` ·
 **e2e** `tests/e2e/security-baseline.spec.ts` · **pkg** `tests/unit/tooling/package-json.test.ts` ·
-**lint** `tests/unit/tooling/lint-rules.test.ts`.
+**lint** `tests/unit/tooling/lint-rules.test.ts` ·
+**bridge** `tests/unit/main/claude/*.test.ts` · **contract** `tests/contract/cli.test.ts`.
 
 ## Features
 
@@ -50,8 +51,13 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | S14 | e2e (only the typed api, no `ipcRenderer`) |
 | S15 | reg (sender and payload), sec (`isTrustedSender`). Per channel: from Phase 2 |
 | S16, S17 | none yet: no channels before Phase 2 |
-| S18 to S22 | none yet: Phase 1 |
-| S23 to S28 | none yet: Phase 3 |
+| S18 | bridge `transport` (argument array, real process), `protocol` (user text stays inside one JSON line) |
+| S19 | bridge `locate` |
+| S20 | bridge `args` |
+| S21 | bridge `env` |
+| S22 | bridge `transport` (process tree), contract (none left running). App quit: none yet, no window wiring |
+| S23, S24 | bridge `session`; contract (Deny leaves no file). Card side: Phase 3 |
+| S25 to S28 | none yet: Phase 3 (`protocol` sends the input back unchanged) |
 | S29, S30 | none yet: Phase 2 |
 | S31 to S34 | none yet: Phase 5 |
 | S35 to S37 | none yet: network and credential checks, Phase 7 |
@@ -67,12 +73,36 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | Code | Test |
 |---|---|
 | `INVALID_REQUEST`, `UNTRUSTED_SENDER`, `INTERNAL` | reg |
-| `NOT_FOUND`, `IO_ERROR` | `tests/unit/shared/errors.test.ts` (constructor only; no producer yet) |
+| `CLAUDE_NOT_FOUND` | bridge `locate`, `session` |
+| `CLAUDE_NOT_LOGGED_IN` | bridge `session` (recorded output) |
+| `SESSION_LOST` | bridge `session`, contract |
+| `SESSION_BUSY` | bridge `session` |
+| `NOT_FOUND` | bridge `session` |
+| `IO_ERROR` | `tests/unit/shared/errors.test.ts` (constructor only; no producer yet) |
 | All other codes | none yet: no producer; arrives with the phase that returns them |
 
 ## Event kinds and IPC channels
 
-No `ChatEvent` kinds and no IPC channels exist yet (Phases 1 and 2).
+Each kind has its converter or session test in bridge (`protocol`, `session`). Reducer
+tests arrive with the reducer in Phase 2. No IPC channels exist yet.
+
+| Kind | Also in contract |
+|---|---|
+| `user_message`, `status`, `thinking` | |
+| `assistant_text`, `assistant_text_delta`, `tool_call`, `tool_result` | yes |
+| `approval_request`, `approval_answer`, `turn_end`, `notice` | yes |
+
+## CLI message shapes (`03-CLI-PROTOCOL.md`)
+
+| Shape | Contract | Recorded fixture (`tests/fakes/fixtures/`) |
+|---|---|---|
+| Text turn, deltas, second turn | yes | `interrupt`, `approval-denied` |
+| Image input | yes | none: it is an outgoing message, covered by `protocol` |
+| Approval allow and deny | yes | `approval-denied` |
+| Interrupt | yes | `interrupt` |
+| Set mode, set model | yes | none: replies are checked live |
+| Resume, lost session | yes | `lost-session` |
+| Missing login | no: it would need a logged-out machine | `not-logged-in` |
 
 ## Tooling rules
 

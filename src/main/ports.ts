@@ -1,3 +1,11 @@
+import type {
+  ApprovalDecision,
+  ChatEvent,
+  ModelChoice,
+  PermissionMode,
+} from "../shared/chat";
+import type { Result } from "../shared/errors";
+
 /** Values a log entry may carry: event names, IDs, timings and error codes, never chat content (S39). */
 export type LogFields = Readonly<
   Record<string, string | number | boolean | null>
@@ -9,4 +17,67 @@ export interface Logger {
   info(event: string, fields?: LogFields): void;
   warn(event: string, fields?: LogFields): void;
   error(event: string, fields?: LogFields): void;
+}
+
+export interface ClaudeLocator {
+  /** Finds claude.exe (S19); CLAUDE_NOT_FOUND when there is none that runs. */
+  locate(): Promise<
+    Result<{ readonly path: string; readonly version: string }>
+  >;
+}
+
+/** What one start of claude.exe for a chat needs. */
+export interface SessionStart {
+  readonly cwd: string;
+  readonly sessionId: string;
+  readonly isResume: boolean;
+  readonly mode: PermissionMode;
+  readonly model: ModelChoice;
+  readonly addDir: string | undefined;
+}
+
+/** Both fields are null when the process never started. */
+export interface ExitInfo {
+  readonly code: number | null;
+  readonly signal: string | null;
+}
+
+/** One running claude.exe. Knows bytes and lines, nothing about meaning. */
+export interface ProcessTransport {
+  /** Queues one line for stdin; ignored once the process has gone. */
+  write(line: string): void;
+  onLine(listener: (line: string) => void): void;
+  onStderr(listener: (text: string) => void): void;
+  /** Fires once, after stdout and stderr are drained. */
+  onExit(listener: (info: ExitInfo) => void): void;
+  /** Ends the whole process tree (S22) and resolves when it has gone. */
+  kill(): Promise<void>;
+}
+export type TransportFactory = (start: SessionStart) => ProcessTransport;
+
+export type SessionState =
+  "idle" | "starting" | "running" | "waiting_approval" | "stopped";
+
+export interface OutgoingMessage {
+  readonly text: string;
+  readonly images: readonly {
+    readonly mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp";
+    readonly data: string;
+  }[];
+}
+
+/** One chat's live conversation with Claude Code. */
+export interface ChatSession {
+  readonly state: SessionState;
+  /** SESSION_BUSY while a turn is running. */
+  send(message: OutgoingMessage): Result<void>;
+  /** Interrupts the running turn and denies its open approvals. */
+  stop(): void;
+  setMode(mode: PermissionMode): void;
+  setModel(model: ModelChoice): void;
+  /** NOT_FOUND unless the id is pending; each request is answered once (S24). */
+  answerApproval(requestId: string, decision: ApprovalDecision): Result<void>;
+  onEvent(listener: (event: ChatEvent) => void): void;
+  /** Denies open approvals and kills the process (S23). */
+  dispose(): Promise<void>;
 }

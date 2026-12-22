@@ -1,0 +1,117 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createClaudeLocator } from "../../../../src/main/claude/locate";
+
+let root: string;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "locate-"));
+});
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+function install(...folders: string[]): string {
+  const folder = join(root, ...folders);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, "claude.exe"), "");
+  return join(folder, "claude.exe");
+}
+
+const version = () => Promise.resolve("2.1.355 (Claude Code)\n");
+
+describe("createClaudeLocator", () => {
+  it("prefers the install under the user profile", async () => {
+    const home = install("home", ".local", "bin");
+    install("onpath");
+    const locator = createClaudeLocator({
+      env: { USERPROFILE: join(root, "home"), PATH: join(root, "onpath") },
+      cwd: root,
+      readVersion: version,
+    });
+
+    expect(await locator.locate()).toEqual({
+      ok: true,
+      value: { path: home, version: "2.1.355" },
+    });
+  });
+
+  it("finds it in a quoted PATH folder, whatever the case of the variable", async () => {
+    const found = install("on path");
+    const locator = createClaudeLocator({
+      env: {
+        Path: [join(root, "missing"), `"${join(root, "on path")}"`].join(
+          delimiter,
+        ),
+      },
+      cwd: root,
+      readVersion: version,
+    });
+
+    expect(await locator.locate()).toMatchObject({
+      ok: true,
+      value: { path: found },
+    });
+  });
+
+  it("never takes one from the current directory or a relative PATH entry (S19)", async () => {
+    install("project");
+    const locator = createClaudeLocator({
+      env: {
+        PATH: [".", "project", join(root, "project")].join(delimiter),
+      },
+      cwd: join(root, "project"),
+      readVersion: version,
+    });
+
+    expect(await locator.locate()).toMatchObject({
+      ok: false,
+      error: { code: "CLAUDE_NOT_FOUND" },
+    });
+  });
+
+  it("ignores a folder that is named claude.exe", async () => {
+    mkdirSync(join(root, "bin", "claude.exe"), { recursive: true });
+    const locator = createClaudeLocator({
+      env: { PATH: join(root, "bin") },
+      cwd: root,
+      readVersion: version,
+    });
+
+    expect((await locator.locate()).ok).toBe(false);
+  });
+
+  it("reports CLAUDE_NOT_FOUND when the version cannot be read", async () => {
+    install("bin");
+    const env = { PATH: join(root, "bin") };
+    const failing = createClaudeLocator({
+      env,
+      cwd: root,
+      readVersion: () => Promise.reject(new Error("boom")),
+    });
+    const garbled = createClaudeLocator({
+      env,
+      cwd: root,
+      readVersion: () => Promise.resolve("nonsense"),
+    });
+
+    for (const locator of [failing, garbled]) {
+      expect(await locator.locate()).toMatchObject({
+        ok: false,
+        error: { code: "CLAUDE_NOT_FOUND" },
+      });
+    }
+  });
+
+  it("runs the found file for its version by default", async () => {
+    install("bin");
+    const locator = createClaudeLocator({
+      env: { PATH: join(root, "bin") },
+      cwd: root,
+    });
+
+    // The empty file cannot run, so the default reader fails.
+    expect((await locator.locate()).ok).toBe(false);
+  });
+});

@@ -1,0 +1,5 @@
+{"type":"system","subtype":"ui_invalidate","event":"ui.render"}
+{"type":"system","subtype":"init"}
+{"type":"system","subtype":"status","status":"requesting"}
+{"type":"assistant","message":{"id":"00000000-0000-4000-8000-000000000000","role":"assistant","type":"message","content":[{"type":"text","text":"Not logged in · Please run /login"}]},"parent_tool_use_id":null,"error":"authentication_failed"}
+{"is_error":true,"subtype":"success","result":"Not logged in · Please run /login","type":"result"}

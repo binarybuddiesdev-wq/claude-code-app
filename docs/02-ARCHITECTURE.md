@@ -183,7 +183,7 @@ forms are stored.
 | `approval_answer` | yes | request id, decision, reason |
 | `turn_end` | yes | outcome: `done`, `stopped`, `error`; error text |
 | `status` | no | `starting`, `thinking`, `responding`, `waiting_approval`, `idle` |
-| `notice` | yes | text shown inline (e.g. session lost, usage limit) |
+| `notice` | yes | text shown inline (e.g. session lost, usage limit), optional `AppErrorCode` so the UI can pick its own wording |
 
 ## 7. Session state machine (`session.ts`)
 

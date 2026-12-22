@@ -17,6 +17,9 @@ Rules that follow from this:
 - `tests/contract/` runs the real CLI and checks every shape below. Run it after each
   Claude Code update; it is the early warning.
 
+Re-tested on **2.1.355** on 2026-12-22 with `tests/contract/`: every Tested shape below
+still holds. Differences found then are marked **2.1.355**.
+
 ## 2. Starting the process
 
 Executable: the absolute path found by `locate.ts` (on this PC,
@@ -53,6 +56,10 @@ Notes:
   (spec F1) replaces it.
 - **Documented:** sessions started with `-p` are left out of the terminal's resume
   picker and `--continue`, but can be resumed by ID.
+- `cwd` must be absolute. **2.1.355:** an empty one silently becomes the app's own folder,
+  so `args.ts` refuses it.
+- **2.1.355:** below an 8.3 short path (`NAME~1`) every write asks for approval, even in
+  `acceptEdits`, and carries no suggestions.
 - Never pass: `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions`,
   `--permission-mode bypassPermissions`, `--permission-mode dontAsk`,
   `--permission-mode auto`, `--bare`, `--system-prompt`, `--settings`, `--mcp-config`,
@@ -113,9 +120,13 @@ never for Bash or PowerShell.
 Reply: `control_response` with `subtype: "success"`, then a `user` message containing
 `[Request interrupted by user]`, then `result` with `subtype: "error_during_execution"`.
 
-In the test the process then exited with code 1 because stdin was closed straight
-after. **Verify in Phase 2** that the process stays alive for the next message when
-stdin is left open. If it does not, start a new process with `--resume` on the next send.
+**2.1.355:** with stdin left open the process stays alive and takes the next message.
+The reply to the interrupt is `{"still_queued":[]}`, and the partial text arrives as a
+normal `assistant` message.
+
+Any other `control_request` from the CLI, and a `can_use_tool` the app cannot read, is
+answered so the CLI does not wait for ever:
+`{"type":"control_response","response":{"subtype":"error","request_id":"...","error":"Unsupported request"}}`
 
 ### Change permission mode (Tested)
 
@@ -148,6 +159,8 @@ Seen in testing. Ignore every field not listed.
 | `rate_limit_event` | After requests | `rate_limit_info.status`, `rate_limit_info.unifiedWindows` (used by the later usage meter) |
 | `result` | End of a turn | `subtype` (`success`, `error_during_execution`, others), `is_error`, `result`, `session_id`, `num_turns` |
 
+- **2.1.355:** each content block arrives as its own `assistant` message, all with the same
+  `message.id`. A `system` / `ui_invalidate` message can appear; it is ignored.
 - One user message can produce several `assistant` and `user` messages before `result`.
 - `parent_tool_use_id` is non-null for messages produced inside a sub-agent. First
   release: show the sub-agent's Task step as one activity row and do not render its
@@ -200,14 +213,22 @@ requests.
 
 | Signal | Meaning | App behaviour |
 |---|---|---|
-| Spawn fails with `ENOENT` | `claude.exe` missing | Health message F12 |
-| Exit before `init`, stderr mentions login or authentication | Not logged in | Health message F12 |
-| Exit before `init` on a `--resume` start, stderr says the session or conversation was not found | Transcript cleaned up | Mark chat `sessionLost`, open read-only (F9) |
-| `result` with `is_error: true` | Turn failed | `turn_end` with outcome `error` and the text |
+| Spawn fails (`ENOENT`) | `claude.exe` missing | Transport reports exit with code and signal `null`; notice `CLAUDE_NOT_FOUND` |
+| `assistant` with `error: "authentication_failed"` | Not logged in | Notice `CLAUDE_NOT_LOGGED_IN` (health message F12) |
+| `result` with `startup_failure_reason: "resume_target_not_found"`, or that stderr | Transcript cleaned up | Notice `SESSION_LOST`; Phase 4 opens the chat read-only (F9) |
+| `result` with `is_error: true` | Turn failed | `turn_end` with outcome `error`; the text is `result`, else `errors[]` |
 | Process exits mid-turn | Crash or kill | `turn_end` error; next send restarts with `--resume` |
 
-The exact stderr texts were not captured. Phase 1 must capture them by running the CLI
-with a bad session ID and record them here.
+Captured on **2.1.355**:
+
+- **Unknown session id on `--resume`:** no `init`. stderr
+  `No conversation found with session ID: <id>`, then a `result` with
+  `subtype: "error_during_execution"`, the same text in `errors[]` and
+  `startup_failure_reason: "resume_target_not_found"`; exit code 1.
+- **No login** (tried with an empty `CLAUDE_CONFIG_DIR`): `init` **is** sent, then an
+  `assistant` message with `error: "authentication_failed"`, `api_error: "no_credential"`
+  and text `Not logged in · Please run /login`, then `result` with `subtype: "success"`
+  and `is_error: true`; exit code 1 once stdin closes. Nothing on stderr.
 
 ## 9. Fallback if the control messages stop working
 
