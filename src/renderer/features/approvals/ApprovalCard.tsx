@@ -29,7 +29,20 @@ const BLOCK_STYLE: Readonly<Record<string, string>> = {
   new_string: "added",
 };
 
-const EDIT_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
+/** S27: the grant in words; main offers nothing wider than this. */
+function alwaysAllowScope(
+  toolName: string,
+  input: Readonly<Record<string, unknown>>,
+): string {
+  const url = input["url"];
+  if (toolName === "WebFetch" && typeof url === "string" && URL.canParse(url)) {
+    return `Always allow stops asking for pages on ${new URL(url).hostname} in this chat.`;
+  }
+  if (toolName === "WebSearch") {
+    return "Always allow stops asking for any web search in this chat.";
+  }
+  return "Always allow switches this chat to Accept edits: file edits in the folder stop asking.";
+}
 
 const asText = (value: unknown) =>
   visible(typeof value === "string" ? value : JSON.stringify(value, null, 2));
@@ -124,11 +137,8 @@ export function ApprovalCard(props: {
           }}
         />
       )}
-      {props.item.canAlwaysAllow && EDIT_TOOLS.has(toolName) && (
-        <p className={styles["note"]}>
-          Always allow switches this chat to Accept edits: file edits in the
-          folder stop asking.
-        </p>
+      {props.item.canAlwaysAllow && (
+        <p className={styles["note"]}>{alwaysAllowScope(toolName, input)}</p>
       )}
       <div className={styles["buttons"]}>
         <button

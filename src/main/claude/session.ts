@@ -133,7 +133,7 @@ export class Session implements ChatSession {
     }
     if (
       decision.behavior === "allowAlways" &&
-      sessionUpdates(ask.toolName, ask.suggestions).length === 0
+      sessionUpdates(ask.toolName, ask.input, ask.suggestions).length === 0
     ) {
       return err("NOT_FOUND", "Always allow is not offered for this request");
     }
@@ -247,7 +247,8 @@ export class Session implements ChatSession {
       toolUseId,
       toolName,
       input,
-      canAlwaysAllow: sessionUpdates(toolName, request.suggestions).length > 0,
+      canAlwaysAllow:
+        sessionUpdates(toolName, input, request.suggestions).length > 0,
     });
   }
 
@@ -257,7 +258,7 @@ export class Session implements ChatSession {
     if (decision.behavior !== "deny") {
       const updates =
         decision.behavior === "allowAlways"
-          ? sessionUpdates(ask.toolName, ask.suggestions)
+          ? sessionUpdates(ask.toolName, ask.input, ask.suggestions)
           : [];
       this.transport?.write(allowLine(requestId, input, updates));
       this.emit({ kind: "approval_answer", requestId, decision: "allow" });

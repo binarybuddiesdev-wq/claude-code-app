@@ -697,6 +697,7 @@ describe("always allow (F4, S27)", () => {
       request: {
         ...ASK.request,
         tool_name: toolName,
+        input: { file_path: "a.txt", url: "https://example.com/" },
         permission_suggestions: suggestions,
       },
     });
