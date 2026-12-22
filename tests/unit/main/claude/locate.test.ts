@@ -71,6 +71,28 @@ describe("createClaudeLocator", () => {
     });
   });
 
+  it("recognises the current directory whatever its case (S19)", async () => {
+    install("project");
+    const locator = createClaudeLocator({
+      env: { PATH: join(root, "project").toUpperCase() },
+      cwd: join(root, "project"),
+      readVersion: version,
+    });
+
+    expect((await locator.locate()).ok).toBe(false);
+  });
+
+  it("ignores a PATH entry with no drive, which depends on the current drive (S19)", async () => {
+    install("bin");
+    const locator = createClaudeLocator({
+      env: { PATH: join(root, "bin").slice(2) },
+      cwd: process.cwd(),
+      readVersion: version,
+    });
+
+    expect((await locator.locate()).ok).toBe(false);
+  });
+
   it("ignores a folder that is named claude.exe", async () => {
     mkdirSync(join(root, "bin", "claude.exe"), { recursive: true });
     const locator = createClaudeLocator({

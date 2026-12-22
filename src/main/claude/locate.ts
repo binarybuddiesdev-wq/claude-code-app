@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
-import { stat } from "node:fs/promises";
-import { delimiter, dirname, isAbsolute, join, resolve } from "node:path";
+import { realpath, stat } from "node:fs/promises";
+import { delimiter, dirname, join, parse } from "node:path";
 import { promisify } from "node:util";
 import { err, ok } from "../../shared/errors";
 import type { ClaudeLocator } from "../ports";
@@ -24,7 +24,7 @@ export function createClaudeLocator(options: LocatorOptions): ClaudeLocator {
 
   return {
     async locate() {
-      const path = await firstFile(candidates(env, cwd));
+      const path = await firstFile(candidates(env), cwd);
       if (path === undefined) {
         return err("CLAUDE_NOT_FOUND", "claude.exe was not found");
       }
@@ -39,27 +39,43 @@ export function createClaudeLocator(options: LocatorOptions): ClaudeLocator {
 }
 
 /** The install folder under the user's profile first, then absolute PATH entries. */
-function candidates(env: LocatorOptions["env"], cwd: string): string[] {
+function candidates(env: LocatorOptions["env"]): string[] {
   const home = env["USERPROFILE"];
   const pathName = Object.keys(env).find((key) => key.toUpperCase() === "PATH");
   const onPath = (env[pathName ?? "PATH"] ?? "")
     .split(delimiter)
     .map((entry) => entry.replaceAll('"', ""))
-    .filter((entry) => isAbsolute(entry) && resolve(entry) !== resolve(cwd));
+    .filter(hasDriveOrShare);
   const folders =
     home === undefined ? onPath : [join(home, ".local", "bin"), ...onPath];
   return folders.map((folder) => join(folder, EXECUTABLE));
 }
 
+/** `\tools` is "absolute" to Node but depends on the current drive, so it is refused. */
+function hasDriveOrShare(folder: string): boolean {
+  return /^([a-z]:[\\/]|\\\\)/i.test(parse(folder).root);
+}
+
+/** The first candidate that is a file and does not sit in the current directory. */
 async function firstFile(
   paths: readonly string[],
+  cwd: string,
 ): Promise<string | undefined> {
+  const current = await canonical(cwd);
   for (const path of paths) {
     // A missing or unreadable candidate just means "not here".
     const found = await stat(path).catch(() => null);
-    if (found?.isFile()) return path;
+    if (!found?.isFile()) continue;
+    if ((await canonical(dirname(path))) !== current) return path;
   }
   return undefined;
+}
+
+/** One spelling per folder: links resolved, and case ignored as Windows does. */
+async function canonical(folder: string): Promise<string> {
+  // A folder that cannot be resolved is compared as written.
+  const real = await realpath(folder).catch(() => folder);
+  return real.toLowerCase();
 }
 
 async function runVersion(
