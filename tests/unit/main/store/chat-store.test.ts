@@ -1,0 +1,151 @@
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { ChatRecord } from "../../../../src/main/ports";
+import { FileChatStore } from "../../../../src/main/store/chat-store";
+import type { ChatEvent } from "../../../../src/shared/chat";
+
+let root: string;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "chats-"));
+});
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+const ID = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const record = (chatId: string, updatedAt = "2026-01-01T00:00:00.000Z") =>
+  ({
+    chatId,
+    sessionId: OTHER,
+    title: "Fix the build",
+    folderId: null,
+    createdAt: updatedAt,
+    updatedAt,
+    mode: "auto",
+    model: "default",
+    effort: "default",
+    sessionLost: false,
+  }) satisfies ChatRecord;
+
+const said = (text: string): ChatEvent => ({ kind: "user_message", text });
+const store = () => new FileChatStore(root);
+const valueOf = async <T>(result: Promise<{ ok: boolean; value?: T }>) =>
+  (await result).value;
+
+describe("chat history on disk (F8, 02 §6)", () => {
+  it("lists saved chats newest first, across restarts", async () => {
+    await store().create(record(ID, "2026-01-01T00:00:00.000Z"));
+    await store().create(record(OTHER, "2026-02-01T00:00:00.000Z"));
+
+    const listed = await valueOf(store().list());
+
+    expect(listed?.map((chat) => chat.chatId)).toEqual([OTHER, ID]);
+  });
+
+  it("changes a record, and reports one it does not have", async () => {
+    await store().create(record(ID));
+
+    await store().update(ID, { title: "New name", sessionLost: true });
+
+    expect(await valueOf(store().get(ID))).toMatchObject({
+      title: "New name",
+      sessionLost: true,
+    });
+    expect((await store().update(OTHER, {})).ok).toBe(false);
+  });
+
+  it("gives back the events in order", async () => {
+    const chats = store();
+    await chats.create(record(ID));
+
+    void chats.append(ID, said("one"));
+    await chats.append(ID, said("two"));
+
+    expect(await valueOf(chats.events(ID))).toEqual([said("one"), said("two")]);
+  });
+
+  it("does not keep what only matters while it happens", async () => {
+    const chats = store();
+    await chats.create(record(ID));
+
+    await chats.append(ID, { kind: "status", status: "idle" });
+    await chats.append(ID, {
+      kind: "assistant_text_delta",
+      messageId: "m",
+      text: "a",
+    });
+
+    expect(await valueOf(chats.events(ID))).toEqual([]);
+  });
+
+  it("drops a line cut by a crash, and keeps what is added after it", async () => {
+    const chats = store();
+    await chats.create(record(ID));
+    await chats.append(ID, said("one"));
+    appendFileSync(join(root, ID, "events.ndjson"), '\n{"kind":"user_mes');
+
+    await chats.append(ID, said("two"));
+
+    expect(await valueOf(chats.events(ID))).toEqual([said("one"), said("two")]);
+  });
+
+  it("deletes the folder and the entry (S40)", async () => {
+    const chats = store();
+    await chats.create(record(ID));
+    await chats.append(ID, said("secret"));
+    mkdirSync(join(root, ID, "attachments"));
+    writeFileSync(join(root, ID, "attachments", "a.txt"), "x");
+
+    await chats.remove(ID);
+
+    expect(existsSync(join(root, ID))).toBe(false);
+    expect(await valueOf(chats.list())).toEqual([]);
+  });
+
+  it.each(["..", "../x", "index.json", OTHER])(
+    "removes nothing for an id it does not have, %s",
+    async (chatId) => {
+      const chats = store();
+      await chats.create(record(ID));
+
+      expect((await chats.remove(chatId)).ok).toBe(false);
+      expect((await chats.append(chatId, said("a"))).ok).toBe(false);
+      expect(existsSync(join(root, "index.json"))).toBe(true);
+      expect(await valueOf(chats.list())).toHaveLength(1);
+    },
+  );
+
+  it("leaves an unreadable index alone rather than overwrite it", async () => {
+    writeFileSync(join(root, "index.json"), "{");
+
+    expect((await store().create(record(ID))).ok).toBe(false);
+    expect((await store().list()).ok).toBe(false);
+  });
+
+  it("searches titles and message text, ignoring case", async () => {
+    const chats = store();
+    await chats.create(record(ID));
+    await chats.create({ ...record(OTHER), title: "Other" });
+    await chats.append(OTHER, {
+      kind: "assistant_text",
+      messageId: "m",
+      text: "The Parser failed",
+    });
+    const found = async (query: string) =>
+      (await valueOf(chats.search(query)))?.map((chat) => chat.chatId);
+
+    expect(await found("BUILD")).toEqual([ID]);
+    expect(await found("parser")).toEqual([OTHER]);
+    expect(await found("nothing")).toEqual([]);
+  });
+});

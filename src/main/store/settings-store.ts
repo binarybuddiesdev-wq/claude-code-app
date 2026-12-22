@@ -9,6 +9,7 @@ import {
 } from "../../shared/chat";
 import type { Result } from "../../shared/errors";
 import type { Settings, SettingsStore } from "../ports";
+import { createQueue } from "./in-turn";
 import { readJson, writeJson } from "./json-file";
 
 const SettingsSchema = z.object({
@@ -26,7 +27,7 @@ const CAUTIOUS: Settings = { ...DEFAULTS, mode: "manual" };
 
 export class FileSettingsStore implements SettingsStore {
   /** One read or write at a time, so no change is lost and none is read too early. */
-  private last: Promise<unknown> = Promise.resolve();
+  private readonly inTurn = createQueue();
 
   constructor(private readonly path: string) {}
 
@@ -50,13 +51,6 @@ export class FileSettingsStore implements SettingsStore {
     return this.inTurn(async () =>
       writeJson(this.path, { ...(await this.read()), ...part }),
     );
-  }
-
-  private inTurn<T>(task: () => Promise<T>): Promise<T> {
-    // readJson and writeJson report failures as values, so the chain never breaks.
-    const next = this.last.then(task);
-    this.last = next;
-    return next;
   }
 
   private async read(): Promise<Settings> {

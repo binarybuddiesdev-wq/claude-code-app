@@ -38,6 +38,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | A2, A5 | chat (scripted), contract; checked by hand once against the real CLI in Phase 2 |
 | A3, A4 | none yet: Phase 3 |
 | A6 | none yet: Phase 5 |
+| F8, S38, S40 (store) | `store/chat-store` |
 | A7, A8 | none yet: Phase 4 |
 | A9 | none yet: Phase 7 |
 | A10 | manual comparison with screenshots: started in Phase 2, completed in Phase 6 |

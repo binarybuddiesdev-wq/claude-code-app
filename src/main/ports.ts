@@ -173,3 +173,35 @@ export interface TextFiles {
   /** Null when there is no such file; an error outside `folder` or if unsafe. */
   read(folder: string, path: string): Promise<Result<string | null>>;
 }
+
+/** One saved chat (02 §6). */
+export interface ChatRecord extends Settings {
+  readonly chatId: string;
+  readonly sessionId: string;
+  readonly title: string;
+  /** Null: the app's workspace. */
+  readonly folderId: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly sessionLost: boolean;
+}
+
+/** The app's own history. Every call runs in the order made. */
+export interface ChatStore {
+  /** Newest first. */
+  list(): Promise<Result<readonly ChatRecord[]>>;
+  get(chatId: string): Promise<Result<ChatRecord>>;
+  create(record: ChatRecord): Promise<Result<void>>;
+  /** NOT_FOUND for a chat that is not saved. */
+  update(
+    chatId: string,
+    part: Partial<Omit<ChatRecord, "chatId">>,
+  ): Promise<Result<void>>;
+  /** Removes the chat's folder and its entry (S40); NOT_FOUND for any other id. */
+  remove(chatId: string): Promise<Result<void>>;
+  /** Keeps a stored kind of event; the rest are ignored. */
+  append(chatId: string, event: ChatEvent): Promise<Result<void>>;
+  events(chatId: string): Promise<Result<readonly ChatEvent[]>>;
+  /** Chats whose title or message text holds `query`, newest first. */
+  search(query: string): Promise<Result<readonly ChatRecord[]>>;
+}
