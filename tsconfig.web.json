@@ -5,8 +5,14 @@
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "tsBuildInfoFile": "node_modules/.tsbuild/web.tsbuildinfo",
-    "types": []
+    "types": ["vite/client"]
   },
   "references": [{ "path": "./tsconfig.shared.json" }],
-  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.tsx"]
+  "include": [
+    "src/renderer/**/*.ts",
+    "src/renderer/**/*.tsx",
+    "tests/component/**/*.tsx",
+    "tests/unit/renderer/**/*.ts",
+    "tests/fakes/fake-api.ts"
+  ]
 }

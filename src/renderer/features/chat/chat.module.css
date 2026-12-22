@@ -1,0 +1,130 @@
+.scroller {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding-top: 24px;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 8px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-user-bubble);
+  white-space: pre-wrap;
+}
+
+.assistant,
+.streaming {
+  font: 16px/1.6 var(--font-reply);
+}
+
+.streaming::after {
+  content: "▍";
+  color: var(--accent);
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+
+.assistant table {
+  border-collapse: collapse;
+}
+
+.assistant th,
+.assistant td {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+}
+
+.assistant :not(pre) > code {
+  padding: 0 4px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-code);
+}
+
+/* Visible on hover, and reachable by keyboard. */
+.actions {
+  opacity: 0;
+}
+
+.assistant:hover .actions,
+.actions:focus-within {
+  opacity: 1;
+}
+
+.code {
+  border-radius: var(--radius-md);
+  background: var(--bg-code);
+}
+
+.codeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font: 13px var(--font-ui);
+}
+
+.code pre {
+  margin: 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+}
+
+.code :global(.hljs-keyword),
+.code :global(.hljs-built_in),
+.code :global(.hljs-tag) {
+  color: var(--syntax-keyword);
+}
+
+.code :global(.hljs-string),
+.code :global(.hljs-attr) {
+  color: var(--syntax-string);
+}
+
+.code :global(.hljs-number),
+.code :global(.hljs-literal) {
+  color: var(--syntax-number);
+}
+
+.code :global(.hljs-comment) {
+  color: var(--text-muted);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-md);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.jump {
+  position: sticky;
+  bottom: 8px;
+  left: 50%;
+}

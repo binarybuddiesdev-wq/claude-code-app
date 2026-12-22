@@ -57,6 +57,7 @@ export function commandsFor(plan) {
         "related",
         "--run",
         "--project=unit",
+        "--project=component",
         "--reporter=dot",
         "--passWithNoTests",
       ],

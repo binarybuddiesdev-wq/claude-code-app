@@ -46,6 +46,7 @@ describe("commandsFor", () => {
           "related",
           "--run",
           "--project=unit",
+          "--project=component",
           "--reporter=dot",
           "--passWithNoTests",
           "x.ts",

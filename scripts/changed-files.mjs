@@ -35,7 +35,9 @@ const PROJECTS_BY_PREFIX = /** @type {const} */ ([
   ["src/renderer/", ["tsconfig.web.json"]],
   ["src/main/", ["tsconfig.node.json"]],
   ["src/preload/", ["tsconfig.node.json"]],
+  ["tests/unit/renderer/", ["tsconfig.web.json"]],
   ["tests/unit/", ["tsconfig.node.json"]],
+  ["tests/component/", ["tsconfig.web.json"]],
   ["tests/fakes/", ["tsconfig.node.json"]],
   ["scripts/", ["tsconfig.node.json"]],
   ["tests/e2e/", ["tsconfig.e2e.json"]],
@@ -44,7 +46,13 @@ const PROJECTS_BY_PREFIX = /** @type {const} */ ([
 
 const LINTABLE = /\.(ts|tsx|mjs|js)$/;
 /** Files vitest can trace imports from; end-to-end specs run under Playwright instead. */
-const VITEST_ROOTS = ["src/", "tests/unit/", "tests/fakes/", "scripts/"];
+const VITEST_ROOTS = [
+  "src/",
+  "tests/unit/",
+  "tests/component/",
+  "tests/fakes/",
+  "scripts/",
+];
 
 /**
  * Parses `git status --porcelain=v1 -z --untracked-files=all`.

@@ -5,13 +5,9 @@ const APP_ENTRY_URL = "app://claude-code-app/index.html";
 const S3_POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
-test("loads the placeholder page from the app scheme (S2)", async ({
-  appPage: page,
-}) => {
+test("loads the app from the app scheme (S2)", async ({ appPage: page }) => {
   expect(page.url()).toBe(APP_ENTRY_URL);
-  await expect(
-    page.getByRole("heading", { name: "Claude Code App" }),
-  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
 });
 
 test("the page has no Node globals (S1: nodeIntegration off, sandbox on)", async ({
@@ -34,7 +30,11 @@ test("the preload exposes only the typed api object (S14)", async ({
     };
   });
 
-  expect(exposed).toEqual({ type: "object", keys: [], hasIpcRenderer: false });
+  expect(exposed).toEqual({
+    type: "object",
+    keys: ["health", "folders", "chats", "shell"],
+    hasIpcRenderer: false,
+  });
 });
 
 test("window.open opens nothing (S4)", async ({
@@ -138,11 +138,13 @@ test("a notification permission request is denied (S5)", async ({
 
 test("a second launch exits and opens no second window (S9)", async ({
   electronApp: app,
+  sandbox,
 }) => {
   const executable = await app.evaluate(() => process.execPath);
 
   const exitCode = await new Promise<number | null>((resolve, reject) => {
-    const second = spawn(executable, ["."], {
+    const args = [".", `--user-data-dir=${sandbox.userData}`];
+    const second = spawn(executable, args, {
       stdio: "ignore",
       timeout: 10_000,
     });

@@ -1,0 +1,75 @@
+.shell {
+  display: flex;
+  height: 100%;
+}
+
+.sidebar {
+  display: flex;
+  flex: 0 0 var(--sidebar-width);
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-sidebar);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  flex: 0 0 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.header span {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.center,
+.chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: 0 16px 16px;
+}
+
+.center {
+  justify-content: center;
+  height: 100%;
+  overflow: auto;
+}
+
+.status {
+  width: 100%;
+  max-width: var(--content-width);
+  min-height: 1.5em;
+  margin: 8px 0;
+  color: var(--text-muted);
+}
+
+@media (max-width: 899px) {
+  .sidebar {
+    flex-basis: 160px;
+  }
+}

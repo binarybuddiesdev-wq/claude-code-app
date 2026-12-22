@@ -1,0 +1,341 @@
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+import { App } from "../../src/renderer/app/App";
+import { createAppStore } from "../../src/renderer/stores/app-store";
+import type { ChatEvent } from "../../src/shared/chat";
+import { err, ok } from "../../src/shared/errors";
+import { CHAT_ID, FakeApi, FOLDER } from "../fakes/fake-api";
+
+afterEach(cleanup);
+
+async function open(api = new FakeApi()) {
+  const user = userEvent.setup();
+  const store = createAppStore(api, (flush) => {
+    flush();
+  });
+  render(<App store={store} />);
+  await act(() => store.start());
+  const emit = (...events: ChatEvent[]) => {
+    act(() => {
+      for (const event of events) api.emit(event);
+    });
+  };
+  return { api, user, store, emit };
+}
+
+const box = () =>
+  screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" });
+const button = (name: string) =>
+  screen.getByRole<HTMLButtonElement>("button", { name });
+
+/** A trusted folder chosen and one message sent. */
+async function chatting() {
+  const context = await open();
+  await context.user.click(button("Choose folder…"));
+  await context.user.click(button("Trust this folder"));
+  await context.user.type(box(), "hello{Enter}");
+  context.emit(
+    { kind: "user_message", text: "hello" },
+    { kind: "status", status: "starting" },
+  );
+  return context;
+}
+
+const reply = (text: string): ChatEvent => ({
+  kind: "assistant_text",
+  messageId: "m1",
+  text,
+});
+
+describe("start-up health (F12)", () => {
+  it("explains a missing install and retries", async () => {
+    const api = new FakeApi();
+    api.healthResult = err("CLAUDE_NOT_FOUND", "gone");
+    const { user } = await open(api);
+    expect(
+      screen.getByRole("heading", { name: "Claude Code is not installed" }),
+    ).toBeDefined();
+    expect(
+      screen.getByText("https://code.claude.com/docs/en/setup"),
+    ).toBeDefined();
+    expect(screen.queryByRole("link")).toBeNull();
+
+    api.healthResult = ok({ version: "2.1.355", isOutdated: false });
+    await user.click(button("Retry"));
+
+    expect(box()).toBeDefined();
+  });
+
+  it("warns about an old version and lets the warning be dismissed", async () => {
+    const api = new FakeApi();
+    api.healthResult = ok({ version: "2.0.0", isOutdated: true });
+    const { user } = await open(api);
+    expect(screen.getByRole("status").textContent).toContain("2.0.0");
+
+    await user.click(button("Dismiss"));
+
+    expect(screen.queryByText(/2\.0\.0/)).toBeNull();
+    expect(box()).toBeDefined();
+  });
+});
+
+describe("folders and trust (F1, S29, S30)", () => {
+  it("cannot send before a folder is chosen", async () => {
+    const { user, api } = await open();
+
+    await user.type(box(), "hello{Enter}");
+
+    expect(button("Send").disabled).toBe(true);
+    expect(api.calls.filter((call) => call.startsWith("chats."))).toEqual([]);
+  });
+
+  it("asks before using a new folder, naming its path and the risk", async () => {
+    const { user } = await open();
+
+    await user.click(button("Choose folder…"));
+
+    const dialog = screen.getByRole("alertdialog", {
+      name: "Do you trust this folder?",
+    });
+    expect(dialog.textContent).toContain(FOLDER.path);
+    expect(dialog.textContent).toMatch(
+      /settings, hooks and MCP servers.*run code/,
+    );
+    expect(document.activeElement).toBe(button("Cancel"));
+  });
+
+  it("starts nothing when trust is declined", async () => {
+    const { user, api } = await open();
+    await user.click(button("Choose folder…"));
+
+    await user.click(button("Cancel"));
+    await user.type(box(), "hello{Enter}");
+
+    expect(api.calls.some((call) => /trust|chats\./.test(call))).toBe(false);
+  });
+
+  it("offers recent folders, and does not ask again for a trusted one", async () => {
+    const api = new FakeApi();
+    api.recent = [{ ...FOLDER, trusted: true }];
+    const { user } = await open(api);
+
+    await user.click(button("my-project"));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("banner").textContent).toContain(FOLDER.path);
+  });
+
+  it("does nothing when the dialog is cancelled", async () => {
+    const api = new FakeApi();
+    api.picked = null;
+    const { user } = await open(api);
+
+    await user.click(button("Choose folder…"));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
+
+describe("chat (F2, F6)", () => {
+  it("sends on Enter and keeps Shift+Enter as a new line", async () => {
+    const { user, api } = await open();
+    await user.click(button("Choose folder…"));
+    await user.click(button("Trust this folder"));
+
+    await user.type(box(), "one{Shift>}{Enter}{/Shift}two{Enter}");
+
+    expect(api.calls.slice(-2)).toEqual([
+      `chats.create ${FOLDER.folderId}`,
+      "chats.send one\ntwo",
+    ]);
+    expect(box().value).toBe("");
+  });
+
+  it("shows the message, the status and the streamed reply", async () => {
+    const { emit } = await chatting();
+    expect(screen.getByText("Starting…")).toBeDefined();
+
+    emit({ kind: "assistant_text_delta", messageId: "m1", text: "Hi th" });
+    expect(screen.getByRole("log").textContent).toContain("Hi th");
+
+    emit(
+      reply("Hi there"),
+      { kind: "turn_end", outcome: "done" },
+      { kind: "status", status: "idle" },
+    );
+    expect(screen.getByRole("log").textContent).toContain("Hi there");
+    expect(screen.queryByText("Starting…")).toBeNull();
+  });
+
+  it("ignores events of another chat", async () => {
+    const { api } = await chatting();
+
+    act(() => {
+      api.emit(reply("someone else"), `not-${CHAT_ID}`);
+    });
+
+    expect(screen.queryByText("someone else")).toBeNull();
+  });
+
+  it("turns Send into Stop, which Escape also does", async () => {
+    const { user, api, emit } = await chatting();
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+
+    await user.click(button("Stop"));
+    await user.keyboard("{Escape}");
+    emit(
+      { kind: "turn_end", outcome: "stopped" },
+      { kind: "status", status: "idle" },
+    );
+
+    expect(api.calls.filter((call) => call === "chats.stop")).toHaveLength(2);
+    expect(screen.getByText("Stopped")).toBeDefined();
+    expect(button("Send")).toBeDefined();
+  });
+
+  it("says an approval is waiting and how to cancel, without answering it", async () => {
+    const { emit } = await chatting();
+
+    emit({ kind: "status", status: "waiting_approval" });
+
+    expect(screen.getByText(/Waiting for approval.*Stop/)).toBeDefined();
+  });
+
+  it("offers Retry when not logged in (F12)", async () => {
+    const { user, api, emit } = await chatting();
+    emit(
+      { kind: "notice", text: "Not logged in", code: "CLAUDE_NOT_LOGGED_IN" },
+      { kind: "turn_end", outcome: "error", error: "Not logged in" },
+      { kind: "status", status: "idle" },
+    );
+    expect(
+      screen.getByText(
+        "Open a terminal, run `claude`, log in, then click Retry.",
+      ),
+    ).toBeDefined();
+
+    await user.click(button("Retry"));
+
+    expect(api.calls.at(-1)).toBe("chats.send hello");
+  });
+
+  it("shows a refused send inline and becomes usable again", async () => {
+    const api = new FakeApi();
+    api.createResult = err("FOLDER_NOT_TRUSTED", "no");
+    const { user } = await open(api);
+    await user.click(button("Choose folder…"));
+    await user.click(button("Trust this folder"));
+
+    await user.type(box(), "hello{Enter}");
+
+    expect(screen.getByRole("log").textContent).toContain(
+      "This folder cannot be used.",
+    );
+    expect(button("Send")).toBeDefined();
+  });
+
+  it("starts a new chat from the sidebar and with Ctrl+N", async () => {
+    const { user, api } = await chatting();
+
+    await user.click(button("New chat"));
+
+    expect(api.calls).toContain("chats.stop");
+    expect(screen.queryByRole("log")).toBeNull();
+    await user.keyboard("{Control>}n{/Control}");
+    expect(box()).toBeDefined();
+  });
+});
+
+describe("rendering replies safely", () => {
+  async function shown(text: string) {
+    const context = await chatting();
+    context.emit(
+      reply(text),
+      { kind: "turn_end", outcome: "done" },
+      { kind: "status", status: "idle" },
+    );
+    return { ...context, log: screen.getByRole("log") };
+  }
+
+  it("renders a table, a list and a code block", async () => {
+    const { log } = await shown(
+      "| a |\n|-|\n| 1 |\n\n- item\n\n```js\nconst a = 1;\n```",
+    );
+
+    expect(screen.getByRole("table")).toBeDefined();
+    expect(screen.getByRole("listitem")).toBeDefined();
+    expect(log.querySelector("pre")?.textContent).toContain("const a = 1;");
+    await waitFor(() => {
+      expect(log.querySelector(".hljs-keyword")?.textContent).toBe("const");
+    });
+  });
+
+  it("shows raw HTML as text and runs nothing (S10)", async () => {
+    const { log } = await shown(
+      "<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>",
+    );
+
+    expect(log.querySelector("script, img")).toBeNull();
+    expect(log.textContent).toContain("<script>alert(1)</script>");
+    expect(log.textContent).toContain("<img src=x onerror=alert(1)>");
+  });
+
+  it("escapes HTML inside a highlighted code block", async () => {
+    const { log } = await shown('```xml\n<img src=x onerror="alert(1)">\n```');
+
+    await waitFor(() => {
+      expect(log.querySelector(".hljs-tag")).not.toBeNull();
+    });
+    expect(log.querySelector("img")).toBeNull();
+  });
+
+  it("shows a remote image as a link and loads nothing (S11)", async () => {
+    const { log } = await shown("![x](https://example.com/p.png)");
+
+    expect(log.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link").textContent).toBe(
+      "https://example.com/p.png",
+    );
+  });
+
+  it("opens web links outside the window and shows the address on hover (S12)", async () => {
+    const { user, api } = await shown("[site](https://example.com/)");
+    const link = screen.getByRole("link", { name: "site" });
+    expect(link.getAttribute("title")).toBe("https://example.com/");
+
+    await user.click(link);
+
+    expect(api.calls.at(-1)).toBe("shell.openExternal https://example.com/");
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "file:///C:/x",
+    "data:text/html,x",
+    "relative/path",
+  ])("does not make a link of %s (S12)", async (url) => {
+    await shown(`[bad](${url})`);
+
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("copies a message and a code block through main", async () => {
+    const { user, api } = await shown("text\n\n```\ncode\n```");
+
+    await user.click(button("Copy code"));
+    expect(api.calls.at(-1)).toBe("shell.copyText code\n");
+    await user.click(button("Copy message"));
+    expect(api.calls.at(-1)).toContain("shell.copyText text");
+    expect(button("Copy message").textContent).toBe("Copied");
+  });
+
+  it("says when a copy failed", async () => {
+    const { user, api } = await shown("text");
+    api.copyResult = err("IO_ERROR", "no");
+
+    await user.click(button("Copy message"));
+
+    expect(button("Copy message").textContent).toBe("Copy failed");
+  });
+});

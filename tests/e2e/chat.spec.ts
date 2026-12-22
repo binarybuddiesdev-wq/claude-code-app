@@ -1,0 +1,126 @@
+import { _electron as electron } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// One app for all tests here: each step builds on the one before.
+test.describe.configure({ mode: "serial" });
+
+test("a folder is used only after it is trusted (F1, S29, S30)", async ({
+  appPage: page,
+  sandbox,
+}) => {
+  const box = page.getByRole("textbox", { name: "Message" });
+  await page.getByRole("button", { name: "Choose folder…" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(sandbox.project);
+
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await box.fill("hello");
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "Choose folder…" }).click();
+  await dialog.getByRole("button", { name: "Trust this folder" }).click();
+  await expect(page.getByRole("banner")).toContainText(sandbox.project);
+});
+
+test("a reply renders markdown, shows HTML as text and runs nothing (F2, S10, S11)", async ({
+  appPage: page,
+}) => {
+  await page.getByRole("textbox", { name: "Message" }).fill("sample");
+  await page.keyboard.press("Enter");
+  const log = page.getByRole("log");
+
+  await expect(log.getByRole("table")).toBeVisible();
+  await expect(log.getByRole("listitem")).toHaveCount(2);
+  await expect(log.locator(".hljs-keyword, pre span").first()).toBeVisible();
+  await expect(log).toContainText("<script>window.injected = 1</script>");
+  await expect(log.locator("img, script")).toHaveCount(0);
+  expect(await page.evaluate(() => "injected" in window)).toBe(false);
+  await expect(
+    log.getByRole("link", { name: "https://example.com/pixel.png" }),
+  ).toBeVisible();
+  await expect(log.getByRole("link", { name: "file" })).toHaveCount(0);
+});
+
+test("a web link opens outside the window (S12)", async ({
+  appPage: page,
+  electronApp: app,
+}) => {
+  await app.evaluate(({ shell }) => {
+    shell.openExternal = (url) => {
+      Reflect.set(globalThis, "openedUrl", url);
+      return Promise.resolve();
+    };
+  });
+  const before = page.url();
+
+  await page.getByRole("link", { name: "site" }).click();
+
+  await expect
+    .poll(() =>
+      app.evaluate(() => {
+        const url: unknown = Reflect.get(globalThis, "openedUrl");
+        return url;
+      }),
+    )
+    .toBe("https://example.com/");
+  expect(page.url()).toBe(before);
+});
+
+test("code and messages can be copied although S5 denies every permission", async ({
+  appPage: page,
+  electronApp: app,
+}) => {
+  const copy = page.getByRole("button", { name: "Copy code" });
+
+  await copy.click();
+
+  await expect(copy).toHaveText("Copied");
+  const text = await app.evaluate(({ clipboard }) => clipboard.readText());
+  expect(text.trim()).toBe("const answer = 42;");
+});
+
+test("Stop ends a long reply and the next message works (F6)", async ({
+  appPage: page,
+}) => {
+  await page.getByRole("button", { name: "New chat" }).click();
+  const box = page.getByRole("textbox", { name: "Message" });
+  await box.fill("slow");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("log")).toContainText("partial answer");
+
+  await page.keyboard.press("Escape");
+
+  await expect(page.getByRole("log")).toContainText("Stopped");
+  await box.fill("sample");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("table")).toBeVisible();
+});
+
+test("a permission request waits for the user and can be stopped (S23)", async ({
+  appPage: page,
+}) => {
+  await page.getByRole("button", { name: "New chat" }).click();
+  await page.getByRole("textbox", { name: "Message" }).fill("approve");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Waiting for approval/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  await expect(page.getByRole("log")).toContainText("Stopped");
+});
+
+test("a missing Claude Code is explained on start (F12)", async ({
+  sandbox,
+}) => {
+  const app = await electron.launch({
+    args: [".", `--user-data-dir=${sandbox.userData}-none`],
+    env: { ...process.env, USERPROFILE: sandbox.project, PATH: "", Path: "" },
+  });
+  const page = await app.firstWindow();
+
+  await expect(
+    page.getByRole("heading", { name: "Claude Code is not installed" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+  await app.close();
+});

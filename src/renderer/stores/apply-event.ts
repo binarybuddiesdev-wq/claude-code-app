@@ -1,0 +1,118 @@
+import type { ChatEvent, ChatStatus } from "../../shared/chat";
+import type { AppErrorCode } from "../../shared/errors";
+
+export type Item = { readonly id: number } & (
+  | { readonly kind: "user"; readonly text: string }
+  | {
+      readonly kind: "assistant";
+      readonly messageId: string;
+      readonly text: string;
+      readonly isStreaming: boolean;
+    }
+  | {
+      readonly kind: "notice";
+      readonly text: string;
+      readonly code?: AppErrorCode;
+    }
+  | { readonly kind: "error"; readonly text: string }
+  | { readonly kind: "stopped" }
+);
+
+export interface ChatView {
+  readonly items: readonly Item[];
+  readonly status: ChatStatus;
+  readonly lastUserText: string;
+}
+
+export const emptyChat: ChatView = {
+  items: [],
+  status: "idle",
+  lastUserText: "",
+};
+
+type NewItem = Item extends infer Each
+  ? Each extends Item
+    ? Omit<Each, "id">
+    : never
+  : never;
+
+/** Items are only ever appended or replaced in place, so the length is a new id. */
+function add(view: ChatView, item: NewItem): ChatView {
+  return {
+    ...view,
+    items: [...view.items, { ...item, id: view.items.length }],
+  };
+}
+
+/** Puts `text` into the streaming reply of this message, or starts one. */
+function write(
+  view: ChatView,
+  messageId: string,
+  text: (old: string) => string,
+  isStreaming: boolean,
+): ChatView {
+  const last = view.items.at(-1);
+  if (
+    last?.kind !== "assistant" ||
+    !last.isStreaming ||
+    last.messageId !== messageId
+  ) {
+    return add(view, {
+      kind: "assistant",
+      messageId,
+      text: text(""),
+      isStreaming,
+    });
+  }
+  const next = { ...last, text: text(last.text), isStreaming };
+  return { ...view, items: [...view.items.slice(0, -1), next] };
+}
+
+type TurnEnd = Extract<ChatEvent, { kind: "turn_end" }>;
+
+function endTurn(view: ChatView, event: TurnEnd): ChatView {
+  const items = view.items.map((item) =>
+    item.kind === "assistant" && item.isStreaming
+      ? { ...item, isStreaming: false }
+      : item,
+  );
+  const ended: ChatView = { ...view, items, status: "idle" };
+  if (event.outcome === "stopped") return add(ended, { kind: "stopped" });
+  const last = items.at(-1);
+  const isExplained = last?.kind === "notice" && last.code !== undefined;
+  return event.outcome === "error" && !isExplained
+    ? add(ended, { kind: "error", text: event.error ?? "" })
+    : ended;
+}
+
+/** The only place that knows how events become what is on screen (07 §7). */
+export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
+  switch (event.kind) {
+    case "user_message":
+      return add(
+        { ...view, lastUserText: event.text },
+        { kind: "user", text: event.text },
+      );
+    case "assistant_text_delta":
+      return write(view, event.messageId, (old) => old + event.text, true);
+    case "assistant_text":
+      return write(view, event.messageId, () => event.text, false);
+    case "status":
+      return { ...view, status: event.status };
+    case "turn_end":
+      return endTurn(view, event);
+    case "notice":
+      return add(view, {
+        kind: "notice",
+        text: event.text,
+        ...(event.code === undefined ? {} : { code: event.code }),
+      });
+    case "thinking":
+    case "tool_call":
+    case "tool_result":
+    case "approval_request":
+    case "approval_answer":
+      // Activity rows and approval cards arrive in Phase 3.
+      return view;
+  }
+}

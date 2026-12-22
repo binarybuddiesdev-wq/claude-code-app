@@ -126,6 +126,7 @@ describe("planChecks", () => {
     ["tests/fakes/fake-logger.ts", "tsconfig.node.json"],
     ["scripts/require-pnpm.mjs", "tsconfig.node.json"],
     ["tests/e2e/fixtures.ts", "tsconfig.e2e.json"],
+    ["tests/component/app.test.tsx", "tsconfig.web.json"],
     ["tests/contract/cli.test.ts", "tsconfig.node.json"],
   ])("maps %s to %s", (path, project) => {
     const plan = planChecks(changed(path));

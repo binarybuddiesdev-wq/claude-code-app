@@ -19,7 +19,7 @@
     "lint": "eslint --cache .",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "test": "vitest run --project unit --coverage --reporter=dot",
+    "test": "vitest run --project unit --project component --coverage --reporter=dot",
     "test:contract": "vitest run --project contract --reporter=dot",
     "test:e2e": "electron-vite build --mode e2e && playwright test",
     "check:changed": "node scripts/check-changed.mjs",

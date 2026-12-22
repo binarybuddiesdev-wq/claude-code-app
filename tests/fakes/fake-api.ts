@@ -1,0 +1,69 @@
+import type { ChatEvent } from "../../src/shared/chat";
+import { err, ok, type Result } from "../../src/shared/errors";
+import type {
+  Api,
+  ChatEventMessage,
+  Folder,
+  Health,
+} from "../../src/shared/ipc";
+
+export const FOLDER: Folder = {
+  folderId: "11111111-1111-4111-8111-111111111111",
+  name: "my-project",
+  path: "C:\\dev\\my-project",
+  trusted: false,
+};
+export const CHAT_ID = "22222222-2222-4222-8222-222222222222";
+
+/** The preload api in memory. Results can be changed per test; calls are recorded. */
+export class FakeApi implements Api {
+  readonly calls: string[] = [];
+  healthResult: Result<Health> = ok({ version: "2.1.355", isOutdated: false });
+  picked: Folder | null = FOLDER;
+  recent: Folder[] = [];
+  createResult: Result<{ chatId: string }> = ok({ chatId: CHAT_ID });
+  sendResult: Result<void> = ok(undefined);
+  private listener: (message: ChatEventMessage) => void = () => undefined;
+
+  private record<T>(call: string, value: T): Promise<T> {
+    this.calls.push(call);
+    return Promise.resolve(value);
+  }
+
+  readonly health = {
+    check: () => this.record("health.check", this.healthResult),
+  };
+  readonly folders = {
+    pick: () => this.record("folders.pick", ok(this.picked)),
+    listRecent: () => this.record("folders.listRecent", ok(this.recent)),
+    trust: (id: string) =>
+      this.record(
+        `folders.trust ${id}`,
+        this.picked
+          ? ok({ ...this.picked, trusted: true })
+          : err("NOT_FOUND", "gone"),
+      ),
+  };
+  readonly chats = {
+    create: (id: string) =>
+      this.record(`chats.create ${id}`, this.createResult),
+    send: (_chatId: string, text: string) =>
+      this.record(`chats.send ${text}`, this.sendResult),
+    stop: () => this.record("chats.stop", ok(undefined)),
+    onEvent: (listener: (message: ChatEventMessage) => void) => {
+      this.listener = listener;
+      return () => undefined;
+    },
+  };
+  copyResult: Result<void> = ok(undefined);
+  readonly shell = {
+    copyText: (text: string) =>
+      this.record(`shell.copyText ${text}`, this.copyResult),
+    openExternal: (url: string) =>
+      this.record(`shell.openExternal ${url}`, ok(undefined)),
+  };
+
+  emit(event: ChatEvent, chatId = CHAT_ID): void {
+    this.listener({ chatId, event });
+  }
+}

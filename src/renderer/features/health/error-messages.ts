@@ -1,0 +1,19 @@
+import type { AppErrorCode } from "../../../shared/errors";
+
+/** The user wording for every error code (07 §6). */
+export const ERROR_MESSAGES: Readonly<Record<AppErrorCode, string>> = {
+  CLAUDE_NOT_FOUND: "Claude Code is not installed",
+  CLAUDE_NOT_LOGGED_IN:
+    "Open a terminal, run `claude`, log in, then click Retry.",
+  SESSION_LOST: "Claude Code no longer has this conversation.",
+  SESSION_BUSY: "A reply is still in progress.",
+  FOLDER_NOT_TRUSTED: "This folder cannot be used.",
+  ATTACHMENT_TOO_LARGE: "That file is too large.",
+  ATTACHMENT_BAD_TYPE: "That file type is not supported.",
+  ATTACHMENT_LIMIT: "Too many attachments.",
+  NOT_FOUND: "That item no longer exists. Start a new chat.",
+  INVALID_REQUEST: "That request was not accepted.",
+  UNTRUSTED_SENDER: "That request was not accepted.",
+  IO_ERROR: "The app could not read or write its data.",
+  INTERNAL: "Something went wrong.",
+};

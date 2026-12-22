@@ -1,0 +1,171 @@
+import type { ChatEvent } from "../../shared/chat";
+import type { AppError, AppErrorCode } from "../../shared/errors";
+import type { Api, Folder, Health } from "../../shared/ipc";
+import { applyEvent, emptyChat, type ChatView } from "./apply-event";
+import { createStore, type Store } from "./create-store";
+
+export type HealthState =
+  | { readonly kind: "checking" }
+  | { readonly kind: "failed"; readonly code: AppErrorCode }
+  | ({ readonly kind: "ready" } & Health);
+
+export interface AppState {
+  readonly health: HealthState;
+  readonly isWarningDismissed: boolean;
+  readonly recent: readonly Folder[];
+  /** Always a trusted folder. */
+  readonly folder: Folder | null;
+  readonly pendingTrust: Folder | null;
+  readonly folderError: AppErrorCode | null;
+  readonly chatId: string | null;
+  readonly chat: ChatView;
+}
+
+const initial: AppState = {
+  health: { kind: "checking" },
+  isWarningDismissed: false,
+  recent: [],
+  folder: null,
+  pendingTrust: null,
+  folderError: null,
+  chatId: null,
+  chat: emptyChat,
+};
+
+/** Runs `flush` once per screen frame. */
+export type Schedule = (flush: () => void) => void;
+
+export function createAppStore(api: Api, schedule: Schedule) {
+  const store: Store<AppState> = createStore(initial);
+  const { getState, setState } = store;
+  let waiting: ChatEvent[] = [];
+
+  function apply(events: readonly ChatEvent[]): void {
+    setState({ chat: events.reduce(applyEvent, getState().chat) });
+  }
+
+  function flush(): void {
+    const events = waiting;
+    waiting = [];
+    if (events.length > 0) apply(events);
+  }
+
+  api.chats.onEvent(({ chatId, event }) => {
+    if (chatId !== getState().chatId) return;
+    // Deltas are batched per frame; anything else applies them first, in order.
+    waiting.push(event);
+    if (event.kind !== "assistant_text_delta") flush();
+    else if (waiting.length === 1) schedule(flush);
+  });
+
+  function fail(error: AppError): void {
+    apply([
+      { kind: "notice", text: error.message, code: error.code },
+      { kind: "status", status: "idle" },
+    ]);
+  }
+
+  async function start(): Promise<void> {
+    setState({ health: { kind: "checking" } });
+    const health = await api.health.check();
+    if (!health.ok) {
+      setState({ health: { kind: "failed", code: health.error.code } });
+      return;
+    }
+    setState({ health: { kind: "ready", ...health.value } });
+    await loadRecent();
+  }
+
+  async function loadRecent(): Promise<void> {
+    const recent = await api.folders.listRecent();
+    if (recent.ok) setState({ recent: recent.value });
+    else setState({ folderError: recent.error.code });
+  }
+
+  function selectFolder(folder: Folder): void {
+    setState(
+      folder.trusted
+        ? { folder, pendingTrust: null, folderError: null }
+        : { pendingTrust: folder, folderError: null },
+    );
+  }
+
+  async function send(text: string): Promise<void> {
+    const { folder, chat } = getState();
+    if (folder === null || chat.status !== "idle") return;
+    // Before the first await, so a second Enter cannot send twice.
+    apply([{ kind: "status", status: "starting" }]);
+    let { chatId } = getState();
+    if (chatId === null) {
+      const created = await api.chats.create(folder.folderId);
+      if (!created.ok) {
+        fail(created.error);
+        return;
+      }
+      chatId = created.value.chatId;
+      setState({ chatId });
+    }
+    const sent = await api.chats.send(chatId, text);
+    if (!sent.ok) fail(sent.error);
+  }
+
+  async function stop(): Promise<void> {
+    const { chatId, chat } = getState();
+    if (chatId === null || chat.status === "idle") return;
+    const stopped = await api.chats.stop(chatId);
+    if (!stopped.ok) fail(stopped.error);
+  }
+
+  async function pickFolder(): Promise<void> {
+    const picked = await api.folders.pick();
+    if (!picked.ok) setState({ folderError: picked.error.code });
+    else if (picked.value !== null) selectFolder(picked.value);
+  }
+
+  async function confirmTrust(): Promise<void> {
+    const { pendingTrust } = getState();
+    if (pendingTrust === null) return;
+    const trusted = await api.folders.trust(pendingTrust.folderId);
+    if (trusted.ok) selectFolder(trusted.value);
+    else setState({ pendingTrust: null, folderError: trusted.error.code });
+  }
+
+  async function newChat(): Promise<void> {
+    await stop();
+    waiting = [];
+    setState({ chatId: null, chat: emptyChat });
+    await loadRecent();
+  }
+
+  async function openLink(url: string): Promise<void> {
+    const opened = await api.shell.openExternal(url);
+    if (!opened.ok) fail(opened.error);
+  }
+
+  /** True when the text reached the clipboard. */
+  async function copy(text: string): Promise<boolean> {
+    return (await api.shell.copyText(text)).ok;
+  }
+
+  return {
+    ...store,
+    copy,
+    start,
+    send,
+    stop,
+    selectFolder,
+    pickFolder,
+    confirmTrust,
+    newChat,
+    declineTrust: () => {
+      setState({ pendingTrust: null });
+    },
+    retry: () => void send(getState().chat.lastUserText),
+    openLink: (url: string) => void openLink(url),
+    dismissWarning: () => {
+      setState({ isWarningDismissed: true });
+    },
+  };
+}
+
+export type AppStore = ReturnType<typeof createAppStore>;

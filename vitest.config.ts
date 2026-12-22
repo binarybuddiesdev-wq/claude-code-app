@@ -10,6 +10,15 @@ export default defineConfig({
           environment: "node",
         },
       },
+      {
+        test: {
+          name: "component",
+          include: ["tests/component/**/*.test.tsx"],
+          environment: "jsdom",
+          // Class names stay as written, so tests can see the highlighter's.
+          css: { modules: { classNameStrategy: "non-scoped" } },
+        },
+      },
       // Runs the real claude.exe and uses plan quota: only `pnpm test:contract`.
       {
         test: {
@@ -22,7 +31,11 @@ export default defineConfig({
       },
     ],
     coverage: {
-      include: ["src/main/claude/**"],
+      include: [
+        "src/main/claude/**",
+        "src/main/services/**",
+        "src/renderer/stores/**",
+      ],
       thresholds: { lines: 90 },
     },
   },
