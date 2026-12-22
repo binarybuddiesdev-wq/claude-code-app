@@ -8,6 +8,7 @@ import type {
   ClaudeLocator,
   Workspace,
   SettingsStore,
+  Settings,
 } from "../../src/main/ports";
 import type { ChatEvent } from "../../src/shared/chat";
 import type { ModelChoice, PermissionMode } from "../../src/shared/chat";
@@ -112,15 +113,12 @@ export class FakeSettingsStore implements SettingsStore {
   mode: PermissionMode = "auto";
   model: ModelChoice = "default";
   writeResult: Result<void> = ok(undefined);
-  getMode(): Promise<PermissionMode> {
-    return Promise.resolve(this.mode);
+  get(): Promise<Settings> {
+    return Promise.resolve({ mode: this.mode, model: this.model });
   }
   setMode(mode: PermissionMode): Promise<Result<void>> {
     if (this.writeResult.ok) this.mode = mode;
     return Promise.resolve(this.writeResult);
-  }
-  getModel(): Promise<ModelChoice> {
-    return Promise.resolve(this.model);
   }
   setModel(model: ModelChoice): Promise<Result<void>> {
     if (this.writeResult.ok) this.model = model;

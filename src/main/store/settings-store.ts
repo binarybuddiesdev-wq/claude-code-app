@@ -6,36 +6,46 @@ import {
   type PermissionMode,
 } from "../../shared/chat";
 import type { Result } from "../../shared/errors";
-import type { SettingsStore } from "../ports";
+import type { Settings, SettingsStore } from "../ports";
 import { readJson, writeJson } from "./json-file";
 
 const SettingsSchema = z.object({
   mode: PermissionModeSchema.default("auto"),
   model: ModelChoiceSchema.default("default"),
 });
-type Settings = z.infer<typeof SettingsSchema>;
-
 const DEFAULTS: Settings = { mode: "auto", model: "default" };
 /** For a file that cannot be read: the mode that asks most. */
 const CAUTIOUS: Settings = { mode: "manual", model: "default" };
 
 export class FileSettingsStore implements SettingsStore {
+  /** One read or write at a time, so no change is lost and none is read too early. */
+  private last: Promise<unknown> = Promise.resolve();
+
   constructor(private readonly path: string) {}
 
-  async getMode(): Promise<PermissionMode> {
-    return (await this.read()).mode;
+  get(): Promise<Settings> {
+    return this.inTurn(() => this.read());
   }
 
-  async getModel(): Promise<ModelChoice> {
-    return (await this.read()).model;
+  setMode(mode: PermissionMode): Promise<Result<void>> {
+    return this.change({ mode });
   }
 
-  async setMode(mode: PermissionMode): Promise<Result<void>> {
-    return writeJson(this.path, { ...(await this.read()), mode });
+  setModel(model: ModelChoice): Promise<Result<void>> {
+    return this.change({ model });
   }
 
-  async setModel(model: ModelChoice): Promise<Result<void>> {
-    return writeJson(this.path, { ...(await this.read()), model });
+  private change(part: Partial<Settings>): Promise<Result<void>> {
+    return this.inTurn(async () =>
+      writeJson(this.path, { ...(await this.read()), ...part }),
+    );
+  }
+
+  private inTurn<T>(task: () => Promise<T>): Promise<T> {
+    // readJson and writeJson report failures as values, so the chain never breaks.
+    const next = this.last.then(task);
+    this.last = next;
+    return next;
   }
 
   private async read(): Promise<Settings> {

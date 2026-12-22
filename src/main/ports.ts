@@ -145,12 +145,15 @@ export interface SessionManager {
   disposeAll(): Promise<void>;
 }
 
-/** The user's preferences, kept in settings.json. */
+export interface Settings {
+  readonly mode: PermissionMode;
+  readonly model: ModelChoice;
+}
+
+/** The user's preferences, kept in settings.json. Calls run in the order made. */
 export interface SettingsStore {
   /** `auto` until the user chooses; `manual`, which asks most, if unreadable. */
-  getMode(): Promise<PermissionMode>;
+  get(): Promise<Settings>;
   setMode(mode: PermissionMode): Promise<Result<void>>;
-  /** `default`, meaning Claude Code's own choice, until the user picks one. */
-  getModel(): Promise<ModelChoice>;
   setModel(model: ModelChoice): Promise<Result<void>>;
 }

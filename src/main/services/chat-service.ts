@@ -52,9 +52,9 @@ export class ChatService {
     const { path: executable } = found.value;
     const chatId = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
-    const mode = await this.deps.settings.getMode();
-    const model = await this.deps.settings.getModel();
-    const chat = { chatId, sessionId, cwd, executable, mode, model };
+    // Last wait before the chat is registered, so a later mode change reaches it.
+    const settings = await this.deps.settings.get();
+    const chat = { chatId, sessionId, cwd, executable, ...settings };
     this.chats.set(chatId, chat);
     // A slow, older request must not stop the process of a newer one.
     if (request === this.requests) await this.warm(chat);
@@ -62,7 +62,7 @@ export class ChatService {
   }
 
   async getMode(): Promise<Result<PermissionMode>> {
-    return ok(await this.deps.settings.getMode());
+    return ok((await this.deps.settings.get()).mode);
   }
 
   /** Saved first, so a mode that cannot be remembered changes nothing. */
@@ -77,7 +77,7 @@ export class ChatService {
   }
 
   async getModel(): Promise<Result<ModelChoice>> {
-    return ok(await this.deps.settings.getModel());
+    return ok((await this.deps.settings.get()).model);
   }
 
   /** For the shown chat, the one waiting for its first message and later ones. */

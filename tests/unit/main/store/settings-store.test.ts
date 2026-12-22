@@ -16,22 +16,40 @@ afterEach(() => {
 
 describe("FileSettingsStore", () => {
   it("starts in auto and remembers the choice (F5)", async () => {
-    expect(await new FileSettingsStore(file).getMode()).toBe("auto");
+    expect(await new FileSettingsStore(file).get()).toMatchObject({
+      mode: "auto",
+    });
 
     await new FileSettingsStore(file).setMode("manual");
 
-    expect(await new FileSettingsStore(file).getMode()).toBe("manual");
+    expect(await new FileSettingsStore(file).get()).toMatchObject({
+      mode: "manual",
+    });
   });
 
   it("remembers the model without losing the mode (F10)", async () => {
     const store = new FileSettingsStore(file);
-    expect(await store.getModel()).toBe("default");
+    expect(await store.get()).toMatchObject({ model: "default" });
 
     await store.setMode("manual");
     await store.setModel("haiku");
 
-    expect(await new FileSettingsStore(file).getModel()).toBe("haiku");
-    expect(await new FileSettingsStore(file).getMode()).toBe("manual");
+    expect(await new FileSettingsStore(file).get()).toMatchObject({
+      model: "haiku",
+    });
+    expect(await new FileSettingsStore(file).get()).toMatchObject({
+      mode: "manual",
+    });
+  });
+
+  it("loses neither of two changes made together", async () => {
+    const store = new FileSettingsStore(file);
+
+    const writes = [store.setMode("manual"), store.setModel("haiku")];
+
+    // A read asked for after them sees both, so no chat starts on a stale mode.
+    expect(await store.get()).toEqual({ mode: "manual", model: "haiku" });
+    expect((await Promise.all(writes)).every((each) => each.ok)).toBe(true);
   });
 
   it.each(["not json", '{"mode":"bypassPermissions"}'])(
@@ -39,7 +57,9 @@ describe("FileSettingsStore", () => {
     async (content) => {
       writeFileSync(file, content);
 
-      expect(await new FileSettingsStore(file).getMode()).toBe("manual");
+      expect(await new FileSettingsStore(file).get()).toMatchObject({
+        mode: "manual",
+      });
     },
   );
 });
