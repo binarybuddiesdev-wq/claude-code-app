@@ -12,3 +12,6 @@ package-lock.json
 npm-shrinkwrap.json
 yarn.lock
 .yarnrc*
+
+# Reference screenshots show private chat titles and account details; never commit them.
+docs/reference/screenshots/
