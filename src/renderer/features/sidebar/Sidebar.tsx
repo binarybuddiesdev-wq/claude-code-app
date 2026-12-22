@@ -19,6 +19,7 @@ export function Sidebar(props: {
   readonly onDelete: (chatId: string) => void;
   readonly onToggle: () => void;
   readonly onNewChat: () => void;
+  readonly onSettings: () => void;
 }) {
   const [doomed, setDoomed] = useState<ChatSummary | null>(null);
   const { query } = props;
@@ -108,7 +109,16 @@ export function Sidebar(props: {
           </p>
         )}
       </div>
-      <div className={styles["footer"]}>Claude Code App</div>
+      <div className={styles["footer"]}>
+        <span>Claude Code App</span>
+        <button
+          type="button"
+          title="Settings (Ctrl+,)"
+          onClick={props.onSettings}
+        >
+          Settings
+        </button>
+      </div>
       {doomed !== null && (
         <Dialog
           title="Delete this chat?"

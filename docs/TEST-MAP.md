@@ -43,6 +43,8 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | F9 history, resume, delete | svc (`ChatService`, `ChatHistory`), channels |
 | F8 sidebar, F9 read-only view | ui, `renderer/chat-groups` |
 | F7, S31 to S33 | `attachments/files`, session, svc, channels, ui |
+| F11, F13 | `store/settings-store`, channels, ui |
+| 05 §7 contrast | `main/contrast` (tokens) |
 | A7, A8 | none yet: Phase 4 |
 | A9 | none yet: Phase 7 |
 | A10 | manual comparison with screenshots: started in Phase 2, completed in Phase 6 |

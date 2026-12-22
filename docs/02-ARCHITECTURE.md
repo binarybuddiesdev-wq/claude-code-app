@@ -140,7 +140,7 @@ Requests (renderer → main):
 | `attachments.pick()` | Native multi-file dialog; adds each file |
 | `attachments.addFile(file)` | A dropped or pasted file; the preload sends its path, or its bytes when it has none |
 | `attachments.remove(attachmentId)` | Chosen files wait in main until sent, ten at most; they are copied into the chat's folder on send |
-| `settings.get()` / `settings.set(patch)` | |
+| `theme.get()` / `theme.set(theme)` | F11, kept in `settings.json`, applied to the window by main |
 | `shell.openDataFolder()` / `shell.openExternal(url)` | Fixed target; scheme-checked URL |
 | `shell.copyText(text)` | Copy buttons (F2). S5 denies the renderer's clipboard permission, so main writes it, only on a click |
 

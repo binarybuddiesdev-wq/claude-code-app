@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { TrustDialog } from "../features/folders/TrustDialog";
 import { HealthScreen } from "../features/health/HealthScreen";
+import { SettingsDialog } from "../features/settings/SettingsDialog";
 import { Sidebar } from "../features/sidebar/Sidebar";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
@@ -30,6 +31,10 @@ export function App({ store }: { readonly store: AppStore }) {
     // F8: the first 50 characters of the first message.
     return first?.kind === "user" ? first.text.slice(0, 50) : null;
   });
+  const theme = useSelector(store, (state) => state.theme);
+  const model = useSelector(store, (state) => state.model);
+  const mode = useSelector(store, (state) => state.mode);
+  const isSettingsOpen = useSelector(store, (state) => state.isSettingsOpen);
   const sidebar = useSidebar();
   const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
@@ -46,6 +51,10 @@ export function App({ store }: { readonly store: AppStore }) {
       if (event.ctrlKey && event.key.toLowerCase() === "n") {
         event.preventDefault();
         void store.newChat();
+      }
+      if (event.ctrlKey && event.key === ",") {
+        event.preventDefault();
+        store.showSettings(true);
       }
       if (event.ctrlKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -74,7 +83,10 @@ export function App({ store }: { readonly store: AppStore }) {
   }
   return (
     <ErrorBoundary>
-      <div className={styles["shell"]} inert={pendingTrust !== null}>
+      <div
+        className={styles["shell"]}
+        inert={pendingTrust !== null || isSettingsOpen}
+      >
         {sidebar.isOpen && (
           <Sidebar
             chats={chats}
@@ -87,6 +99,9 @@ export function App({ store }: { readonly store: AppStore }) {
             onRename={store.renameChat}
             onDelete={store.deleteChat}
             onToggle={toggleSidebar}
+            onSettings={() => {
+              store.showSettings(true);
+            }}
             onNewChat={() => void store.newChat()}
           />
         )}
@@ -127,6 +142,22 @@ export function App({ store }: { readonly store: AppStore }) {
           </ErrorBoundary>
         </div>
       </div>
+      {isSettingsOpen && (
+        <SettingsDialog
+          theme={theme}
+          model={model}
+          mode={mode}
+          claudePath={health.path}
+          onTheme={store.setTheme}
+          onModel={store.setModel}
+          onMode={store.setMode}
+          onRedetect={store.redetect}
+          onOpenData={store.openDataFolder}
+          onClose={() => {
+            store.showSettings(false);
+          }}
+        />
+      )}
       {pendingTrust !== null && (
         <TrustDialog
           path={pendingTrust.path}

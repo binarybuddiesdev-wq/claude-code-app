@@ -37,6 +37,6 @@
 
 .actions button:last-child {
   border-color: transparent;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }

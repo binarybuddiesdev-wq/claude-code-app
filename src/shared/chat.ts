@@ -11,6 +11,11 @@ export const PERMISSION_MODES = [
 export const PermissionModeSchema = z.enum(PERMISSION_MODES);
 export type PermissionMode = z.infer<typeof PermissionModeSchema>;
 
+/** Spec F11. */
+export const THEMES = ["system", "light", "dark"] as const;
+export const ThemeSchema = z.enum(THEMES);
+export type Theme = z.infer<typeof ThemeSchema>;
+
 /** Spec F10. `default` leaves the model to Claude Code. */
 export const MODEL_CHOICES = [
   "default",

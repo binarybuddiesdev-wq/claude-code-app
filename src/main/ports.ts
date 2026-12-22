@@ -6,6 +6,7 @@ import type {
   ChatEvent,
   ModelChoice,
   PermissionMode,
+  Theme,
 } from "../shared/chat";
 import type { Result } from "../shared/errors";
 import type { Folder } from "../shared/ipc";
@@ -146,6 +147,8 @@ export interface Shell {
   /** The caller has already checked the scheme (S12). */
   openExternal(url: URL): Promise<void>;
   copyText(text: string): Promise<void>;
+  /** For the app's own data folder only, never a path from a chat (S13). */
+  openFolder(path: string): Promise<void>;
 }
 
 export interface EventSink {
@@ -175,6 +178,7 @@ export interface SessionManager {
 }
 
 export interface Settings {
+  readonly theme: Theme;
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
   readonly effort: EffortChoice;
@@ -187,6 +191,7 @@ export interface SettingsStore {
   setMode(mode: PermissionMode): Promise<Result<void>>;
   setModel(model: ModelChoice): Promise<Result<void>>;
   setEffort(effort: EffortChoice): Promise<Result<void>>;
+  setTheme(theme: Theme): Promise<Result<void>>;
 }
 
 export interface TextFiles {
@@ -196,7 +201,7 @@ export interface TextFiles {
 }
 
 /** One saved chat (02 §6). */
-export interface ChatRecord extends Settings {
+export interface ChatRecord extends Omit<Settings, "theme"> {
   readonly chatId: string;
   readonly sessionId: string;
   readonly title: string;

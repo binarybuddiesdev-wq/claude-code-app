@@ -38,7 +38,7 @@ describe("HealthService", () => {
 
     expect(await new HealthService(locator).check()).toEqual({
       ok: true,
-      value: { version, isOutdated },
+      value: { path: "p", version, isOutdated },
     });
   });
 

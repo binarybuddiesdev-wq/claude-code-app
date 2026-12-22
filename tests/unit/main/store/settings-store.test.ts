@@ -49,6 +49,7 @@ describe("FileSettingsStore", () => {
 
     // A read asked for after them sees both, so no chat starts on a stale mode.
     expect(await store.get()).toEqual({
+      theme: "system",
       mode: "manual",
       model: "haiku",
       effort: "default",
@@ -74,4 +75,19 @@ describe("FileSettingsStore", () => {
       });
     },
   );
+});
+
+describe("the theme (F11)", () => {
+  it("matches the system until one is chosen", async () => {
+    expect(await new FileSettingsStore(file).get()).toMatchObject({
+      theme: "system",
+    });
+
+    await new FileSettingsStore(file).setTheme("dark");
+
+    expect(await new FileSettingsStore(file).get()).toMatchObject({
+      theme: "dark",
+      mode: "auto",
+    });
+  });
 });

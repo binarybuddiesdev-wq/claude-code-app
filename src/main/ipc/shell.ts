@@ -2,6 +2,7 @@ import { err, ok } from "../../shared/errors";
 import {
   CHANNELS,
   CopyTextRequestSchema,
+  NoRequestSchema,
   OpenExternalRequestSchema,
 } from "../../shared/ipc";
 import type { Shell } from "../ports";
@@ -9,7 +10,16 @@ import type { Handle } from "./register";
 
 const OPENABLE = new Set(["https:", "http:"]);
 
-export function registerShellChannels(handle: Handle, shell: Shell): void {
+export function registerShellChannels(
+  handle: Handle,
+  shell: Shell,
+  dataFolder: string,
+): void {
+  // The window names no path: there is one folder this can open.
+  handle(CHANNELS.openDataFolder, NoRequestSchema, async () => {
+    await shell.openFolder(dataFolder);
+    return ok(undefined);
+  });
   handle(CHANNELS.copyText, CopyTextRequestSchema, async ({ text }) => {
     await shell.copyText(text);
     return ok(undefined);

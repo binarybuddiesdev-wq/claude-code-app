@@ -6,6 +6,7 @@ import type {
   EffortChoice,
   ModelChoice,
   PermissionMode,
+  Theme,
 } from "../../shared/chat";
 import type { AppError, AppErrorCode } from "../../shared/errors";
 import type { Api, ChatSummary, Folder, Health } from "../../shared/ipc";
@@ -44,6 +45,8 @@ export interface AppState {
   /** Chosen for the next message (F7). */
   readonly attachments: readonly Attachment[];
   readonly attachError: AppErrorCode | null;
+  readonly theme: Theme;
+  readonly isSettingsOpen: boolean;
 }
 
 const initial: AppState = {
@@ -66,6 +69,8 @@ const initial: AppState = {
   isReadOnly: false,
   attachments: [],
   attachError: null,
+  theme: "system",
+  isSettingsOpen: false,
 };
 
 export type Activity = "busy" | "waiting";
@@ -198,6 +203,8 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (model.ok) setState({ model: model.value });
     const effort = await api.effort.get();
     if (effort.ok) setState({ effort: effort.value });
+    const theme = await api.theme.get();
+    if (theme.ok) setState({ theme: theme.value });
     prepare();
     await loadChats();
     await loadRecent();
@@ -298,6 +305,22 @@ export function createAppStore(api: Api, schedule: Schedule) {
     const saved = await api.model.set(model, getState().chatId);
     if (saved.ok) setState({ model });
     else fail(saved.error);
+  }
+
+  async function setTheme(theme: Theme): Promise<void> {
+    const saved = await api.theme.set(theme);
+    if (saved.ok) setState({ theme });
+    else fail(saved.error);
+  }
+
+  /** Looks for Claude Code again without leaving the screen. */
+  async function redetect(): Promise<void> {
+    const health = await api.health.check();
+    setState({
+      health: health.ok
+        ? { kind: "ready", ...health.value }
+        : { kind: "failed", code: health.error.code },
+    });
   }
 
   async function setEffort(effort: EffortChoice): Promise<void> {
@@ -425,6 +448,12 @@ export function createAppStore(api: Api, schedule: Schedule) {
     pickFolder,
     confirmTrust,
     newChat,
+    setTheme: (theme: Theme) => void setTheme(theme),
+    redetect: () => void redetect(),
+    openDataFolder: () => void api.shell.openDataFolder(),
+    showSettings: (isSettingsOpen: boolean) => {
+      setState({ isSettingsOpen });
+    },
     pickAttachments: () => void pickAttachments(),
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,

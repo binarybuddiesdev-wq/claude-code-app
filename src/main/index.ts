@@ -14,6 +14,7 @@ import {
   type IpcMainInvokeEvent,
 } from "electron";
 import { scriptedTransports } from "../../tests/fakes/scripted-transport";
+import type { Theme } from "../shared/chat";
 import { CHANNELS } from "../shared/ipc";
 import { createClaudeLocator } from "./claude/locate";
 import { DefaultSessionManager } from "./claude/manager";
@@ -23,6 +24,7 @@ import { registerFolderChannels } from "./ipc/folders";
 import { registerHealthChannels } from "./ipc/health";
 import { createHandle } from "./ipc/register";
 import { registerShellChannels } from "./ipc/shell";
+import { registerThemeChannels } from "./ipc/theme";
 import { FileAttachments } from "./attachments/files";
 import { registerAttachmentChannels } from "./ipc/attachments";
 import { createThumbnail } from "./platform/thumbnail";
@@ -125,14 +127,15 @@ function main(): void {
     createThumbnail(nativeImage),
   );
   const dialogs = createDialogs(dialog);
+  const settings = new FileSettingsStore(
+    join(app.getPath("userData"), "settings.json"),
+  );
   const chats = new ChatService({
     attachments,
     history,
     folders,
     files: createTextFiles(),
-    settings: new FileSettingsStore(
-      join(app.getPath("userData"), "settings.json"),
-    ),
+    settings,
     workspace: createWorkspace(
       () => app.getPath("documents"),
       join(app.getPath("userData"), "workspace.json"),
@@ -160,7 +163,15 @@ function main(): void {
   registerFolderChannels(handle, new FolderService(folders, dialogs));
   registerChatChannels(handle, chats, history);
   registerAttachmentChannels(handle, attachments, dialogs);
-  registerShellChannels(handle, createShell(shell, clipboard));
+  const applyTheme = (theme: Theme) => {
+    nativeTheme.themeSource = theme;
+  };
+  registerThemeChannels(handle, settings, applyTheme);
+  registerShellChannels(
+    handle,
+    createShell(shell, clipboard),
+    app.getPath("userData"),
+  );
 
   // S22: no claude.exe outlives the app.
   let isDisposed = false;
@@ -178,6 +189,8 @@ function main(): void {
   });
 
   void app.whenReady().then(async () => {
+    // Before the window, so it is never painted in the wrong theme.
+    applyTheme((await settings.get()).theme);
     applyPermissionDenials(session.defaultSession);
     applyContentSecurityPolicy(session.defaultSession, policy);
     registerAppProtocol(

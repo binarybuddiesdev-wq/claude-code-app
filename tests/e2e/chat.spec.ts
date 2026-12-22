@@ -222,3 +222,19 @@ test("a chat's options menu stays inside the window (05 §6)", async ({
   expect(menu?.x ?? -1).toBeGreaterThanOrEqual(0);
   await page.keyboard.press("Escape");
 });
+
+test("the chosen theme reaches the page (F11)", async ({ appPage: page }) => {
+  // Playwright forces a light page unless told not to.
+  await page.emulateMedia({ colorScheme: null });
+  const isDark = () =>
+    page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  await page.getByRole("button", { name: "Settings" }).click();
+  const theme = page.getByRole("combobox", { name: "Theme" });
+
+  for (const chosen of ["dark", "light"]) {
+    await theme.selectOption(chosen);
+    await expect.poll(isDark).toBe(chosen === "dark");
+  }
+  await theme.selectOption("system");
+  await page.getByRole("button", { name: "Done" }).click();
+});

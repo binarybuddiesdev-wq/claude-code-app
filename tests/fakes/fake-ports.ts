@@ -17,6 +17,7 @@ import type {
   EffortChoice,
   ModelChoice,
   PermissionMode,
+  Theme,
 } from "../../src/shared/chat";
 import { err, ok, type Result } from "../../src/shared/errors";
 
@@ -81,6 +82,11 @@ export class FakeDialogs implements Dialogs {
 export class FakeShell implements Shell {
   readonly opened: string[] = [];
   readonly copied: string[] = [];
+  readonly folders: string[] = [];
+  openFolder(path: string): Promise<void> {
+    this.folders.push(path);
+    return Promise.resolve();
+  }
   copyText(text: string): Promise<void> {
     this.copied.push(text);
     return Promise.resolve();
@@ -120,16 +126,22 @@ export class FakeWorkspace implements Workspace {
 }
 
 export class FakeSettingsStore implements SettingsStore {
+  theme: Theme = "system";
   mode: PermissionMode = "auto";
   model: ModelChoice = "default";
   effort: EffortChoice = "default";
   writeResult: Result<void> = ok(undefined);
   get(): Promise<Settings> {
     return Promise.resolve({
+      theme: this.theme,
       mode: this.mode,
       model: this.model,
       effort: this.effort,
     });
+  }
+  setTheme(theme: Theme): Promise<Result<void>> {
+    if (this.writeResult.ok) this.theme = theme;
+    return Promise.resolve(this.writeResult);
   }
   setMode(mode: PermissionMode): Promise<Result<void>> {
     if (this.writeResult.ok) this.mode = mode;

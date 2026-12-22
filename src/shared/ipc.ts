@@ -9,6 +9,8 @@ import {
   type ChatStatus,
   PermissionModeSchema,
   type PermissionMode,
+  ThemeSchema,
+  type Theme,
   ModelChoiceSchema,
   type ModelChoice,
   EffortChoiceSchema,
@@ -43,6 +45,9 @@ export const CHANNELS = {
   modelList: "model:list",
   effortGet: "effort:get",
   effortSet: "effort:set",
+  themeGet: "theme:get",
+  themeSet: "theme:set",
+  openDataFolder: "shell:open-data-folder",
   openExternal: "shell:open-external",
   copyText: "shell:copy-text",
   chatEvent: "chat:event",
@@ -90,6 +95,7 @@ export const ApprovalFileRequestSchema = z.strictObject({
   chatId: z.uuid(),
   requestId: z.string().min(1).max(200),
 });
+export const ThemeSetRequestSchema = z.strictObject({ theme: ThemeSchema });
 export const ModeSetRequestSchema = z.strictObject({
   mode: PermissionModeSchema,
 });
@@ -146,6 +152,8 @@ export const FolderSchema = z
 export type Folder = z.infer<typeof FolderSchema>;
 
 export interface Health {
+  /** Of claude.exe, shown in Settings. */
+  readonly path: string;
   readonly version: string;
   /** Older than the tested version: a warning, not a stop (F12). */
   readonly isOutdated: boolean;
@@ -216,7 +224,12 @@ export interface Api {
     get(): Promise<Result<EffortChoice>>;
     set(effort: EffortChoice, chatId: string | null): Promise<Result<void>>;
   };
+  readonly theme: {
+    get(): Promise<Result<Theme>>;
+    set(theme: Theme): Promise<Result<void>>;
+  };
   readonly shell: {
+    openDataFolder(): Promise<Result<void>>;
     openExternal(url: string): Promise<Result<void>>;
     copyText(text: string): Promise<Result<void>>;
   };

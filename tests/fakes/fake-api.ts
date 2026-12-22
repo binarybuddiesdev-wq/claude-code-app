@@ -28,7 +28,11 @@ export const CHAT_ID = "22222222-2222-4222-8222-222222222222";
 /** The preload api in memory. Results can be changed per test; calls are recorded. */
 export class FakeApi implements Api {
   readonly calls: string[] = [];
-  healthResult: Result<Health> = ok({ version: "2.1.355", isOutdated: false });
+  healthResult: Result<Health> = ok({
+    path: "C:\\tools\\claude.exe",
+    version: "2.1.355",
+    isOutdated: false,
+  });
   picked: Folder | null = FOLDER;
   recent: Folder[] = [];
   createResult: Result<{ chatId: string }> = ok({ chatId: CHAT_ID });
@@ -160,7 +164,12 @@ export class FakeApi implements Api {
     set: (effort: EffortChoice, chatId: string | null) =>
       this.record(`effort.set ${effort} ${chatId ?? "none"}`, ok(undefined)),
   };
+  readonly theme = {
+    get: () => this.record("theme.get", ok<"system">("system")),
+    set: (theme: string) => this.record(`theme.set ${theme}`, ok(undefined)),
+  };
   readonly shell = {
+    openDataFolder: () => this.record("shell.openDataFolder", ok(undefined)),
     copyText: (text: string) =>
       this.record(`shell.copyText ${text}`, this.copyResult),
     openExternal: (url: string) =>

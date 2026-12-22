@@ -41,6 +41,7 @@ test("the preload exposes only the typed api object (S14)", async ({
       "mode",
       "model",
       "effort",
+      "theme",
       "shell",
     ],
     hasIpcRenderer: false,

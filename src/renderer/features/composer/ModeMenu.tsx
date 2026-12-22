@@ -1,7 +1,7 @@
 import type { PermissionMode } from "../../../shared/chat";
 import { Menu } from "../../ui/Menu";
 
-const MODES: readonly {
+export const MODES: readonly {
   readonly id: PermissionMode;
   readonly label: string;
   readonly description: string;

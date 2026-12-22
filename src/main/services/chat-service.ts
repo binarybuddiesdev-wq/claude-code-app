@@ -90,7 +90,7 @@ export class ChatService {
     const addDir = await this.deps.attachments.folder(chatId);
     if (!addDir.ok) return addDir;
     // Last wait before the chat is registered, so a later mode change reaches it.
-    const settings = await this.deps.settings.get();
+    const { mode, model, effort } = await this.deps.settings.get();
     const chat = {
       chatId,
       sessionId,
@@ -99,7 +99,9 @@ export class ChatService {
       addDir: addDir.value,
       isResume: false,
       isSaved: false,
-      ...settings,
+      mode,
+      model,
+      effort,
     };
     this.chats.set(chatId, chat);
     // A slow, older request must not stop the process of a newer one.

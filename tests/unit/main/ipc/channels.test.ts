@@ -3,6 +3,7 @@ import { registerChatChannels } from "../../../../src/main/ipc/chats";
 import { registerFolderChannels } from "../../../../src/main/ipc/folders";
 import { registerHealthChannels } from "../../../../src/main/ipc/health";
 import { createHandle } from "../../../../src/main/ipc/register";
+import { registerThemeChannels } from "../../../../src/main/ipc/theme";
 import { registerShellChannels } from "../../../../src/main/ipc/shell";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -78,7 +79,8 @@ function setup() {
     }),
     history,
   );
-  registerShellChannels(handle, shell);
+  registerThemeChannels(handle, new FakeSettingsStore(), () => {});
+  registerShellChannels(handle, shell, "C:\\data");
   const invoke = (channel: string, payload?: unknown, isTrusted = true) =>
     ipc.invoke(channel, { isTrusted }, payload);
   return { invoke, shell };
@@ -139,6 +141,9 @@ const CASES: [string, unknown, unknown][] = [
     { chatId: ID, requestId: "r1" },
     { chatId: ID, requestId: "r1", path: "C:\\secret" },
   ],
+  [CHANNELS.themeGet, undefined, "dark"],
+  [CHANNELS.themeSet, { theme: "dark" }, { theme: "neon" }],
+  [CHANNELS.openDataFolder, undefined, "C:\\Windows"],
   [CHANNELS.copyText, { text: "a" }, { text: 1 }],
 ];
 

@@ -3,6 +3,8 @@ import {
   EffortChoiceSchema,
   ModelChoiceSchema,
   PermissionModeSchema,
+  ThemeSchema,
+  type Theme,
   type EffortChoice,
   type ModelChoice,
   type PermissionMode,
@@ -13,11 +15,13 @@ import { createQueue } from "./in-turn";
 import { readJson, writeJson } from "./json-file";
 
 const SettingsSchema = z.object({
+  theme: ThemeSchema.default("system"),
   mode: PermissionModeSchema.default("auto"),
   model: ModelChoiceSchema.default("default"),
   effort: EffortChoiceSchema.default("default"),
 });
 const DEFAULTS: Settings = {
+  theme: "system",
   mode: "auto",
   model: "default",
   effort: "default",
@@ -33,6 +37,10 @@ export class FileSettingsStore implements SettingsStore {
 
   get(): Promise<Settings> {
     return this.inTurn(() => this.read());
+  }
+
+  setTheme(theme: Theme): Promise<Result<void>> {
+    return this.change({ theme });
   }
 
   setMode(mode: PermissionMode): Promise<Result<void>> {

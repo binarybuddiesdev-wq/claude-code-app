@@ -77,3 +77,13 @@ pre {
     transition: none !important;
   }
 }
+
+/* Read by screen readers, not seen. */
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

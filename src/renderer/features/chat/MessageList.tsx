@@ -1,3 +1,4 @@
+import { Announcer } from "./Announcer";
 import type { ReadFile } from "../approvals/FileChange";
 import type { ApprovalDecision } from "../../../shared/chat";
 import { useEffect, useRef, useState } from "react";
@@ -60,7 +61,13 @@ export function MessageList(props: {
         lastTop.current = el.scrollTop;
       }}
     >
-      <div className={styles["column"]} ref={column} role="log">
+      <div
+        className={styles["column"]}
+        ref={column}
+        role="log"
+        // Typed-out text would be read piece by piece; the announcer says it once.
+        aria-live="off"
+      >
         {props.items.map((item) => (
           <Message
             key={item.id}
@@ -75,6 +82,7 @@ export function MessageList(props: {
         ))}
         <Working status={props.status} last={props.items.at(-1)} />
       </div>
+      <Announcer items={props.items} />
       {!isFollowing && (
         <button
           type="button"

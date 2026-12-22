@@ -72,7 +72,12 @@ const api: Api = {
     get: () => call(CHANNELS.effortGet),
     set: (effort, chatId) => call(CHANNELS.effortSet, { effort, chatId }),
   },
+  theme: {
+    get: () => call(CHANNELS.themeGet),
+    set: (theme) => call(CHANNELS.themeSet, { theme }),
+  },
   shell: {
+    openDataFolder: () => call(CHANNELS.openDataFolder),
     openExternal: (url) => call(CHANNELS.openExternal, { url }),
     copyText: (text) => call(CHANNELS.copyText, { text }),
   },

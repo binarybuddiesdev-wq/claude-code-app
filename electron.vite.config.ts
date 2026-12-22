@@ -6,6 +6,8 @@ export default defineConfig(({ mode }) => ({
     build: {
       // A sandboxed preload cannot load modules, so everything is bundled into one CommonJS file.
       externalizeDeps: false,
+      // It is loaded before the first screen, so it counts in the budget (05 §8).
+      minify: true,
       rolldownOptions: {
         output: { format: "cjs", entryFileNames: "[name].cjs" },
       },

@@ -99,7 +99,11 @@ describe("start-up health (F12)", () => {
     ).toBeDefined();
     expect(screen.queryByRole("link")).toBeNull();
 
-    api.healthResult = ok({ version: "2.1.355", isOutdated: false });
+    api.healthResult = ok({
+      path: "C:\\claude.exe",
+      version: "2.1.355",
+      isOutdated: false,
+    });
     await user.click(button("Retry"));
 
     expect(box()).toBeDefined();
@@ -107,7 +111,11 @@ describe("start-up health (F12)", () => {
 
   it("warns about an old version and lets the warning be dismissed", async () => {
     const api = new FakeApi();
-    api.healthResult = ok({ version: "2.0.0", isOutdated: true });
+    api.healthResult = ok({
+      path: "C:\\claude.exe",
+      version: "2.0.0",
+      isOutdated: true,
+    });
     const { user } = await open(api);
     expect(screen.getByRole("status").textContent).toContain("2.0.0");
 
@@ -1197,5 +1205,68 @@ describe("attachments (F7)", () => {
     const log = screen.getByRole("log");
     expect(screen.getByRole("img", { name: "cat.png" })).toBeDefined();
     expect(log.textContent).toContain("log.txt2 KB");
+  });
+});
+
+describe("settings (F11, F13)", () => {
+  const openSettings = async () => {
+    const context = await open();
+    await context.user.click(button("Settings"));
+    return context;
+  };
+  const choose = (name: string) =>
+    screen.getByRole<HTMLSelectElement>("combobox", { name });
+
+  it("changes the theme, the model and the mode", async () => {
+    const { user, api } = await openSettings();
+
+    await user.selectOptions(choose("Theme"), "dark");
+    await user.selectOptions(choose("Default model"), "opus");
+    await user.selectOptions(choose("Default permission mode"), "manual");
+
+    expect(api.calls).toEqual(
+      expect.arrayContaining([
+        "theme.set dark",
+        "model.set opus none",
+        "mode.set manual",
+      ]),
+    );
+  });
+
+  it("shows where Claude Code is, looks again and opens the data folder", async () => {
+    const { user, api } = await openSettings();
+
+    expect(screen.getByRole("dialog").textContent).toContain("claude.exe");
+    const before = api.calls.filter((call) => call === "health.check").length;
+    await user.click(button("Re-detect"));
+    await user.click(button("Open data folder"));
+
+    expect(api.calls.filter((call) => call === "health.check")).toHaveLength(
+      before + 1,
+    );
+    expect(api.calls).toContain("shell.openDataFolder");
+  });
+
+  it("opens with Ctrl+, and closes with Escape", async () => {
+    const { user } = await open();
+
+    await user.keyboard("{Control>},{/Control}");
+    expect(screen.getByRole("dialog", { name: "Settings" })).toBeDefined();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("announcing a reply (05 §7)", () => {
+  it("says a reply once, when it is complete", async () => {
+    const { emit } = await chatting();
+    const announced = () => screen.getByTestId("announcer").textContent;
+
+    emit({ kind: "assistant_text_delta", messageId: "m", text: "Half" });
+    expect(announced()).toBe("");
+    emit({ kind: "assistant_text", messageId: "m", text: "Half and half" });
+
+    expect(announced()).toBe("Half and half");
   });
 });

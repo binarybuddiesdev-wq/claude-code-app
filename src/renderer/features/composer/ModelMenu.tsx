@@ -9,7 +9,7 @@ import { Menu } from "../../ui/Menu";
 import styles from "./composer.module.css";
 
 /** The names are used until Claude Code reports its own, with versions. */
-const MODELS: readonly {
+export const MODELS: readonly {
   readonly id: ModelChoice;
   readonly label: string;
   readonly description: string;
