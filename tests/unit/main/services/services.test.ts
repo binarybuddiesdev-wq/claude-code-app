@@ -580,6 +580,23 @@ describe("ChatService with the real session manager", () => {
     });
   });
 
+  it("sends with the mode chosen while the files were copied", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+    const added = await context.attachments.add({
+      name: "a.txt",
+      bytes: new Uint8Array(1),
+    });
+    const id = added.ok ? added.value.attachmentId : "";
+
+    const sending = context.service.send(chatId, "hi", [id]);
+    void context.manager.release(chatId);
+    await context.service.setMode("manual");
+    await sending;
+
+    expect(context.started.at(-1)?.start.mode).toBe("manual");
+  });
+
   it("passes on a missing claude.exe", async () => {
     const context = await setup();
     context.locator.result = err("CLAUDE_NOT_FOUND", "gone");

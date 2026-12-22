@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { access, mkdir, open, realpath, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { z } from "zod";
 import type { Attachment } from "../../shared/chat";
@@ -10,13 +10,15 @@ import type {
   PlacedAttachments,
   Thumbnail,
 } from "../ports";
-import { imageType } from "./image-type";
+import { imageType, pixelCount } from "./image-type";
 import { safeName } from "./safe-name";
 
 // S31. main enforces these; the window only repeats them in words.
 const MAX_COUNT = 10;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
+// The thumbnail decodes it: this bounds the memory a small file can ask for.
+const MAX_PIXELS = 40_000_000;
 const IMAGE_NAME = /\.(?:png|jpe?g|gif|webp)$/i;
 
 interface Staged {
@@ -28,6 +30,10 @@ interface Staged {
 const tooLarge = () =>
   err("ATTACHMENT_TOO_LARGE", "The file is over the limit");
 const badType = () => err("ATTACHMENT_BAD_TYPE", "The file cannot be attached");
+
+// Never read, whatever it is chosen for (project rule 4).
+const isSecret = (name: string) =>
+  name.toLowerCase().startsWith(".credentials.json");
 
 /**
  * shortcut: chosen files wait in memory (at most ten, 20 MB each) until sent;
@@ -46,8 +52,7 @@ export class FileAttachments implements Attachments {
       return err("ATTACHMENT_LIMIT", "Ten attachments per message at most");
     }
     const name = "path" in source ? basename(source.path) : source.name;
-    // Never read, whatever it is chosen for (project rule 4).
-    if (name.toLowerCase().startsWith(".credentials.json")) return badType();
+    if (isSecret(name)) return badType();
     const read = await this.read(source);
     if (!read.ok) return read;
     const bytes = read.value;
@@ -55,6 +60,11 @@ export class FileAttachments implements Attachments {
     if (mediaType === undefined && IMAGE_NAME.test(name)) return badType();
     if (mediaType !== undefined && bytes.length > MAX_IMAGE_BYTES) {
       return tooLarge();
+    }
+    if (mediaType === "image/png" || mediaType === "image/jpeg") {
+      const pixels = pixelCount(bytes);
+      if (pixels === undefined) return badType();
+      if (pixels > MAX_PIXELS) return tooLarge();
     }
     const info: Attachment = {
       attachmentId: crypto.randomUUID(),
@@ -139,11 +149,20 @@ export class FileAttachments implements Attachments {
         : ok(source.bytes);
     }
     try {
-      const found = await stat(source.path);
-      if (!found.isFile()) return badType();
-      // Before reading it, so a huge file is never loaded (S31).
-      if (found.size > MAX_FILE_BYTES) return tooLarge();
-      return ok(await readFile(source.path));
+      // Links are followed first, so the name checked is the file that is read.
+      const real = await realpath(source.path);
+      if (isSecret(basename(real))) return badType();
+      const handle = await open(real);
+      try {
+        const found = await handle.stat();
+        // A second hard link could be the credentials file under another name.
+        if (!found.isFile() || found.nlink > 1) return badType();
+        // Before reading it, so a huge file is never loaded (S31).
+        if (found.size > MAX_FILE_BYTES) return tooLarge();
+        return ok(await handle.readFile());
+      } finally {
+        await handle.close();
+      }
     } catch {
       return err("IO_ERROR", "The file could not be read");
     }

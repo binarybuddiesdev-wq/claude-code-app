@@ -322,14 +322,18 @@ export class ChatService {
       return session.send({ text, images: [] });
     }
     this.sending.add(chatId);
-    const placed = await this.deps.attachments.place(chatId, attachmentIds);
-    this.sending.delete(chatId);
+    const placed = await this.deps.attachments
+      .place(chatId, attachmentIds)
+      .finally(() => this.sending.delete(chatId));
     if (!placed.ok) return placed;
-    // It may have been deleted while the files were copied.
-    if (this.deleting.has(chatId)) return err("NOT_FOUND", "No such chat");
+    // Read again: the mode may have changed, or the chat been deleted, meanwhile.
+    const current = this.chats.get(chatId);
+    if (current === undefined || this.deleting.has(chatId)) {
+      return err("NOT_FOUND", "No such chat");
+    }
     const { images, files, summaries } = placed.value;
-    this.save(chat, text.trim() === "" ? (summaries[0]?.name ?? "") : text);
-    return this.sessionFor(chat).send({
+    this.save(current, text.trim() === "" ? (summaries[0]?.name ?? "") : text);
+    return this.sessionFor(current).send({
       text,
       images,
       files,

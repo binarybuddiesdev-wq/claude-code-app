@@ -6,6 +6,8 @@ import {
   readFileSync,
   rmSync,
   writeFileSync,
+  linkSync,
+  symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,7 +16,16 @@ import { safeName } from "../../../../src/main/attachments/safe-name";
 import { FileAttachments } from "../../../../src/main/attachments/files";
 
 const CHAT = "11111111-1111-4111-8111-111111111111";
-const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2]);
+/** A PNG header that declares these dimensions. */
+function png(width: number, height: number): Buffer {
+  const bytes = Buffer.alloc(33);
+  bytes.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13]);
+  bytes.write("IHDR", 12, "latin1");
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+const PNG = png(2, 2);
 const MB = 1024 * 1024;
 
 let root: string;
@@ -79,6 +90,18 @@ describe("attachments (F7, S31 to S33)", () => {
       "ATTACHMENT_TOO_LARGE",
     ],
     ["Claude's credentials", ".credentials.json", "{}", "ATTACHMENT_BAD_TYPE"],
+    [
+      "an image with far too many pixels",
+      "bomb.png",
+      png(50_000, 50_000),
+      "ATTACHMENT_TOO_LARGE",
+    ],
+    [
+      "a PNG with no size",
+      "odd.png",
+      PNG.subarray(0, 10),
+      "ATTACHMENT_BAD_TYPE",
+    ],
   ])("refuses %s", async (_name, fileName, content, code) => {
     expect(await attachments().add(file(fileName, content))).toMatchObject({
       error: { code },
@@ -87,6 +110,21 @@ describe("attachments (F7, S31 to S33)", () => {
 
   it("refuses a folder and a file that is not there", async () => {
     for (const path of [picked, join(picked, "none")]) {
+      expect((await attachments().add({ path })).ok).toBe(false);
+    }
+  });
+
+  it("refuses another name for Claude's credentials file", async () => {
+    const real = file(".credentials.json", "{}").path;
+    const hard = join(picked, "notes.txt");
+    linkSync(real, hard);
+    const folder = join(picked, "secret");
+    mkdirSync(folder);
+    writeFileSync(join(folder, ".credentials.json"), "{}");
+    const junction = join(picked, "via");
+    symlinkSync(folder, junction, "junction");
+
+    for (const path of [hard, join(junction, ".credentials.json")]) {
       expect((await attachments().add({ path })).ok).toBe(false);
     }
   });

@@ -144,6 +144,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   keeps only letters, digits, dot, dash and underscore, is at most 80 characters, and
   cannot be `.`, `..` or a reserved Windows device name. The resolved destination path
   is checked to be inside the chat's attachment folder.
+  Links are resolved first, a file with a second hard link and Claude's credentials
+  file are refused, and an image over 40 megapixels is not decoded.
 - **S34 MUST** The app never executes or opens an attachment.
 
 ### 3.8 Credentials and network
