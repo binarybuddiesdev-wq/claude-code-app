@@ -10,6 +10,10 @@ const PATHS = {
   stop: "M5 5h6v6H5z",
   copy: "M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3",
   check: "M3 8.5 6.5 12 13 4.5",
+  terminal: "M2.5 3.5h11v9h-11zM5 6.5 7 8 5 9.5M8.5 10h2.5",
+  file: "M4 2.5h5l3 3v8H4zM9 2.5v3h3",
+  search: "M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM10.5 10.5 13.5 13.5",
+  tool: "M10 2.5a3 3 0 0 0-2.8 4L2.8 11a1.4 1.4 0 0 0 2 2l4.5-4.4a3 3 0 0 0 4-2.8l-2 1.2-1.8-1.8z",
 } as const;
 
 export function Icon({ name }: { readonly name: keyof typeof PATHS }) {

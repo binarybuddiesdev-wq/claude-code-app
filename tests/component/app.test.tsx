@@ -866,3 +866,57 @@ describe("model versions and effort (F10)", () => {
     expect(button("Sonnet 9.2 High")).toBeDefined();
   });
 });
+
+describe("activity rows (F3)", () => {
+  const summaries = () =>
+    [...screen.getByRole("log").querySelectorAll("summary")].map(
+      (summary) => summary.textContent,
+    );
+  const call = (
+    toolUseId: string,
+    toolName: string,
+    input: Record<string, unknown>,
+  ): ChatEvent => ({ kind: "tool_call", toolUseId, toolName, input });
+  const result = (toolUseId: string, denied = false): ChatEvent => ({
+    kind: "tool_result",
+    toolUseId,
+    content: "",
+    isError: denied,
+    denied,
+  });
+
+  it("says a tool is running until its result arrives", async () => {
+    const { emit } = await chatting();
+
+    emit(call("t1", "Bash", { command: "git status\ngit log" }));
+    expect(summaries()).toEqual(["Running Bashgit status"]);
+
+    emit(result("t1"));
+    expect(summaries()).toEqual(["Used Bashgit status"]);
+  });
+
+  it.each([
+    ["Read", { file_path: "C:\\dev\\app\\main.ts" }, "main.ts"],
+    ["Grep", { pattern: "TODO", path: "src" }, "TODO"],
+    ["WebFetch", { url: "https://example.com/a" }, "https://example.com/a"],
+    ["mcp__x__y", { id: 4 }, ""],
+  ])("summarises %s", async (toolName, input, summary) => {
+    const { emit } = await chatting();
+
+    emit(call("t1", toolName, input), result("t1"));
+
+    expect(summaries()).toEqual([`Used ${toolName}${summary}`]);
+  });
+
+  it("marks a denied step with a word, and shows thinking folded", async () => {
+    const { emit } = await chatting();
+
+    emit(
+      { kind: "thinking", text: "Let me look." },
+      call("t1", "Write", { file_path: "a" }),
+      result("t1", true),
+    );
+
+    expect(summaries()).toEqual(["Thinking", "Used Writea · Denied"]);
+  });
+});

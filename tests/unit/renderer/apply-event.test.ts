@@ -155,9 +155,10 @@ describe("applyEvent", () => {
     ]);
   });
 
-  it("leaves thinking text out until Phase 3", () => {
-    expect(applyEvent(emptyChat, { kind: "thinking", text: "hm" })).toBe(
-      emptyChat,
-    );
+  it("keeps thinking as its own step, and drops an empty one (F3)", () => {
+    expect(run({ kind: "thinking", text: "hm" }).items).toMatchObject([
+      { kind: "thinking", text: "hm" },
+    ]);
+    expect(run({ kind: "thinking", text: "" }).items).toEqual([]);
   });
 });

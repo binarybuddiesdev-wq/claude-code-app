@@ -18,6 +18,7 @@ export type Item = { readonly id: number } & (
     }
   | { readonly kind: "error"; readonly text: string }
   | { readonly kind: "stopped" }
+  | { readonly kind: "thinking"; readonly text: string }
   | {
       readonly kind: "tool";
       readonly toolUseId: string;
@@ -171,7 +172,9 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
       // Not part of the transcript; the store shows it on the mode button.
       return view;
     case "thinking":
-      // Shown with the activity details in Phase 3.
-      return view;
+      // The CLI may send a block with its text withheld.
+      return event.text === ""
+        ? view
+        : add(view, { kind: "thinking", text: event.text });
   }
 }

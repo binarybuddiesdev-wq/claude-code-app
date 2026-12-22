@@ -20,7 +20,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | F1 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | F2 | ui, chat, reducer, `reveal` (typing effect) |
 | F4 | ui, chat, reducer, svc (Allow once and Deny; diff view and Always allow: Phase 3) |
-| F3 | ui, reducer (tool rows; diffs: Phase 3) |
+| F3 | ui, reducer |
 | F5 | ui, svc, `store/settings-store`, channels, args (Plan: Phase 3) |
 | F10 | ui, svc, `store/settings-store`, channels, args |
 | F6 | ui, chat, reducer, bridge `session`, contract |

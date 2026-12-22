@@ -198,34 +198,87 @@
   color: var(--text-muted);
 }
 
-.step summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  list-style: none;
+/* A run of steps reads as one block (05 §5): 2px apart, not the column's gap. */
+.step + .step {
+  margin-top: -22px;
 }
 
-.step summary:hover {
+.step summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.row:hover {
   color: var(--text);
 }
 
+.failed {
+  color: var(--danger);
+}
+
 .step summary svg {
+  flex: none;
+}
+
+.step summary svg:last-child {
   transform: rotate(-90deg);
 }
 
-.step[open] summary svg {
+.step[open] summary svg:last-child {
   transform: none;
 }
 
-.step pre {
-  max-height: 240px;
-  margin: 8px 0 0;
+.name {
+  font-weight: 500;
+}
+
+.summary {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0 1px;
+  border: 1.5px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.panel {
+  max-height: 320px;
+  margin-bottom: 8px;
   overflow: auto;
-  padding: 8px 12px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-code);
+}
+
+.panel pre {
+  margin: 0;
+  padding: 8px 12px;
   white-space: pre-wrap;
+}
+
+.panel pre + pre {
+  border-top: 1px solid var(--border);
 }
 
 .working {
