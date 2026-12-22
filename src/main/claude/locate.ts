@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { realpath, stat } from "node:fs/promises";
 import {
+  basename,
   delimiter,
   dirname,
   isAbsolute,
@@ -72,24 +73,37 @@ function hasDriveOrShare(folder: string): boolean {
 
 /**
  * The first candidate that may be run (S19), with its links resolved so that the file
- * checked is the file run. Nothing is executed to decide this.
+ * checked is the file run. Where it was found and where it leads must both be allowed.
+ * Nothing is executed to decide this.
  */
 async function firstAllowed(
   paths: readonly string[],
   cwd: string,
   projectFolder: string | undefined,
 ): Promise<{ readonly path?: string; readonly isInProject: boolean }> {
-  const current = (await canonical(cwd)).toLowerCase();
-  const project =
-    projectFolder === undefined ? undefined : await canonical(projectFolder);
+  const current = [cwd, await canonical(cwd)].map((folder) =>
+    folder.toLowerCase(),
+  );
+  const projects =
+    projectFolder === undefined
+      ? []
+      : [projectFolder, await canonical(projectFolder)];
   let isInProject = false;
   for (const candidate of paths) {
     // A missing or unreadable candidate just means "not here".
     const found = await stat(candidate).catch(() => null);
     if (!found?.isFile()) continue;
     const path = await realpath(candidate).catch(() => null);
-    if (path === null || dirname(path).toLowerCase() === current) continue;
-    if (project !== undefined && isInside(project, path)) isInProject = true;
+    if (path === null || basename(path).toLowerCase() !== EXECUTABLE) continue;
+    const places = [candidate, path];
+    const isHere = places.some((place) =>
+      current.includes(dirname(place).toLowerCase()),
+    );
+    if (isHere) continue;
+    const isProjects = projects.some((project) =>
+      places.some((place) => isInside(project, place)),
+    );
+    if (isProjects) isInProject = true;
     else return { path, isInProject };
   }
   return { isInProject };

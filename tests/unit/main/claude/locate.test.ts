@@ -135,6 +135,35 @@ describe("createClaudeLocator", () => {
     expect((await locator.locate(join(root, "project"))).ok).toBe(false);
   });
 
+  it("never runs one found through a link inside the chat's folder (S19)", async () => {
+    install("outside");
+    mkdirSync(join(root, "project"));
+    symlinkSync(
+      join(root, "outside"),
+      join(root, "project", "bin"),
+      "junction",
+    );
+    const locator = createClaudeLocator({
+      env: { PATH: join(root, "project", "bin") },
+      cwd: root,
+      readVersion: version,
+    });
+
+    expect((await locator.locate(join(root, "project"))).ok).toBe(false);
+  });
+
+  it("never runs one found through a link that is the current directory (S19)", async () => {
+    install("outside");
+    symlinkSync(join(root, "outside"), join(root, "current"), "junction");
+    const locator = createClaudeLocator({
+      env: { PATH: join(root, "current") },
+      cwd: join(root, "current"),
+      readVersion: version,
+    });
+
+    expect((await locator.locate()).ok).toBe(false);
+  });
+
   it("takes the next install when the first is inside the chat's folder", async () => {
     install("project");
     const outside = install("outside");
