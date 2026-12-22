@@ -184,4 +184,4 @@ edit an earlier message. See Phase 8 in `06-PLAN.md`.
 - A8. A chat created in the app does not appear in the Claude desktop app's chat list.
 - A9. Every MUST in `04-SECURITY.md` passes its check.
 - A10. Side by side with the reference screenshots, the layout, spacing and colours match
-  to the tolerance in `05-UI.md` §8.
+  to the tolerance in `05-UI.md` §9.
