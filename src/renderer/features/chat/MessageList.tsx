@@ -13,6 +13,7 @@ export function MessageList(props: {
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   readonly onCopy: Copy;
+  readonly onAnswer: (requestId: string, behavior: "allow" | "deny") => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
@@ -53,6 +54,7 @@ export function MessageList(props: {
             onOpenLink={props.onOpenLink}
             onRetry={props.onRetry}
             onCopy={props.onCopy}
+            onAnswer={props.onAnswer}
           />
         ))}
       </div>

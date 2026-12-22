@@ -19,7 +19,8 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 |---|---|
 | F1 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | F2 | ui, chat, reducer |
-| F3 to F5 | none yet: Phase 3 |
+| F4 | ui, chat, reducer, svc (Allow once and Deny; diff view and Always allow: Phase 3) |
+| F3, F5 | none yet: Phase 3 |
 | F6 | ui, chat, reducer, bridge `session`, contract |
 | F7 | none yet: Phase 5 |
 | F8, F9 | none yet: Phase 4 |
@@ -65,7 +66,8 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | S21 | bridge `env` |
 | S22 | bridge `transport` (process tree), contract (none left running). App quit: manual |
 | S23, S24 | bridge `session`; contract (Deny leaves no file). Card side: Phase 3 |
-| S25 to S28 | none yet: Phase 3 (`protocol` sends the input back unchanged) |
+| S25, S26 | ui, chat |
+| S27, S28 | none yet: Phase 3 |
 | S29, S30 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | S31 to S34 | none yet: Phase 5 |
 | S35 to S37 | none yet: network and credential checks, Phase 7 |

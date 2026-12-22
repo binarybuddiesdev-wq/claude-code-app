@@ -11,8 +11,7 @@ const STATUS_TEXT: Readonly<Record<ChatStatus, string>> = {
   starting: "Starting…",
   thinking: "Thinking…",
   responding: "",
-  waiting_approval:
-    "Waiting for approval. Approving arrives in a later version; press Stop to cancel.",
+  waiting_approval: "Waiting for your approval",
   idle: "",
 };
 
@@ -67,6 +66,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         onOpenLink={store.openLink}
         onRetry={store.retry}
         onCopy={store.copy}
+        onAnswer={store.answer}
       />
       {statusLine}
       {composer}

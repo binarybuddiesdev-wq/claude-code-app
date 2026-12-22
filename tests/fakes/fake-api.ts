@@ -1,4 +1,4 @@
-import type { ChatEvent } from "../../src/shared/chat";
+import type { ApprovalDecision, ChatEvent } from "../../src/shared/chat";
 import { err, ok, type Result } from "../../src/shared/errors";
 import type {
   Api,
@@ -56,6 +56,13 @@ export class FakeApi implements Api {
     },
   };
   copyResult: Result<void> = ok(undefined);
+  readonly approvals = {
+    answer: (_chatId: string, requestId: string, decision: ApprovalDecision) =>
+      this.record(
+        `approvals.answer ${requestId} ${decision.behavior}`,
+        ok(undefined),
+      ),
+  };
   readonly shell = {
     copyText: (text: string) =>
       this.record(`shell.copyText ${text}`, this.copyResult),

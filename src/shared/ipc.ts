@@ -1,6 +1,10 @@
 /** Channel names, payload schemas and the typed Api (02-ARCHITECTURE §5). */
 import { z } from "zod";
-import { ChatEventSchema } from "./chat";
+import {
+  ChatEventSchema,
+  ApprovalDecisionSchema,
+  type ApprovalDecision,
+} from "./chat";
 import type { Result } from "./errors";
 
 export const CHANNELS = {
@@ -11,6 +15,7 @@ export const CHANNELS = {
   chatsCreate: "chats:create",
   chatsSend: "chats:send",
   chatsStop: "chats:stop",
+  approvalsAnswer: "approvals:answer",
   openExternal: "shell:open-external",
   copyText: "shell:copy-text",
   chatEvent: "chat:event",
@@ -29,6 +34,11 @@ export const SendRequestSchema = z.strictObject({
     .string()
     .max(1_000_000)
     .refine((text) => text.trim() !== ""),
+});
+export const ApprovalAnswerRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  requestId: z.string().min(1).max(200),
+  decision: ApprovalDecisionSchema,
 });
 export const OpenExternalRequestSchema = z.strictObject({
   url: z.string().max(8000),
@@ -77,6 +87,13 @@ export interface Api {
     stop(chatId: string): Promise<Result<void>>;
     /** Returns the function that stops listening. */
     onEvent(listener: (message: ChatEventMessage) => void): () => void;
+  };
+  readonly approvals: {
+    answer(
+      chatId: string,
+      requestId: string,
+      decision: ApprovalDecision,
+    ): Promise<Result<void>>;
   };
   readonly shell: {
     openExternal(url: string): Promise<Result<void>>;

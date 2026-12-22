@@ -141,11 +141,31 @@ test("a permission request waits for the user and can be stopped (S23)", async (
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByRole("textbox", { name: "Message" }).fill("approve");
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/Waiting for approval/)).toBeVisible();
+  await expect(page.getByText(/Waiting for your approval/)).toBeVisible();
 
   await page.getByRole("button", { name: "Stop" }).click();
 
   await expect(page.getByRole("log")).toContainText("Stopped");
+});
+
+test("a request is answered only by a click on its card (F4, S26)", async ({
+  appPage: page,
+}) => {
+  for (const [button, outcome] of [
+    ["Allow once", "It was allowed."],
+    ["Deny", "It was denied."],
+  ] as const) {
+    await page.getByRole("button", { name: "New", exact: true }).click();
+    await page.getByRole("textbox", { name: "Message" }).fill("approve");
+    await page.keyboard.press("Enter");
+    const card = page.getByRole("group", { name: /^Allow Claude/ });
+    await expect(card).toContainText("C:\\notes.txt");
+
+    await page.getByRole("button", { name: button }).click();
+
+    await expect(page.getByRole("log")).toContainText(outcome);
+    await expect(card).toHaveCount(0);
+  }
 });
 
 test("a missing Claude Code is explained on start (F12)", async ({

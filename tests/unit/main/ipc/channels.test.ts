@@ -65,6 +65,11 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.chatsSend, { chatId: ID, text: "hi" }, { chatId: ID, text: "  " }],
   [CHANNELS.chatsStop, { chatId: ID }, {}],
   [CHANNELS.openExternal, { url: "https://example.com/" }, { url: 1 }],
+  [
+    CHANNELS.approvalsAnswer,
+    { chatId: ID, requestId: "r1", decision: { behavior: "deny" } },
+    { chatId: ID, requestId: "r1", decision: { behavior: "allowAlways" } },
+  ],
   [CHANNELS.copyText, { text: "a" }, { text: 1 }],
 ];
 

@@ -236,6 +236,29 @@ describe("ChatService with the real session manager", () => {
     expect(context.started).toHaveLength(1);
   });
 
+  it("sends an answer to the chat's pending request, once (S24)", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+    context.service.send(chatId, "hi");
+    context.started[0]?.say({
+      type: "control_request",
+      request_id: "r1",
+      request: {
+        subtype: "can_use_tool",
+        tool_name: "Bash",
+        input: { command: "ls" },
+        tool_use_id: "t1",
+      },
+    });
+    const allow = { behavior: "allow" } as const;
+
+    expect(context.service.answer("other", "r1", allow).ok).toBe(false);
+    expect(context.service.answer(chatId, "r2", allow).ok).toBe(false);
+    expect(context.service.answer(chatId, "r1", allow).ok).toBe(true);
+    expect(context.service.answer(chatId, "r1", allow).ok).toBe(false);
+    expect(context.started[0]?.written.at(-1)).toContain('"behavior":"allow"');
+  });
+
   it("passes on a missing claude.exe", async () => {
     const context = await setup();
     context.locator.result = err("CLAUDE_NOT_FOUND", "gone");

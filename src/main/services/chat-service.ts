@@ -1,3 +1,4 @@
+import type { ApprovalDecision } from "../../shared/chat";
 import { err, ok, type Result } from "../../shared/errors";
 import type {
   ChatSession,
@@ -50,6 +51,18 @@ export class ChatService {
     // A slow, older request must not stop the process of a newer one.
     if (request === this.requests) await this.warm(chat);
     return ok({ chatId });
+  }
+
+  /** The session accepts only an id it is waiting on, and only once (S24). */
+  answer(
+    chatId: string,
+    requestId: string,
+    decision: ApprovalDecision,
+  ): Result<void> {
+    const session = this.deps.manager.find(chatId);
+    return session === undefined
+      ? err("NOT_FOUND", "No such chat")
+      : session.answerApproval(requestId, decision);
   }
 
   private async trustedPath(folderId: string): Promise<Result<string>> {

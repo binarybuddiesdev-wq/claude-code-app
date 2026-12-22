@@ -1,6 +1,7 @@
 import { memo, useDeferredValue } from "react";
 import type { Item } from "../../stores/apply-event";
 import { CopyButton, type Copy } from "../../ui/CopyButton";
+import { ApprovalCard } from "../approvals/ApprovalCard";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import styles from "./chat.module.css";
 import { Markdown } from "./Markdown";
@@ -11,6 +12,7 @@ export const Message = memo(function Message(props: {
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   readonly onCopy: Copy;
+  readonly onAnswer: (requestId: string, behavior: "allow" | "deny") => void;
 }) {
   const { item } = props;
   switch (item.kind) {
@@ -38,6 +40,8 @@ export const Message = memo(function Message(props: {
       );
     case "error":
       return <div className={styles["notice"]}>{item.text}</div>;
+    case "approval":
+      return <ApprovalCard item={item} onAnswer={props.onAnswer} />;
     case "stopped":
       return <div className={styles["muted"]}>Stopped</div>;
   }

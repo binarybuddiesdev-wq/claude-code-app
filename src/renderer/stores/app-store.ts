@@ -128,6 +128,18 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (!sent.ok) fail(sent.error);
   }
 
+  async function answer(
+    requestId: string,
+    behavior: "allow" | "deny",
+  ): Promise<void> {
+    const { chatId } = getState();
+    if (chatId === null) return;
+    const answered = await api.approvals.answer(chatId, requestId, {
+      behavior,
+    });
+    if (!answered.ok) fail(answered.error);
+  }
+
   async function stop(): Promise<void> {
     const { chatId, chat } = getState();
     if (chatId === null || chat.status === "idle") return;
@@ -184,6 +196,8 @@ export function createAppStore(api: Api, schedule: Schedule) {
     declineTrust: () => {
       setState({ pendingTrust: null });
     },
+    answer: (requestId: string, behavior: "allow" | "deny") =>
+      void answer(requestId, behavior),
     retry: () => void send(getState().chat.lastUserText),
     openLink: (url: string) => void openLink(url),
     dismissWarning: () => {

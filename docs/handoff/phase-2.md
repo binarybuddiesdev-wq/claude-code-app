@@ -70,3 +70,8 @@ new-chat and chat layouts, folder menu, measured dark tokens, bundled display fo
 developer, react-developer, security-controls, ui-quality, manage-dependencies,
 verify-implementation, git-commit.
 
+## Pulled forward from Phase 3 (owner's request)
+
+Replies stalled on tool requests, so the approval card was built now: Allow once and
+Deny (S23 to S26). Still Phase 3: line diffs against the current file, Deny reason,
+Always allow, activity rows, permission modes.

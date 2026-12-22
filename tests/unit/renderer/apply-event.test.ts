@@ -97,6 +97,31 @@ describe("applyEvent", () => {
     ]);
   });
 
+  it("keeps an approval request until it is answered, then records the answer", () => {
+    const ask: ChatEvent = {
+      kind: "approval_request",
+      requestId: "r",
+      toolUseId: "t",
+      toolName: "Bash",
+      input: { command: "ls" },
+      canAlwaysAllow: false,
+    };
+
+    expect(run(ask).items).toEqual([
+      {
+        id: 0,
+        kind: "approval",
+        requestId: "r",
+        toolName: "Bash",
+        input: { command: "ls" },
+      },
+    ]);
+    expect(
+      run(ask, { kind: "approval_answer", requestId: "r", decision: "allow" })
+        .items,
+    ).toMatchObject([{ kind: "approval", decision: "allow" }]);
+  });
+
   it.each<ChatEvent>([
     { kind: "thinking", text: "hm" },
     { kind: "tool_call", toolUseId: "t", toolName: "Read", input: {} },
@@ -107,15 +132,6 @@ describe("applyEvent", () => {
       isError: false,
       denied: false,
     },
-    {
-      kind: "approval_request",
-      requestId: "r",
-      toolUseId: "t",
-      toolName: "Write",
-      input: {},
-      canAlwaysAllow: false,
-    },
-    { kind: "approval_answer", requestId: "r", decision: "deny" },
   ])("leaves the view alone for $kind until Phase 3", (event) => {
     expect(applyEvent(emptyChat, event)).toBe(emptyChat);
   });

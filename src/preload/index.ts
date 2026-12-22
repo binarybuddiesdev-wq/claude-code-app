@@ -29,6 +29,10 @@ const api: Api = {
       };
     },
   },
+  approvals: {
+    answer: (chatId, requestId, decision) =>
+      call(CHANNELS.approvalsAnswer, { chatId, requestId, decision }),
+  },
   shell: {
     openExternal: (url) => call(CHANNELS.openExternal, { url }),
     copyText: (text) => call(CHANNELS.copyText, { text }),

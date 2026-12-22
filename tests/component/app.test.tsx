@@ -224,14 +224,6 @@ describe("chat (F2, F6)", () => {
     expect(button("Send")).toBeDefined();
   });
 
-  it("says an approval is waiting and how to cancel, without answering it", async () => {
-    const { emit } = await chatting();
-
-    emit({ kind: "status", status: "waiting_approval" });
-
-    expect(screen.getByText(/Waiting for approval.*Stop/)).toBeDefined();
-  });
-
   it("offers Retry when not logged in (F12)", async () => {
     const { user, api, emit } = await chatting();
     emit(
@@ -493,4 +485,99 @@ describe("starting Claude Code ahead (02 §3)", () => {
 
     expect(api.calls.at(-1)).toBe("chats.send again");
   });
+});
+
+describe("approvals (F4, S23, S25, S26)", () => {
+  const ask = (
+    toolName: string,
+    input: Record<string, unknown>,
+  ): ChatEvent => ({
+    kind: "approval_request",
+    requestId: "r1",
+    toolUseId: "t1",
+    toolName,
+    input,
+    canAlwaysAllow: false,
+  });
+  const card = () => screen.getByRole("group", { name: /^Allow Claude/ });
+  const afterDelay = () =>
+    act(() => new Promise((resolve) => setTimeout(resolve, 550)));
+  const answers = (api: FakeApi) =>
+    api.calls.filter((call) => call.startsWith("approvals."));
+
+  async function asked(event: ChatEvent) {
+    const context = await chatting();
+    context.emit(event, { kind: "status", status: "waiting_approval" });
+    return context;
+  }
+
+  it("shows the complete command and every other field", async () => {
+    await asked(ask("Bash", { command: "rm -r build\necho done", timeout: 5 }));
+
+    expect(card().textContent).toContain("rm -r build\necho done");
+    expect(card().textContent).toContain('"timeout": 5');
+  });
+
+  it("shows the path and both sides of an edit", async () => {
+    await asked(
+      ask("Edit", {
+        file_path: "C:\\dev\\a.ts",
+        old_string: "before",
+        new_string: "after",
+      }),
+    );
+
+    for (const text of ["C:\\dev\\a.ts", "before", "after"]) {
+      expect(card().textContent).toContain(text);
+    }
+  });
+
+  it("makes hidden characters visible (S25)", async () => {
+    await asked(ask("Bash", { command: "echo \u202Egpj.exe\u0007" }));
+
+    expect(card().textContent).toContain("echo \\u{202E}gpj.exe\\u{0007}");
+  });
+
+  it("does nothing for 500 ms, and takes focus off the buttons (S26)", async () => {
+    const { user, api } = await asked(ask("Bash", { command: "ls" }));
+    expect(button("Allow once").disabled).toBe(true);
+    expect(document.activeElement).toBe(card());
+
+    await user.click(button("Allow once"));
+
+    expect(answers(api)).toEqual([]);
+  });
+
+  it("cannot be allowed from the keyboard (S26)", async () => {
+    const { user, api } = await asked(ask("Bash", { command: "ls" }));
+    await afterDelay();
+
+    button("Allow once").focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+
+    expect(answers(api)).toEqual([]);
+  });
+
+  it.each([
+    ["Allow once", "allow", "Allowed"],
+    ["Deny", "deny", "Denied"],
+  ])(
+    "%s answers that request and the card folds up",
+    async (name, behavior, word) => {
+      const { user, api, emit } = await asked(ask("Bash", { command: "ls" }));
+      await afterDelay();
+
+      await user.click(button(name));
+      expect(answers(api)).toEqual([`approvals.answer r1 ${behavior}`]);
+      emit({
+        kind: "approval_answer",
+        requestId: "r1",
+        decision: behavior === "allow" ? "allow" : "deny",
+      });
+
+      expect(screen.queryByRole("group", { name: /^Allow Claude/ })).toBeNull();
+      expect(screen.getByRole("log").textContent).toContain(`${word}: Bash`);
+    },
+  );
 });

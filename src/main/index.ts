@@ -174,6 +174,10 @@ function main(): void {
     });
     mainWindow = window;
     applyNavigationGuards(window.webContents);
+    // S23: a card that can no longer be seen is denied.
+    window.webContents.on("render-process-gone", () => {
+      void manager.disposeAll();
+    });
     window.once("ready-to-show", () => {
       window.show();
     });

@@ -62,6 +62,8 @@ export const scriptedTransports: TransportFactory = () => {
   return {
     write(line) {
       if (line.includes('"interrupt"')) finish(true);
+      if (line.includes('"behavior":"allow"')) reply("It was allowed.");
+      if (line.includes('"behavior":"deny"')) reply("It was denied.");
       if (!line.startsWith('{"type":"user"')) return;
       say({ type: "system", subtype: "init" });
       if (line.includes("slow")) {
@@ -78,7 +80,7 @@ export const scriptedTransports: TransportFactory = () => {
             subtype: "can_use_tool",
             tool_name: "Write",
             tool_use_id: "t1",
-            input: {},
+            input: { file_path: "C:\\notes.txt", content: "hello" },
           },
         });
       } else {

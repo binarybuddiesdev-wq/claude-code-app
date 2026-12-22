@@ -16,6 +16,13 @@ export type Item = { readonly id: number } & (
     }
   | { readonly kind: "error"; readonly text: string }
   | { readonly kind: "stopped" }
+  | {
+      readonly kind: "approval";
+      readonly requestId: string;
+      readonly toolName: string;
+      readonly input: Readonly<Record<string, unknown>>;
+      readonly decision?: "allow" | "deny";
+    }
 );
 
 export interface ChatView {
@@ -107,12 +114,26 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
         text: event.text,
         ...(event.code === undefined ? {} : { code: event.code }),
       });
+    case "approval_request":
+      return add(view, {
+        kind: "approval",
+        requestId: event.requestId,
+        toolName: event.toolName,
+        input: event.input,
+      });
+    case "approval_answer":
+      return {
+        ...view,
+        items: view.items.map((item) =>
+          item.kind === "approval" && item.requestId === event.requestId
+            ? { ...item, decision: event.decision }
+            : item,
+        ),
+      };
     case "thinking":
     case "tool_call":
     case "tool_result":
-    case "approval_request":
-    case "approval_answer":
-      // Activity rows and approval cards arrive in Phase 3.
+      // Activity rows arrive in Phase 3.
       return view;
   }
 }
