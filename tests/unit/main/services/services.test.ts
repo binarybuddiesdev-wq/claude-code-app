@@ -173,13 +173,12 @@ describe("ChatService with the real session manager", () => {
     );
   });
 
-  it("refuses a folder that holds the claude.exe it would run (S19)", async () => {
-    const context = await setup("C:\\Tools");
-    await context.store.setTrusted(context.folderId);
+  it("asks for a claude.exe outside the chat's folder (S19)", async () => {
+    const context = await setup("C:\\dev\\app");
 
-    expect(await context.service.create(context.folderId)).toMatchObject({
-      error: { code: "FOLDER_NOT_TRUSTED" },
-    });
+    await context.create();
+
+    expect(context.locator.asked).toEqual(["C:\\dev\\app"]);
   });
 
   it("starts no process until the first message, then forwards events", async () => {

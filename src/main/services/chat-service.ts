@@ -1,4 +1,3 @@
-import { isAbsolute, relative } from "node:path";
 import { err, ok, type Result } from "../../shared/errors";
 import type {
   ChatSession,
@@ -32,14 +31,10 @@ export class ChatService {
     if (!folder.value.trusted) {
       return err("FOLDER_NOT_TRUSTED", "The folder is not trusted");
     }
-    const found = await this.deps.locator.locate();
+    const cwd = folder.value.path;
+    const found = await this.deps.locator.locate(cwd);
     if (!found.ok) return found;
     const { path: executable } = found.value;
-    const cwd = folder.value.path;
-    // S19: never run a claude.exe that sits inside the chat's own folder.
-    if (isInside(cwd, executable)) {
-      return err("FOLDER_NOT_TRUSTED", "The folder contains claude.exe");
-    }
     const chatId = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
     this.chats.set(chatId, { chatId, sessionId, cwd, executable });
@@ -67,10 +62,4 @@ export class ChatService {
     });
     return session;
   }
-}
-
-/** `path.relative` ignores case on Windows. */
-function isInside(folder: string, file: string): boolean {
-  const from = relative(folder, file);
-  return from !== "" && !from.startsWith("..") && !isAbsolute(from);
 }

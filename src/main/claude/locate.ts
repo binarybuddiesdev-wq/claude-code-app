@@ -1,6 +1,14 @@
 import { execFile } from "node:child_process";
 import { realpath, stat } from "node:fs/promises";
-import { delimiter, dirname, join, parse } from "node:path";
+import {
+  delimiter,
+  dirname,
+  isAbsolute,
+  join,
+  parse,
+  relative,
+  sep,
+} from "node:path";
 import { promisify } from "node:util";
 import { err, ok } from "../../shared/errors";
 import type { ClaudeLocator } from "../ports";
@@ -23,10 +31,16 @@ export function createClaudeLocator(options: LocatorOptions): ClaudeLocator {
     options.readVersion ?? ((path: string) => runVersion(path, env));
 
   return {
-    async locate() {
-      const path = await firstFile(candidates(env), cwd);
+    async locate(projectFolder) {
+      const { path, isInProject } = await firstAllowed(
+        candidates(env),
+        cwd,
+        projectFolder,
+      );
       if (path === undefined) {
-        return err("CLAUDE_NOT_FOUND", "claude.exe was not found");
+        return isInProject
+          ? err("FOLDER_NOT_TRUSTED", "The folder contains claude.exe")
+          : err("CLAUDE_NOT_FOUND", "claude.exe was not found");
       }
       // A file that cannot report a version is not a working install.
       const output = await readVersion(path).catch(() => "");
@@ -56,26 +70,40 @@ function hasDriveOrShare(folder: string): boolean {
   return /^([a-z]:[\\/]|\\\\)/i.test(parse(folder).root);
 }
 
-/** The first candidate that is a file and does not sit in the current directory. */
-async function firstFile(
+/**
+ * The first candidate that may be run (S19), with its links resolved so that the file
+ * checked is the file run. Nothing is executed to decide this.
+ */
+async function firstAllowed(
   paths: readonly string[],
   cwd: string,
-): Promise<string | undefined> {
-  const current = await canonical(cwd);
-  for (const path of paths) {
+  projectFolder: string | undefined,
+): Promise<{ readonly path?: string; readonly isInProject: boolean }> {
+  const current = (await canonical(cwd)).toLowerCase();
+  const project =
+    projectFolder === undefined ? undefined : await canonical(projectFolder);
+  let isInProject = false;
+  for (const candidate of paths) {
     // A missing or unreadable candidate just means "not here".
-    const found = await stat(path).catch(() => null);
+    const found = await stat(candidate).catch(() => null);
     if (!found?.isFile()) continue;
-    if ((await canonical(dirname(path))) !== current) return path;
+    const path = await realpath(candidate).catch(() => null);
+    if (path === null || dirname(path).toLowerCase() === current) continue;
+    if (project !== undefined && isInside(project, path)) isInProject = true;
+    else return { path, isInProject };
   }
-  return undefined;
+  return { isInProject };
 }
 
-/** One spelling per folder: links resolved, and case ignored as Windows does. */
-async function canonical(folder: string): Promise<string> {
-  // A folder that cannot be resolved is compared as written.
-  const real = await realpath(folder).catch(() => folder);
-  return real.toLowerCase();
+/** A folder that cannot be resolved is compared as written. */
+function canonical(folder: string): Promise<string> {
+  return realpath(folder).catch(() => folder);
+}
+
+/** `path.relative` ignores case on Windows; a child named `..x` is still inside. */
+function isInside(folder: string, file: string): boolean {
+  const from = relative(folder, file);
+  return from !== ".." && !from.startsWith(`..${sep}`) && !isAbsolute(from);
 }
 
 async function runVersion(

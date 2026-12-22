@@ -89,7 +89,11 @@ export class FakeLocator implements ClaudeLocator {
     path: "C:\\tools\\claude.exe",
     version: "2.1.355",
   });
-  locate(): Promise<Result<{ path: string; version: string }>> {
+  readonly asked: (string | undefined)[] = [];
+  locate(
+    projectFolder?: string,
+  ): Promise<Result<{ path: string; version: string }>> {
+    this.asked.push(projectFolder);
     return Promise.resolve(this.result);
   }
 }

@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,7 +13,8 @@ import { createClaudeLocator } from "../../../../src/main/claude/locate";
 
 let root: string;
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "locate-"));
+  // Resolved, because the locator returns resolved paths and temp can be an 8.3 name.
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), "locate-")));
 });
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
@@ -91,6 +99,57 @@ describe("createClaudeLocator", () => {
     });
 
     expect((await locator.locate()).ok).toBe(false);
+  });
+
+  it.each(["tools", "..tools"])(
+    "never runs one inside the chat's folder, here in %s (S19)",
+    async (folder) => {
+      install("project", folder);
+      const ran: string[] = [];
+      const locator = createClaudeLocator({
+        env: { PATH: join(root, "project", folder) },
+        cwd: root,
+        readVersion: (path) => {
+          ran.push(path);
+          return version();
+        },
+      });
+
+      expect(await locator.locate(join(root, "project"))).toMatchObject({
+        ok: false,
+        error: { code: "FOLDER_NOT_TRUSTED" },
+      });
+      expect(ran).toEqual([]);
+    },
+  );
+
+  it("sees through a link that leads into the chat's folder (S19)", async () => {
+    install("project", "bin");
+    symlinkSync(join(root, "project", "bin"), join(root, "link"), "junction");
+    const locator = createClaudeLocator({
+      env: { PATH: join(root, "link") },
+      cwd: root,
+      readVersion: version,
+    });
+
+    expect((await locator.locate(join(root, "project"))).ok).toBe(false);
+  });
+
+  it("takes the next install when the first is inside the chat's folder", async () => {
+    install("project");
+    const outside = install("outside");
+    const locator = createClaudeLocator({
+      env: {
+        PATH: [join(root, "project"), join(root, "outside")].join(delimiter),
+      },
+      cwd: root,
+      readVersion: version,
+    });
+
+    expect(await locator.locate(join(root, "project"))).toMatchObject({
+      ok: true,
+      value: { path: outside },
+    });
   });
 
   it("ignores a folder that is named claude.exe", async () => {

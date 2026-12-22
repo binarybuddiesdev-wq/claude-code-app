@@ -21,10 +21,13 @@ export interface Logger {
 }
 
 export interface ClaudeLocator {
-  /** Finds claude.exe (S19); CLAUDE_NOT_FOUND when there is none that runs. */
-  locate(): Promise<
-    Result<{ readonly path: string; readonly version: string }>
-  >;
+  /**
+   * Finds claude.exe, never one inside `projectFolder` (S19): FOLDER_NOT_TRUSTED when
+   * that folder holds the only one, CLAUDE_NOT_FOUND when there is none that runs.
+   */
+  locate(
+    projectFolder?: string,
+  ): Promise<Result<{ readonly path: string; readonly version: string }>>;
 }
 
 /** What one start of claude.exe for a chat needs. */
