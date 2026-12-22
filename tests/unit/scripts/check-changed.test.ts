@@ -42,7 +42,14 @@ describe("commandsFor", () => {
       ["types", ["-b", "tsconfig.node.json"], false],
       [
         "unit",
-        ["related", "--run", "--reporter=dot", "--passWithNoTests", "x.ts"],
+        [
+          "related",
+          "--run",
+          "--project=unit",
+          "--reporter=dot",
+          "--passWithNoTests",
+          "x.ts",
+        ],
         false,
       ],
     ]);

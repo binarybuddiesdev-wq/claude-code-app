@@ -16,6 +16,7 @@
     "src/main/**/*.ts",
     "src/preload/**/*.ts",
     "tests/unit/**/*.ts",
+    "tests/contract/**/*.ts",
     "tests/fakes/**/*.ts",
     "scripts/**/*.mjs",
     "electron.vite.config.ts",

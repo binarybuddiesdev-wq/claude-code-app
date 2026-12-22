@@ -53,7 +53,13 @@ export function commandsFor(plan) {
     ...tool(
       "unit",
       "vitest/vitest.mjs",
-      ["related", "--run", "--reporter=dot", "--passWithNoTests"],
+      [
+        "related",
+        "--run",
+        "--project=unit",
+        "--reporter=dot",
+        "--passWithNoTests",
+      ],
       plan.testFiles,
     ),
   ];

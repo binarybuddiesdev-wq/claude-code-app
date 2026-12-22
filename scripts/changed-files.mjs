@@ -39,6 +39,7 @@ const PROJECTS_BY_PREFIX = /** @type {const} */ ([
   ["tests/fakes/", ["tsconfig.node.json"]],
   ["scripts/", ["tsconfig.node.json"]],
   ["tests/e2e/", ["tsconfig.e2e.json"]],
+  ["tests/contract/", ["tsconfig.node.json"]],
 ]);
 
 const LINTABLE = /\.(ts|tsx|mjs|js)$/;

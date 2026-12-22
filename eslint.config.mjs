@@ -265,7 +265,7 @@ export default defineConfig(
   },
 
   {
-    files: ["tests/unit/**/*.ts"],
+    files: ["tests/unit/**/*.ts", "tests/contract/**/*.ts"],
     plugins: { vitest },
     rules: {
       "vitest/no-disabled-tests": "error",
