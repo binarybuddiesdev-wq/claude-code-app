@@ -2,3 +2,5 @@
 strictDepBuilds: true
 allowBuilds:
   electron: true
+  # Only for Squirrel installers, which this app does not make; its script is not run.
+  electron-winstaller: false
