@@ -6,3 +6,9 @@ test-results/
 playwright-report/
 *.log
 .remember/
+.eslintcache
+# pnpm only (CLAUDE.md rule 13)
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
+.yarnrc*

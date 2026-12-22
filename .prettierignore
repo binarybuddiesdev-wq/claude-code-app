@@ -1,0 +1,12 @@
+out/
+coverage/
+test-results/
+playwright-report/
+pnpm-lock.yaml
+.remember/
+spikes/
+# Hand-written documents: Prettier must not rewrite them.
+docs/
+.claude/
+CLAUDE.md
+README.md

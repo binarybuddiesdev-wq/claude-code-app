@@ -1,0 +1,4 @@
+# S42: only the packages listed here may run install scripts; anything else fails install.
+strictDepBuilds: true
+allowBuilds:
+  electron: true

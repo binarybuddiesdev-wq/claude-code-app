@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "node_modules/.tsbuild/shared",
+    "tsBuildInfoFile": "node_modules/.tsbuild/shared.tsbuildinfo",
+    "types": []
+  },
+  "include": ["src/shared/**/*.ts"]
+}

@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "tsBuildInfoFile": "node_modules/.tsbuild/node.tsbuildinfo",
+    "types": ["node", "vite/client"]
+  },
+  "references": [
+    {
+      "path": "./tsconfig.shared.json"
+    }
+  ],
+  "include": [
+    "src/main/**/*.ts",
+    "src/preload/**/*.ts",
+    "tests/unit/**/*.ts",
+    "tests/fakes/**/*.ts",
+    "scripts/**/*.mjs",
+    "electron.vite.config.ts",
+    "vitest.config.ts",
+    "eslint.config.mjs"
+  ]
+}

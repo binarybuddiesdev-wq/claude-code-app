@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "tsBuildInfoFile": "node_modules/.tsbuild/web.tsbuildinfo",
+    "types": []
+  },
+  "references": [{ "path": "./tsconfig.shared.json" }],
+  "include": ["src/renderer/**/*.ts", "src/renderer/**/*.tsx"]
+}
