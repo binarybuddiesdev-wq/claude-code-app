@@ -41,6 +41,16 @@ export function buildWebPreferences(options: {
   };
 }
 
+// Chromium honours these whatever the page's settings say, and any program on
+// the PC could then read and drive the window.
+export function isDebuggingAsked(commandLine: {
+  hasSwitch(name: string): boolean;
+}): boolean {
+  return ["remote-debugging-port", "remote-debugging-pipe"].some((name) =>
+    commandLine.hasSwitch(name),
+  );
+}
+
 /** 05-UI §4: the app draws its own top row; Windows draws only its three buttons. */
 export function titleBarColors(isDark: boolean) {
   // --bg-app and --text from renderer/styles/tokens.css.

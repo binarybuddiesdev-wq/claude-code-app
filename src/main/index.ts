@@ -52,6 +52,7 @@ import {
   buildContentSecurityPolicy,
   createMainWindow,
   devServerOriginFrom,
+  isDebuggingAsked,
   isTrustedSender,
   registerAppProtocol,
   titleBarColors,
@@ -70,6 +71,12 @@ function main(): void {
   };
   process.on("uncaughtException", exitOnBug("main.uncaught_exception"));
   process.on("unhandledRejection", exitOnBug("main.unhandled_rejection"));
+
+  // S7: the packaged build cannot be debugged.
+  if (app.isPackaged && isDebuggingAsked(app.commandLine)) {
+    app.exit(1);
+    return;
+  }
 
   // S9: a second launch only focuses the existing window; its arguments are never read (S8).
   if (!app.requestSingleInstanceLock()) {

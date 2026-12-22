@@ -50,7 +50,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 - **S6 MUST** Electron fuses in the packaged build: `RunAsNode` off,
   `EnableNodeOptionsEnvironmentVariable` off, `EnableNodeCliInspectArguments` off,
   `EnableEmbeddedAsarIntegrityValidation` on, `OnlyLoadAppFromAsar` on.
-- **S7 MUST** DevTools are disabled in the packaged build.
+- **S7 MUST** DevTools are disabled in the packaged build, which also exits when started
+  with a remote-debugging switch.
 - **S8 MUST** The app registers no custom URL scheme with Windows, no file associations,
   and ignores command-line arguments other than Electron's own.
 - **S9 MUST** A single-instance lock is held; the second-instance handler only focuses
