@@ -40,6 +40,17 @@ describe("sessionUpdates grants no more than the card says (S27)", () => {
     expect(offered("WebFetch", ok, { url: "not a url" })).toBe(false);
   });
 
+  it.each(["*", "*.com", "a*.example.com"])(
+    "never offers a wildcard host, %s",
+    (domain) => {
+      const input = { url: `https://${domain}/` };
+
+      expect(
+        offered("WebFetch", rule("WebFetch", `domain:${domain}`), input),
+      ).toBe(false);
+    },
+  );
+
   it("offers web search only as a whole", () => {
     expect(offered("WebSearch", rule("WebSearch"))).toBe(true);
     expect(offered("WebSearch", acceptEdits)).toBe(false);

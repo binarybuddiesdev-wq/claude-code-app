@@ -22,10 +22,13 @@ export type PermissionUpdate = (
 type Input = Readonly<Record<string, unknown>>;
 type Allows = (suggestion: unknown, input: Input) => PermissionUpdate[];
 
+// A URL may hold `*`, which in a rule means any host: literal names only.
+const LITERAL_HOST = /^(?:[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.?|\[[0-9a-f:.]+\])$/;
+
 function host(url: unknown): string | undefined {
-  return typeof url === "string" && URL.canParse(url)
-    ? new URL(url).hostname
-    : undefined;
+  if (typeof url !== "string" || !URL.canParse(url)) return undefined;
+  const { hostname } = new URL(url);
+  return LITERAL_HOST.test(hostname) ? hostname : undefined;
 }
 
 const editMode: Allows = (suggestion) => {
