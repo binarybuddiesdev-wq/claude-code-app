@@ -4,6 +4,8 @@ import {
   ChatEventSchema,
   ApprovalDecisionSchema,
   type ApprovalDecision,
+  type ChatEvent,
+  type ChatStatus,
   PermissionModeSchema,
   type PermissionMode,
   ModelChoiceSchema,
@@ -22,6 +24,11 @@ export const CHANNELS = {
   chatsCreate: "chats:create",
   chatsSend: "chats:send",
   chatsStop: "chats:stop",
+  chatsList: "chats:list",
+  chatsSearch: "chats:search",
+  chatsOpen: "chats:open",
+  chatsRename: "chats:rename",
+  chatsDelete: "chats:delete",
   approvalsAnswer: "approvals:answer",
   approvalsFile: "approvals:current-file",
   modeGet: "mode:get",
@@ -78,6 +85,32 @@ export const CopyTextRequestSchema = z.strictObject({
   text: z.string().max(10_000_000),
 });
 
+export interface ChatSummary {
+  readonly chatId: string;
+  readonly title: string;
+  readonly updatedAt: string;
+}
+
+/** A saved chat as the window needs it to show it again (F9). */
+export interface OpenedChat {
+  readonly title: string;
+  /** Null: the app's workspace. */
+  readonly folderId: string | null;
+  readonly events: readonly ChatEvent[];
+  readonly status: ChatStatus;
+  readonly mode: PermissionMode;
+  /** The session or the folder is gone, so it cannot be continued. */
+  readonly isReadOnly: boolean;
+}
+
+export const ChatSearchRequestSchema = z.strictObject({
+  query: z.string().max(200),
+});
+export const ChatRenameRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  title: z.string().trim().min(1).max(200),
+});
+
 export const FolderSchema = z
   .object({
     folderId: z.uuid(),
@@ -115,6 +148,12 @@ export interface Api {
     ): Promise<Result<{ readonly chatId: string }>>;
     send(chatId: string, text: string): Promise<Result<void>>;
     stop(chatId: string): Promise<Result<void>>;
+    /** Newest first. */
+    list(): Promise<Result<readonly ChatSummary[]>>;
+    search(query: string): Promise<Result<readonly ChatSummary[]>>;
+    open(chatId: string): Promise<Result<OpenedChat>>;
+    rename(chatId: string, title: string): Promise<Result<void>>;
+    delete(chatId: string): Promise<Result<void>>;
     /** Returns the function that stops listening. */
     onEvent(listener: (message: ChatEventMessage) => void): () => void;
   };

@@ -30,6 +30,9 @@ import { ChatService } from "./services/chat-service";
 import { FolderService } from "./services/folder-service";
 import { HealthService } from "./services/health-service";
 import { createTextFiles } from "./platform/text-files";
+import { ChatHistory } from "./services/chat-history";
+import { FileChatStore } from "./store/chat-store";
+import type { EventSink } from "./ports";
 import { FileFolderStore } from "./store/folder-store";
 import { FileSettingsStore } from "./store/settings-store";
 import { createWorkspace } from "./store/workspace";
@@ -106,7 +109,15 @@ function main(): void {
     join(app.getPath("userData"), "folders.json"),
     systemClock,
   );
+  const sink: EventSink = {
+    emit: (chatId, event) => {
+      mainWindow?.webContents.send(CHANNELS.chatEvent, { chatId, event });
+    },
+  };
+  const chatStore = new FileChatStore(join(app.getPath("userData"), "chats"));
+  const history = new ChatHistory(chatStore, systemClock, sink);
   const chats = new ChatService({
+    history,
     folders,
     files: createTextFiles(),
     settings: new FileSettingsStore(
@@ -118,11 +129,7 @@ function main(): void {
     ),
     locator,
     manager,
-    sink: {
-      emit: (chatId, event) => {
-        mainWindow?.webContents.send(CHANNELS.chatEvent, { chatId, event });
-      },
-    },
+    sink,
   });
   const allowedOrigins = [
     APP_ORIGIN,
@@ -144,7 +151,7 @@ function main(): void {
     handle,
     new FolderService(folders, createDialogs(dialog)),
   );
-  registerChatChannels(handle, chats);
+  registerChatChannels(handle, chats, history);
   registerShellChannels(handle, createShell(shell, clipboard));
 
   // S22: no claude.exe outlives the app.
@@ -152,10 +159,13 @@ function main(): void {
   app.on("before-quit", (event) => {
     if (isDisposed) return;
     event.preventDefault();
-    void manager.disposeAll().finally(() => {
-      isDisposed = true;
-      app.quit();
-    });
+    void manager
+      .disposeAll()
+      .then(() => chatStore.list())
+      .finally(() => {
+        isDisposed = true;
+        app.quit();
+      });
   });
 
   void app.whenReady().then(async () => {

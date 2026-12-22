@@ -4,6 +4,11 @@ import { registerFolderChannels } from "../../../../src/main/ipc/folders";
 import { registerHealthChannels } from "../../../../src/main/ipc/health";
 import { createHandle } from "../../../../src/main/ipc/register";
 import { registerShellChannels } from "../../../../src/main/ipc/shell";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ChatHistory } from "../../../../src/main/services/chat-history";
+import { FileChatStore } from "../../../../src/main/store/chat-store";
 import { DefaultSessionManager } from "../../../../src/main/claude/manager";
 import { ChatService } from "../../../../src/main/services/chat-service";
 import { FolderService } from "../../../../src/main/services/folder-service";
@@ -19,6 +24,7 @@ import {
   FakeShell,
   FakeWorkspace,
   FakeTimers,
+  FakeClock,
   FakeTextFiles,
   FakeSettingsStore,
 } from "../../../fakes/fake-ports";
@@ -44,17 +50,25 @@ function setup() {
   );
   registerHealthChannels(handle, new HealthService(locator));
   registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
+  const sink = new FakeEventSink();
+  const history = new ChatHistory(
+    new FileChatStore(mkdtempSync(join(tmpdir(), "channels-"))),
+    new FakeClock(),
+    sink,
+  );
   registerChatChannels(
     handle,
     new ChatService({
+      history,
       folders,
       workspace: new FakeWorkspace(),
       files: new FakeTextFiles(),
       settings: new FakeSettingsStore(),
       locator,
       manager,
-      sink: new FakeEventSink(),
+      sink,
     }),
+    history,
   );
   registerShellChannels(handle, shell);
   const invoke = (channel: string, payload?: unknown, isTrusted = true) =>
@@ -70,6 +84,15 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.chatsCreate, { folderId: ID }, { folderId: ID, cwd: "C:\\x" }],
   [CHANNELS.chatsSend, { chatId: ID, text: "hi" }, { chatId: ID, text: "  " }],
   [CHANNELS.chatsStop, { chatId: ID }, {}],
+  [CHANNELS.chatsList, undefined, { folder: "C:\\x" }],
+  [CHANNELS.chatsSearch, { query: "a" }, { query: 1 }],
+  [CHANNELS.chatsOpen, { chatId: ID }, { chatId: "../x" }],
+  [
+    CHANNELS.chatsRename,
+    { chatId: ID, title: "a" },
+    { chatId: ID, title: " " },
+  ],
+  [CHANNELS.chatsDelete, { chatId: ID }, { chatId: ".." }],
   [CHANNELS.openExternal, { url: "https://example.com/" }, { url: 1 }],
   [
     CHANNELS.approvalsAnswer,

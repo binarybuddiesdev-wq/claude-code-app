@@ -9,6 +9,8 @@ import type {
 import { err, ok, type Result } from "../../src/shared/errors";
 import type {
   Api,
+  ChatSummary,
+  OpenedChat,
   ChatEventMessage,
   Folder,
   Health,
@@ -51,7 +53,28 @@ export class FakeApi implements Api {
           : err("NOT_FOUND", "gone"),
       ),
   };
+  saved: ChatSummary[] = [];
+  opened: OpenedChat = {
+    title: "",
+    folderId: null,
+    events: [],
+    status: "idle",
+    mode: "auto",
+    isReadOnly: false,
+  };
   readonly chats = {
+    list: () => this.record("chats.list", ok(this.saved)),
+    search: (query: string) =>
+      this.record(
+        `chats.search ${query}`,
+        ok(this.saved.filter((chat) => chat.title.includes(query))),
+      ),
+    open: (chatId: string) =>
+      this.record(`chats.open ${chatId}`, ok(this.opened)),
+    rename: (chatId: string, title: string) =>
+      this.record(`chats.rename ${chatId} ${title}`, ok(undefined)),
+    delete: (chatId: string) =>
+      this.record(`chats.delete ${chatId}`, ok(undefined)),
     create: (id: string | null) =>
       this.record(`chats.create ${String(id)}`, this.createResult),
     send: (_chatId: string, text: string) =>

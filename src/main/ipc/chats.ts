@@ -8,12 +8,32 @@ import {
   NoRequestSchema,
   ChatCreateRequestSchema,
   ChatIdRequestSchema,
+  ChatRenameRequestSchema,
+  ChatSearchRequestSchema,
   SendRequestSchema,
 } from "../../shared/ipc";
+import type { ChatHistory } from "../services/chat-history";
 import type { ChatService } from "../services/chat-service";
 import type { Handle } from "./register";
 
-export function registerChatChannels(handle: Handle, chats: ChatService): void {
+export function registerChatChannels(
+  handle: Handle,
+  chats: ChatService,
+  history: ChatHistory,
+): void {
+  handle(CHANNELS.chatsList, NoRequestSchema, () => history.list());
+  handle(CHANNELS.chatsSearch, ChatSearchRequestSchema, ({ query }) =>
+    history.search(query),
+  );
+  handle(CHANNELS.chatsOpen, ChatIdRequestSchema, ({ chatId }) =>
+    chats.open(chatId),
+  );
+  handle(CHANNELS.chatsRename, ChatRenameRequestSchema, ({ chatId, title }) =>
+    history.rename(chatId, title),
+  );
+  handle(CHANNELS.chatsDelete, ChatIdRequestSchema, ({ chatId }) =>
+    chats.delete(chatId),
+  );
   handle(CHANNELS.chatsCreate, ChatCreateRequestSchema, ({ folderId }) =>
     chats.create(folderId),
   );

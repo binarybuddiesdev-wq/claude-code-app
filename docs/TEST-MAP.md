@@ -40,6 +40,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | A6 | none yet: Phase 5 |
 | F8, S38, S40 (store) | `store/chat-store` |
 | 02 §3 process limits | `claude/manager` |
+| F9 history, resume, delete | svc (`ChatService`, `ChatHistory`), channels |
 | A7, A8 | none yet: Phase 4 |
 | A9 | none yet: Phase 7 |
 | A10 | manual comparison with screenshots: started in Phase 2, completed in Phase 6 |

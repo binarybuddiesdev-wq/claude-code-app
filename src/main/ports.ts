@@ -181,6 +181,7 @@ export interface SettingsStore {
 export interface TextFiles {
   /** Null when there is no such file; an error outside `folder` or if unsafe. */
   read(folder: string, path: string): Promise<Result<string | null>>;
+  isFolder(path: string): Promise<boolean>;
 }
 
 /** One saved chat (02 §6). */

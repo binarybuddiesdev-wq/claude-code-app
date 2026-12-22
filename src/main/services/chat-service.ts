@@ -2,11 +2,14 @@ import type {
   ApprovalDecision,
   Catalog,
   ChatEvent,
+  ChatStatus,
   EffortChoice,
   ModelChoice,
   PermissionMode,
 } from "../../shared/chat";
 import { err, ok, type Result } from "../../shared/errors";
+import type { OpenedChat } from "../../shared/ipc";
+import type { ChatHistory } from "./chat-history";
 import type {
   ChatSession,
   ClaudeLocator,
@@ -14,6 +17,7 @@ import type {
   FolderStore,
   SessionChat,
   SessionManager,
+  SessionState,
   SettingsStore,
   TextFiles,
   Workspace,
@@ -27,6 +31,7 @@ export interface ChatServiceDependencies {
   readonly locator: ClaudeLocator;
   readonly manager: SessionManager;
   readonly sink: EventSink;
+  readonly history: ChatHistory;
 }
 
 const hasTranscript = (event: ChatEvent) =>
@@ -34,11 +39,21 @@ const hasTranscript = (event: ChatEvent) =>
   event.kind === "tool_call" ||
   (event.kind === "turn_end" && event.outcome === "done");
 
+/** What the window shows for a session that is in a turn. */
+const BUSY: Partial<Record<SessionState, ChatStatus>> = {
+  starting: "starting",
+  running: "responding",
+  waiting_approval: "waiting_approval",
+};
+
 interface OpenChat extends SessionChat {
   readonly executable: string;
+  readonly folderId: string | null;
+  /** It has had a message, so it is in the history. */
+  readonly isSaved: boolean;
 }
 
-/** Chats live in memory until the store arrives in Phase 4. */
+/** The chats in use. Saved ones can be opened again from the history. */
 export class ChatService {
   private readonly chats = new Map<string, OpenChat>();
 
@@ -52,15 +67,8 @@ export class ChatService {
   /** A null folder is the app's own workspace, which needs no trust prompt (S29). */
   async create(folderId: string | null): Promise<Result<{ chatId: string }>> {
     const request = ++this.requests;
-    const folder =
-      folderId === null
-        ? await this.deps.workspace.ensure()
-        : await this.trustedPath(folderId);
-    if (!folder.ok) return folder;
-    const cwd = folder.value;
-    const found = await this.deps.locator.locate(cwd);
+    const found = await this.place(folderId);
     if (!found.ok) return found;
-    const { path: executable } = found.value;
     const chatId = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
     // Last wait before the chat is registered, so a later mode change reaches it.
@@ -68,9 +76,10 @@ export class ChatService {
     const chat = {
       chatId,
       sessionId,
-      cwd,
-      executable,
+      folderId,
+      ...found.value,
       isResume: false,
+      isSaved: false,
       ...settings,
     };
     this.chats.set(chatId, chat);
@@ -90,6 +99,7 @@ export class ChatService {
     for (const [chatId, chat] of this.chats) {
       this.chats.set(chatId, { ...chat, mode });
       this.deps.manager.find(chatId)?.setMode(mode);
+      if (chat.isSaved) this.deps.history.change(chatId, { mode });
     }
     return saved;
   }
@@ -140,13 +150,14 @@ export class ChatService {
   /** For the shown chat, the one waiting for its first message and later ones. */
   private change(
     shownChatId: string | null,
-    part: Partial<OpenChat>,
+    part: Partial<Pick<OpenChat, "model" | "effort">>,
     tell: (session: ChatSession) => void,
   ): void {
     for (const chatId of new Set([shownChatId, this.unused])) {
       const chat = this.chats.get(chatId ?? "");
       if (chat === undefined) continue;
       this.chats.set(chat.chatId, { ...chat, ...part });
+      if (chat.isSaved) this.deps.history.change(chat.chatId, part);
       const session = this.deps.manager.find(chat.chatId);
       if (session !== undefined) tell(session);
     }
@@ -178,19 +189,97 @@ export class ChatService {
     return read.ok ? ok({ content: read.value }) : read;
   }
 
+  /** A saved chat as it was, ready to be continued when that is possible (F9). */
+  async open(chatId: string): Promise<Result<OpenedChat>> {
+    const loaded = await this.deps.history.load(chatId);
+    if (!loaded.ok) return loaded;
+    const { record } = loaded.value;
+    const state = this.deps.manager.find(chatId)?.state;
+    const isLive = state !== undefined && BUSY[state] !== undefined;
+    const events = isLive
+      ? loaded.value.events
+      : this.deps.history.closed(loaded.value.events);
+    // A lost session cannot take another message, however recent the chat is.
+    if (record.sessionLost) this.chats.delete(chatId);
+    let chat = this.chats.get(chatId);
+    if (chat === undefined && !record.sessionLost) {
+      const found = await this.place(record.folderId);
+      if (found.ok) {
+        const { sessionId, folderId, mode, model, effort } = record;
+        chat = {
+          chatId,
+          sessionId,
+          folderId,
+          ...found.value,
+          mode,
+          model,
+          effort,
+          isResume: events.some(hasTranscript),
+          isSaved: true,
+        };
+        this.chats.set(chatId, chat);
+      }
+    }
+    return ok({
+      title: record.title,
+      folderId: record.folderId,
+      events,
+      status: (state === undefined ? undefined : BUSY[state]) ?? "idle",
+      mode: chat?.mode ?? record.mode,
+      isReadOnly: chat === undefined || record.sessionLost,
+    });
+  }
+
+  async delete(chatId: string): Promise<Result<void>> {
+    // First, so what the dying process still says is saved before the folder goes.
+    await this.deps.manager.release(chatId);
+    this.chats.delete(chatId);
+    return this.deps.history.remove(chatId);
+  }
+
+  /** Where a chat runs and with which claude.exe, if the folder may be used (S29). */
+  private async place(
+    folderId: string | null,
+  ): Promise<Result<{ cwd: string; executable: string }>> {
+    const folder =
+      folderId === null
+        ? await this.deps.workspace.ensure()
+        : await this.trustedPath(folderId);
+    if (!folder.ok) return folder;
+    const found = await this.deps.locator.locate(folder.value);
+    return found.ok
+      ? ok({ cwd: folder.value, executable: found.value.path })
+      : found;
+  }
+
   private async trustedPath(folderId: string): Promise<Result<string>> {
     const folder = await this.deps.folders.get(folderId);
     if (!folder.ok) return folder;
-    return folder.value.trusted
+    if (!folder.value.trusted) {
+      return err("FOLDER_NOT_TRUSTED", "The folder is not trusted");
+    }
+    return (await this.deps.files.isFolder(folder.value.path))
       ? ok(folder.value.path)
-      : err("FOLDER_NOT_TRUSTED", "The folder is not trusted");
+      : err("NOT_FOUND", "The folder is gone");
   }
 
   send(chatId: string, text: string): Result<void> {
     const chat = this.chats.get(chatId);
     if (chat === undefined) return err("NOT_FOUND", "No such chat");
     if (this.unused === chatId) this.unused = undefined;
-    return this.sessionFor(chat).send({ text, images: [] });
+    const session = this.sessionFor(chat);
+    if (session.state !== "idle" && session.state !== "stopped") {
+      return err("SESSION_BUSY", "A reply is still in progress");
+    }
+    if (!chat.isSaved) {
+      this.chats.set(chatId, { ...chat, isSaved: true });
+      const { sessionId, folderId, mode, model, effort } = chat;
+      this.deps.history.begin(
+        { chatId, sessionId, folderId, mode, model, effort },
+        text,
+      );
+    }
+    return session.send({ text, images: [] });
   }
 
   stop(chatId: string): Result<void> {
@@ -220,6 +309,9 @@ export class ChatService {
       // The CLI has the session now, so a later start must resume it.
       if (hasTranscript(event) && current?.isResume === false) {
         this.chats.set(chat.chatId, { ...current, isResume: true });
+      }
+      if (current?.isSaved === true) {
+        this.deps.history.record(chat.chatId, event);
       }
       this.deps.sink.emit(chat.chatId, event);
     });

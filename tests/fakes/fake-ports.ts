@@ -143,6 +143,10 @@ export class FakeSettingsStore implements SettingsStore {
 
 export class FakeTextFiles implements TextFiles {
   content: string | null = null;
+  isThere = true;
+  isFolder(): Promise<boolean> {
+    return Promise.resolve(this.isThere);
+  }
   readonly paths: string[] = [];
   read(_folder: string, path: string): Promise<Result<string | null>> {
     this.paths.push(path);

@@ -128,7 +128,7 @@ Requests (renderer → main):
 | `chats.list()` / `chats.search(query)` | Sidebar data |
 | `mode.get()` / `mode.set(mode)` | The permission mode (F5), kept in `settings.json`; applies to open chats |
 | `chats.create({folderId})` | New chat; returns the chat. `folderId` null means the app's workspace (F1) |
-| `chats.open(chatId)` | Returns chat metadata and its stored events |
+| `chats.open(chatId)` | Stored events, status, mode, folder id and whether it is read-only; work cut off by a quit is closed |
 | `chats.rename(chatId, title)` / `chats.delete(chatId)` | |
 | `chats.send(chatId, {text, attachmentIds})` | Sends a message |
 | `chats.stop(chatId)` | Interrupt |
@@ -156,7 +156,7 @@ folders.json                  [{id, path, name, trusted, lastUsedAt}]
 workspace.json                {path}: the app made this workspace folder (S29)
 chats/
   index.json                  [{id, sessionId, title, folderId, createdAt, updatedAt,
-                                model, mode, sessionLost}]
+                                model, mode, effort, sessionLost}]
   <chatId>/
     events.ndjson             append-only, one ChatEvent per line
     attachments/<uuid>-<safeName>

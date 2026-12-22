@@ -17,6 +17,11 @@ const api: Api = {
   chats: {
     create: (folderId) => call(CHANNELS.chatsCreate, { folderId }),
     send: (chatId, text) => call(CHANNELS.chatsSend, { chatId, text }),
+    list: () => call(CHANNELS.chatsList),
+    search: (query) => call(CHANNELS.chatsSearch, { query }),
+    open: (chatId) => call(CHANNELS.chatsOpen, { chatId }),
+    rename: (chatId, title) => call(CHANNELS.chatsRename, { chatId, title }),
+    delete: (chatId) => call(CHANNELS.chatsDelete, { chatId }),
     stop: (chatId) => call(CHANNELS.chatsStop, { chatId }),
     onEvent: (listener) => {
       const forward = (_event: unknown, message: unknown) => {

@@ -1,4 +1,4 @@
-import { lstat, readFile, realpath } from "node:fs/promises";
+import { lstat, readFile, realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { err, ok } from "../../shared/errors";
 import type { TextFiles } from "../ports";
@@ -26,6 +26,15 @@ function partsBelow(folder: string, path: string): string[] | undefined {
 
 export function createTextFiles(): TextFiles {
   return {
+    async isFolder(path) {
+      // A network path is never touched just to open an old chat.
+      if (isRemote(path)) return false;
+      try {
+        return (await stat(path)).isDirectory();
+      } catch {
+        return false;
+      }
+    },
     // Only inside the chat's folder, so a request cannot reach other files or shares.
     async read(folder, path) {
       if (!isAbsolute(path) || isRemote(path)) return refused();

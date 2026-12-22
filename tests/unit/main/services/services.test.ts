@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ChatHistory } from "../../../../src/main/services/chat-history";
+import { FileChatStore } from "../../../../src/main/store/chat-store";
 import { DefaultSessionManager } from "../../../../src/main/claude/manager";
 import { ChatService } from "../../../../src/main/services/chat-service";
 import { FolderService } from "../../../../src/main/services/folder-service";
@@ -11,6 +16,7 @@ import {
   FakeLocator,
   FakeWorkspace,
   FakeTimers,
+  FakeClock,
   FakeTextFiles,
   FakeSettingsStore,
 } from "../../../fakes/fake-ports";
@@ -130,6 +136,10 @@ describe("ChatService with the real session manager", () => {
     );
     const workspace = new FakeWorkspace();
     const files = new FakeTextFiles();
+    const chatStore = new FileChatStore(
+      mkdtempSync(join(tmpdir(), "history-")),
+    );
+    const history = new ChatHistory(chatStore, new FakeClock(), sink);
     const settings = new FakeSettingsStore();
     const service = new ChatService({
       folders: store,
@@ -139,6 +149,7 @@ describe("ChatService with the real session manager", () => {
       locator,
       manager,
       sink,
+      history,
     });
     const added = await store.upsert(path, "app");
     const folderId = added.ok ? added.value.folderId : "";
@@ -160,6 +171,8 @@ describe("ChatService with the real session manager", () => {
       workspace,
       settings,
       files,
+      history,
+      chatStore,
       create,
     };
   }
@@ -375,6 +388,113 @@ describe("ChatService with the real session manager", () => {
     });
     expect((await context.service.currentFile(chatId, "r2")).ok).toBe(false);
     expect(context.files.paths).toEqual(["C:\\dev\\a.txt"]);
+  });
+
+  describe("history (F8, F9)", () => {
+    const said = {
+      type: "assistant",
+      message: { id: "m1", content: [{ type: "text", text: "Done." }] },
+    };
+    const saved = async (context: Awaited<ReturnType<typeof setup>>) => {
+      const list = await context.history.list();
+      return list.ok ? list.value : [];
+    };
+
+    it("saves a chat from its first message on, titled by it", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      expect(await saved(context)).toEqual([]);
+
+      context.service.send(chatId, `  Fix   the build\n${"x".repeat(80)}`);
+
+      expect((await saved(context))[0]).toMatchObject({ chatId });
+      expect((await saved(context))[0]?.title).toBe(
+        `Fix the build ${"x".repeat(36)}`,
+      );
+    });
+
+    it("opens a stopped chat with its events and resumes it", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      context.service.send(chatId, "hi");
+      context.started[0]?.say(said);
+      await context.manager.release(chatId);
+
+      const opened = await context.service.open(chatId);
+
+      expect(opened).toMatchObject({
+        value: { status: "idle", isReadOnly: false },
+      });
+      expect(
+        opened.ok && opened.value.events.map((event) => event.kind),
+      ).toContain("assistant_text");
+
+      context.service.send(chatId, "more");
+      expect(context.started.at(-1)?.start).toMatchObject({ isResume: true });
+    });
+
+    it("closes what was left open when the app stopped", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      context.service.send(chatId, "hi");
+      await context.chatStore.append(chatId, {
+        kind: "tool_call",
+        toolUseId: "t1",
+        toolName: "Bash",
+        input: {},
+      });
+      await context.chatStore.append(chatId, {
+        kind: "approval_request",
+        requestId: "r1",
+        toolUseId: "t1",
+        toolName: "Bash",
+        input: {},
+        canAlwaysAllow: false,
+      });
+      await context.manager.release(chatId);
+
+      const opened = await context.service.open(chatId);
+
+      expect(opened.ok && opened.value.events).toEqual(
+        expect.arrayContaining([
+          { kind: "approval_answer", requestId: "r1", decision: "deny" },
+          {
+            kind: "tool_result",
+            toolUseId: "t1",
+            content: "Interrupted",
+            isError: true,
+            denied: false,
+          },
+        ]),
+      );
+    });
+
+    it("opens read-only once Claude Code lost the session", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      context.service.send(chatId, "hi");
+      await context.chatStore.update(chatId, { sessionLost: true });
+      await context.manager.release(chatId);
+
+      expect(await context.service.open(chatId)).toMatchObject({
+        value: { isReadOnly: true },
+      });
+      expect(context.service.send(chatId, "again").ok).toBe(false);
+    });
+
+    it("deletes a running chat and its process", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      context.service.send(chatId, "hi");
+
+      expect((await context.service.delete(chatId)).ok).toBe(true);
+
+      expect(context.started[0]?.isKilled).toBe(true);
+      expect(await saved(context)).toEqual([]);
+      expect(context.sink.events.map(({ event }) => event.kind)).not.toContain(
+        "notice",
+      );
+    });
   });
 
   it("passes on a missing claude.exe", async () => {
