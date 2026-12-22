@@ -15,6 +15,7 @@
     "preinstall": "node scripts/require-pnpm.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "package": "electron-vite build && electron-builder --win --publish never",
     "typecheck": "tsc -b",
     "lint": "eslint --cache .",
     "format:check": "prettier --check .",
