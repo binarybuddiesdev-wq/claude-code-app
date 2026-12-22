@@ -235,6 +235,8 @@ short (8.3) path makes every file look outside it, so the app must pass long pat
 **Plan mode (Tested, 2.1.355):** Claude asks with `ExitPlanMode` (`plan`,
 `planFilePath`). After Allow the CLI reports `{"type":"system","subtype":"status",
 "permissionMode":"default"}`. The app follows any such report (`default` is Manual).
+Because the CLI otherwise restores the mode from before Plan, the Allow reply carries
+`updatedPermissions: [{"type":"setMode","mode":"default","destination":"session"}]`.
 
 ## 8. Errors and exits
 

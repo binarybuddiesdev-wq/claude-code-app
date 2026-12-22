@@ -94,7 +94,9 @@ export function ApprovalCard(props: {
     ? (MAIN_FIELDS[toolName] ?? [])
     : [];
   const rest = Object.entries(input).filter(
-    ([key]) => !main.includes(key) && key !== "planFilePath",
+    ([key]) =>
+      !main.includes(key) &&
+      !(toolName === "ExitPlanMode" && key === "planFilePath"),
   );
   // Nothing can be allowed before a write is shown in full (S25).
   const isOpen = isActive && isReady && (fileTool !== "Write" || isChangeShown);

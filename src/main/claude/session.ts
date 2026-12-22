@@ -18,7 +18,7 @@ import type {
   SessionState,
   TransportFactory,
 } from "../ports";
-import { sessionUpdates } from "./always-allow";
+import { TO_MANUAL, sessionUpdates } from "./always-allow";
 import { CatalogRequest } from "./catalog-request";
 import {
   allowLine,
@@ -272,15 +272,17 @@ export class Session implements ChatSession {
     this.pending.delete(requestId);
     if (decision.behavior !== "deny") {
       const updates =
-        decision.behavior === "allowAlways"
-          ? sessionUpdates(ask.toolName, ask.input, ask.suggestions)
-          : [];
+        ask.toolName === "ExitPlanMode"
+          ? [TO_MANUAL]
+          : decision.behavior === "allowAlways"
+            ? sessionUpdates(ask.toolName, ask.input, ask.suggestions)
+            : [];
       this.transport?.write(allowLine(requestId, input, updates));
       this.emit({ kind: "approval_answer", requestId, decision: "allow" });
-      if (updates.some((update) => update.type === "setMode")) {
+      for (const update of updates) {
+        if (update.type !== "setMode") continue;
         // Kept, so a restarted process is in the mode the chat now shows.
-        this.start = { ...this.start, mode: "acceptEdits" };
-        this.emit({ kind: "mode_changed", mode: "acceptEdits" });
+        this.modeReported(update.mode === "default" ? "manual" : "acceptEdits");
       }
       return;
     }

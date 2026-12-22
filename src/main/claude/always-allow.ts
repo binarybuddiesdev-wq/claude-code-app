@@ -16,8 +16,17 @@ const AllowRules = z.object({
 });
 
 export type PermissionUpdate = (
-  z.infer<typeof AcceptEdits> | z.infer<typeof AllowRules>
+  | z.infer<typeof AcceptEdits>
+  | z.infer<typeof AllowRules>
+  | { readonly type: "setMode"; readonly mode: "default" }
 ) & { readonly destination: "session" };
+
+/** Sent with a plan's approval: the CLI would else restore the mode from before. */
+export const TO_MANUAL: PermissionUpdate = {
+  type: "setMode",
+  mode: "default",
+  destination: "session",
+};
 
 type Input = Readonly<Record<string, unknown>>;
 type Allows = (suggestion: unknown, input: Input) => PermissionUpdate[];

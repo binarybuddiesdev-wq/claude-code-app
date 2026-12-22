@@ -994,3 +994,22 @@ describe("an approval out of view (05 §5)", () => {
     expect(button("Waiting for your approval")).toBeDefined();
   });
 });
+
+describe("a field named like the plan file (S25)", () => {
+  it("is shown for any other tool", async () => {
+    const { emit } = await chatting();
+
+    emit({
+      kind: "approval_request",
+      requestId: "r1",
+      toolUseId: "t1",
+      toolName: "mcp__x__send",
+      input: { planFilePath: "C:\\secret.txt" },
+      canAlwaysAllow: false,
+    });
+
+    expect(
+      screen.getByRole("group", { name: /^Allow Claude/ }).textContent,
+    ).toContain("secret.txt");
+  });
+});

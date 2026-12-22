@@ -802,3 +802,25 @@ describe("the mode Claude Code reports (F5, S28)", () => {
     expect(modes(events)).toEqual([]);
   });
 });
+
+describe("approving a plan (F5, S28)", () => {
+  it("moves to Manual in the same reply, whatever the mode was before", () => {
+    const { session, cli } = running();
+    cli().say({
+      type: "control_request",
+      request_id: "r1",
+      request: {
+        subtype: "can_use_tool",
+        tool_name: "ExitPlanMode",
+        input: { plan: "do it" },
+        tool_use_id: "t1",
+      },
+    });
+
+    session.answerApproval("r1", { behavior: "allow" });
+
+    expect(cli().written.at(-1)).toContain(
+      '"updatedPermissions":[{"type":"setMode","mode":"default","destination":"session"}]',
+    );
+  });
+});
