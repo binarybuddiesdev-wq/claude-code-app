@@ -125,7 +125,7 @@ describe("folders and trust (F1, S29, S30)", () => {
     await user.type(box(), "hello{Enter}");
 
     expect(api.calls).toContain("chats.create null");
-    expect(api.calls.at(-1)).toBe("chats.send hello");
+    expect(api.calls).toContain("chats.send hello");
   });
 
   it("can go back to no folder", async () => {
@@ -200,7 +200,7 @@ describe("chat (F2, F6)", () => {
     await user.type(box(), "one{Shift>}{Enter}{/Shift}two{Enter}");
 
     expect(api.calls).toContain(`chats.create ${FOLDER.folderId}`);
-    expect(api.calls.at(-1)).toBe("chats.send one\ntwo");
+    expect(api.calls).toContain("chats.send one\ntwo");
     expect(box().value).toBe("");
   });
 
@@ -261,7 +261,7 @@ describe("chat (F2, F6)", () => {
 
     await user.click(button("Retry"));
 
-    expect(api.calls.at(-1)).toBe("chats.send hello");
+    expect(api.calls).toContain("chats.send hello");
   });
 
   it("shows a refused send inline and becomes usable again", async () => {
@@ -279,12 +279,12 @@ describe("chat (F2, F6)", () => {
     expect(button("Send")).toBeDefined();
   });
 
-  it("starts a new chat from the sidebar and with Ctrl+N", async () => {
+  it("starts a new chat and lets the reply in the old one carry on", async () => {
     const { user, api } = await chatting();
 
     await user.click(button("New"));
 
-    expect(api.calls).toContain("chats.stop");
+    expect(api.calls).not.toContain("chats.stop");
     expect(screen.queryByRole("log")).toBeNull();
     await user.keyboard("{Control>}n{/Control}");
     expect(box()).toBeDefined();
@@ -473,7 +473,7 @@ describe("starting Claude Code ahead (02 §3)", () => {
     await user.type(box(), "hello{Enter}");
 
     expect(creates(api)).toHaveLength(1);
-    expect(api.calls.at(-1)).toBe("chats.send hello");
+    expect(api.calls).toContain("chats.send hello");
   });
 
   it("starts again for another folder, but not before it is trusted", async () => {
@@ -505,7 +505,7 @@ describe("starting Claude Code ahead (02 §3)", () => {
     await user.click(button("New"));
     await user.type(box(), "again{Enter}");
 
-    expect(api.calls.at(-1)).toBe("chats.send again");
+    expect(api.calls).toContain("chats.send again");
   });
 });
 
@@ -1011,5 +1011,103 @@ describe("a field named like the plan file (S25)", () => {
     expect(
       screen.getByRole("group", { name: /^Allow Claude/ }).textContent,
     ).toContain("secret.txt");
+  });
+});
+
+describe("history (F8, F9)", () => {
+  const OTHER = "99999999-9999-4999-8999-999999999999";
+  const withSaved = async (opened: Partial<FakeApi["opened"]> = {}) => {
+    const api = new FakeApi();
+    api.saved = [
+      {
+        chatId: OTHER,
+        title: "Fix the build",
+        updatedAt: new Date().toISOString(),
+      },
+    ];
+    api.opened = { ...api.opened, title: "Fix the build", ...opened };
+    return open(api);
+  };
+  const said: ChatEvent[] = [
+    { kind: "user_message", text: "Fix the build" },
+    { kind: "assistant_text", messageId: "m", text: "It is fixed." },
+  ];
+
+  it("lists saved chats by date and opens one", async () => {
+    const { user, api } = await withSaved({ events: said });
+
+    expect(screen.getByRole("heading", { name: "Today" })).toBeDefined();
+    await user.click(button("Fix the build"));
+
+    expect(api.calls).toContain(`chats.open ${OTHER}`);
+    expect(screen.getByRole("log").textContent).toContain("It is fixed.");
+    expect(button("Fix the build").getAttribute("aria-current")).toBe("page");
+
+    await user.type(box(), "more{Enter}");
+    expect(api.calls).toContain("chats.send more");
+    expect(api.sentTo).toEqual([OTHER]);
+  });
+
+  it("shows a lost chat read-only, with a way to start again", async () => {
+    const { user } = await withSaved({ events: said, isReadOnly: true });
+
+    await user.click(button("Fix the build"));
+
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+    await user.click(button("Start a new chat in this folder"));
+    expect(box()).toBeDefined();
+  });
+
+  it("renames a chat in place", async () => {
+    const { user, api } = await withSaved();
+
+    await user.click(button("Options for Fix the build"));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const name = screen.getByRole("textbox", { name: "Chat name" });
+    await user.clear(name);
+    await user.type(name, "Build{Enter}");
+
+    expect(api.calls).toContain(`chats.rename ${OTHER} Build`);
+  });
+
+  it("asks before deleting, and Escape keeps the chat", async () => {
+    const { user, api } = await withSaved();
+    const ask = async () => {
+      await user.click(button("Options for Fix the build"));
+      await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    };
+
+    await ask();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(api.calls.join()).not.toContain("chats.delete");
+
+    await ask();
+    await user.click(button("Delete chat"));
+    expect(api.calls).toContain(`chats.delete ${OTHER}`);
+  });
+
+  it("searches from Ctrl+K", async () => {
+    const { user, api } = await withSaved();
+
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search chats" }),
+      "zzz",
+    );
+
+    expect(api.calls).toContain("chats.search zzz");
+    expect(screen.getByText("No chats found")).toBeDefined();
+  });
+
+  it("marks a chat that waits for approval while another is shown", async () => {
+    const { emit, api } = await withSaved();
+
+    act(() => {
+      api.emit({ kind: "status", status: "waiting_approval" }, OTHER);
+    });
+    emit();
+
+    expect(screen.getByLabelText("Waiting for approval")).toBeDefined();
   });
 });

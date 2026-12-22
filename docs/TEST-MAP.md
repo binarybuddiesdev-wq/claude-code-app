@@ -41,6 +41,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | F8, S38, S40 (store) | `store/chat-store` |
 | 02 §3 process limits | `claude/manager` |
 | F9 history, resume, delete | svc (`ChatService`, `ChatHistory`), channels |
+| F8 sidebar, F9 read-only view | ui, `renderer/chat-groups` |
 | A7, A8 | none yet: Phase 4 |
 | A9 | none yet: Phase 7 |
 | A10 | manual comparison with screenshots: started in Phase 2, completed in Phase 6 |

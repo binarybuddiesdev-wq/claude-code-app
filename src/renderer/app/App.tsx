@@ -18,7 +18,14 @@ export function App({ store }: { readonly store: AppStore }) {
   );
   const folder = useSelector(store, (state) => state.folder);
   const pendingTrust = useSelector(store, (state) => state.pendingTrust);
+  const chatId = useSelector(store, (state) => state.chatId);
+  const chats = useSelector(store, (state) => state.chats);
+  const found = useSelector(store, (state) => state.found);
+  const query = useSelector(store, (state) => state.query);
+  const activity = useSelector(store, (state) => state.activity);
   const chatTitle = useSelector(store, (state) => {
+    const saved = state.chats.find((chat) => chat.chatId === state.chatId);
+    if (saved !== undefined) return saved.title;
     const first = state.chat.items[0];
     // F8: the first 50 characters of the first message.
     return first?.kind === "user" ? first.text.slice(0, 50) : null;
@@ -40,12 +47,17 @@ export function App({ store }: { readonly store: AppStore }) {
         event.preventDefault();
         void store.newChat();
       }
+      if (event.ctrlKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (!sidebar.isOpen) toggleSidebar();
+        store.search(store.getState().query ?? "");
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [store, toggleSidebar]);
+  }, [store, toggleSidebar, sidebar.isOpen]);
 
   if (health.kind === "checking") {
     return (
@@ -65,7 +77,15 @@ export function App({ store }: { readonly store: AppStore }) {
       <div className={styles["shell"]} inert={pendingTrust !== null}>
         {sidebar.isOpen && (
           <Sidebar
-            chatTitle={chatTitle}
+            chats={chats}
+            found={found}
+            query={query}
+            activity={activity}
+            shownChatId={chatId}
+            onSearch={store.search}
+            onOpen={store.openChat}
+            onRename={store.renameChat}
+            onDelete={store.deleteChat}
             onToggle={toggleSidebar}
             onNewChat={() => void store.newChat()}
           />

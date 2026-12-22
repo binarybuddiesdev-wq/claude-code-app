@@ -42,12 +42,6 @@
   background: var(--bg-active);
 }
 
-.selected span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .top + button {
   margin-top: 5px;
 }
@@ -77,4 +71,104 @@
   border-top: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 13px;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.list .label {
+  padding-top: 16px;
+}
+
+.chat,
+.selectedChat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: 0 8px 2px;
+  border-radius: var(--radius-sm);
+}
+
+.chat:hover {
+  background: var(--bg-hover);
+}
+
+.selectedChat {
+  background: var(--bg-active);
+}
+
+.open {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  overflow: hidden;
+  padding: 0 10px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.open:hover:not(:disabled) {
+  background: transparent;
+}
+
+/* Kept in the layout and reachable by Tab; only seen on hover or focus. */
+.options {
+  opacity: 0;
+}
+
+.chat:hover .options,
+.selectedChat .options,
+.options:focus-within {
+  opacity: 1;
+}
+
+.busy,
+.waiting {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.busy {
+  border: 1.5px solid var(--border);
+  border-top-color: var(--accent);
+  background: transparent;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.search,
+.rename {
+  flex: 0 0 32px;
+  min-width: 0;
+  height: 32px;
+  margin: 0 8px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+}
+
+.list .rename {
+  width: calc(100% - 16px);
+  margin-bottom: 2px;
+}
+
+/* The menu's usual width would reach past the sidebar's left edge. */
+.list .options [role="menu"] {
+  width: 160px;
 }

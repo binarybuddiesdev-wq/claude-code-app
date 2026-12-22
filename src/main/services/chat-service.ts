@@ -39,6 +39,16 @@ const hasTranscript = (event: ChatEvent) =>
   event.kind === "tool_call" ||
   (event.kind === "turn_end" && event.outcome === "done");
 
+/** The one that asks more (F5). */
+const ASKS: readonly PermissionMode[] = [
+  "plan",
+  "manual",
+  "acceptEdits",
+  "auto",
+];
+const stricter = (a: PermissionMode, b: PermissionMode) =>
+  ASKS.indexOf(a) <= ASKS.indexOf(b) ? a : b;
+
 /** What the window shows for a session that is in a turn. */
 const BUSY: Partial<Record<SessionState, ChatStatus>> = {
   starting: "starting",
@@ -61,6 +71,8 @@ export class ChatService {
   private unused: string | undefined;
   private requests = 0;
   private catalog: Catalog = { models: [] };
+  /** Nothing may start or reopen these; ids are never used again. */
+  private readonly deleting = new Set<string>();
 
   constructor(private readonly deps: ChatServiceDependencies) {}
 
@@ -217,9 +229,19 @@ export class ChatService {
           isResume: events.some(hasTranscript),
           isSaved: true,
         };
-        this.chats.set(chatId, chat);
+        // The last wait: the mode chosen since may ask more than the saved one.
+        const current = (await this.deps.settings.get()).mode;
+        chat = this.chats.get(chatId) ?? {
+          ...chat,
+          mode: stricter(mode, current),
+        };
+        if (!this.deleting.has(chatId)) {
+          this.chats.set(chatId, chat);
+          this.deps.history.change(chatId, { mode: chat.mode });
+        }
       }
     }
+    if (this.deleting.has(chatId)) return err("NOT_FOUND", "No such chat");
     return ok({
       title: record.title,
       folderId: record.folderId,
@@ -231,10 +253,14 @@ export class ChatService {
   }
 
   async delete(chatId: string): Promise<Result<void>> {
-    // First, so what the dying process still says is saved before the folder goes.
+    // Before the first wait, so no send or open can start it again.
+    this.deleting.add(chatId);
+    // Released first, so what the dying process says is saved before the folder goes.
     await this.deps.manager.release(chatId);
     this.chats.delete(chatId);
-    return this.deps.history.remove(chatId);
+    const removed = await this.deps.history.remove(chatId);
+    if (!removed.ok) this.deleting.delete(chatId);
+    return removed;
   }
 
   /** Where a chat runs and with which claude.exe, if the folder may be used (S29). */
@@ -265,7 +291,9 @@ export class ChatService {
 
   send(chatId: string, text: string): Result<void> {
     const chat = this.chats.get(chatId);
-    if (chat === undefined) return err("NOT_FOUND", "No such chat");
+    if (chat === undefined || this.deleting.has(chatId)) {
+      return err("NOT_FOUND", "No such chat");
+    }
     if (this.unused === chatId) this.unused = undefined;
     const session = this.sessionFor(chat);
     if (session.state !== "idle" && session.state !== "stopped") {

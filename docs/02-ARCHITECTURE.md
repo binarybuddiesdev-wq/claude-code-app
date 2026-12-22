@@ -128,7 +128,7 @@ Requests (renderer → main):
 | `chats.list()` / `chats.search(query)` | Sidebar data |
 | `mode.get()` / `mode.set(mode)` | The permission mode (F5), kept in `settings.json`; applies to open chats |
 | `chats.create({folderId})` | New chat; returns the chat. `folderId` null means the app's workspace (F1) |
-| `chats.open(chatId)` | Stored events, status, mode, folder id and whether it is read-only; work cut off by a quit is closed |
+| `chats.open(chatId)` | Stored events, status, mode, folder id and whether it is read-only; work cut off by a quit is closed. The mode is the stricter of the saved and the current one |
 | `chats.rename(chatId, title)` / `chats.delete(chatId)` | |
 | `chats.send(chatId, {text, attachmentIds})` | Sends a message |
 | `chats.stop(chatId)` | Interrupt |

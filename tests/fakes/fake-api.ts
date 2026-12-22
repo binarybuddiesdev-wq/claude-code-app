@@ -54,6 +54,7 @@ export class FakeApi implements Api {
       ),
   };
   saved: ChatSummary[] = [];
+  readonly sentTo: string[] = [];
   opened: OpenedChat = {
     title: "",
     folderId: null,
@@ -77,8 +78,15 @@ export class FakeApi implements Api {
       this.record(`chats.delete ${chatId}`, ok(undefined)),
     create: (id: string | null) =>
       this.record(`chats.create ${String(id)}`, this.createResult),
-    send: (_chatId: string, text: string) =>
-      this.record(`chats.send ${text}`, this.sendResult),
+    send: (chatId: string, text: string) => {
+      this.sentTo.push(chatId);
+      // As main does: a chat is in the history from its first message.
+      if (this.sendResult.ok && !this.saved.some((c) => c.chatId === chatId)) {
+        const updatedAt = new Date().toISOString();
+        this.saved.push({ chatId, title: text, updatedAt });
+      }
+      return this.record(`chats.send ${text}`, this.sendResult);
+    },
     stop: () => this.record("chats.stop", ok(undefined)),
     onEvent: (listener: (message: ChatEventMessage) => void) => {
       this.listener = listener;

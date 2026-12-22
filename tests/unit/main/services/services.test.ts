@@ -141,16 +141,18 @@ describe("ChatService with the real session manager", () => {
     );
     const history = new ChatHistory(chatStore, new FakeClock(), sink);
     const settings = new FakeSettingsStore();
-    const service = new ChatService({
-      folders: store,
-      workspace,
-      settings,
-      files,
-      locator,
-      manager,
-      sink,
-      history,
-    });
+    const restart = () =>
+      new ChatService({
+        folders: store,
+        workspace,
+        settings,
+        files,
+        locator,
+        manager,
+        sink,
+        history,
+      });
+    const service = restart();
     const added = await store.upsert(path, "app");
     const folderId = added.ok ? added.value.folderId : "";
     const create = async () => {
@@ -174,6 +176,7 @@ describe("ChatService with the real session manager", () => {
       history,
       chatStore,
       create,
+      restart,
     };
   }
 
@@ -480,6 +483,44 @@ describe("ChatService with the real session manager", () => {
         value: { isReadOnly: true },
       });
       expect(context.service.send(chatId, "again").ok).toBe(false);
+    });
+
+    it.each([
+      ["auto", "manual", "manual"],
+      ["manual", "auto", "manual"],
+      ["plan", "acceptEdits", "plan"],
+    ] as const)(
+      "reopens a chat saved in %s with %s chosen since as %s",
+      async (savedMode, chosen, expected) => {
+        const context = await setup();
+        context.settings.mode = savedMode;
+        const chatId = await context.create();
+        context.service.send(chatId, "hi");
+        await context.manager.release(chatId);
+        const restarted = context.restart();
+        context.settings.mode = chosen;
+
+        expect(await restarted.open(chatId)).toMatchObject({
+          value: { mode: expected },
+        });
+        restarted.send(chatId, "more");
+        expect(context.started.at(-1)?.start.mode).toBe(expected);
+      },
+    );
+
+    it("starts nothing for a chat that is being deleted", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      context.service.send(chatId, "hi");
+
+      const deleting = context.service.delete(chatId);
+      const sent = context.service.send(chatId, "again");
+      const opened = context.service.open(chatId);
+      await deleting;
+
+      expect(sent.ok).toBe(false);
+      expect((await opened).ok).toBe(false);
+      expect(context.started).toHaveLength(1);
     });
 
     it("deletes a running chat and its process", async () => {

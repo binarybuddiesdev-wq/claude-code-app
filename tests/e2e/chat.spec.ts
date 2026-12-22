@@ -207,3 +207,18 @@ test("effort is chosen inside the model menu (F10)", async ({
     page.getByRole("button", { name: "Default High" }),
   ).toBeVisible();
 });
+
+test("a chat's options menu stays inside the window (05 §6)", async ({
+  appPage: page,
+}) => {
+  const sidebar = page.getByRole("navigation", { name: "Chats" });
+  await sidebar
+    .getByRole("button", { name: /^Options for/ })
+    .first()
+    .click();
+
+  const menu = await page.getByRole("menu").boundingBox();
+
+  expect(menu?.x ?? -1).toBeGreaterThanOrEqual(0);
+  await page.keyboard.press("Escape");
+});

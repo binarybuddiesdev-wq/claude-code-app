@@ -28,6 +28,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const effort = useSelector(store, (state) => state.effort);
   const catalog = useSelector(store, (state) => state.catalog);
   const isNew = items.length === 0;
+  const isReadOnly = useSelector(store, (state) => state.isReadOnly);
 
   const statusLine = (
     <p className={styles["status"]} aria-live="polite">
@@ -94,8 +95,22 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         onAnswer={store.answer}
         readFile={store.currentFile}
       />
-      {composer}
-      <div className={styles["foot"]}>{modeMenu}</div>
+      {isReadOnly ? (
+        <div className={styles["readOnly"]}>
+          <p>
+            This chat can be read but not continued: Claude Code no longer has
+            the conversation, or its folder is gone.
+          </p>
+          <button type="button" onClick={() => void store.newChat()}>
+            Start a new chat in this folder
+          </button>
+        </div>
+      ) : (
+        <>
+          {composer}
+          <div className={styles["foot"]}>{modeMenu}</div>
+        </>
+      )}
     </main>
   );
 }

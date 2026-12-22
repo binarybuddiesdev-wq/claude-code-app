@@ -7,7 +7,7 @@ import type {
   PermissionMode,
 } from "../../shared/chat";
 import type { AppError, AppErrorCode } from "../../shared/errors";
-import type { Api, Folder, Health } from "../../shared/ipc";
+import type { Api, ChatSummary, Folder, Health } from "../../shared/ipc";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
 import { createStore, type Store } from "./create-store";
 
@@ -31,6 +31,15 @@ export interface AppState {
   readonly catalog: Catalog;
   readonly chatId: string | null;
   readonly chat: ChatView;
+  /** The saved chats, newest first (F8). */
+  readonly chats: readonly ChatSummary[];
+  /** Null while not searching. */
+  readonly query: string | null;
+  readonly found: readonly ChatSummary[] | null;
+  /** Chats in a turn, shown or not. */
+  readonly activity: Readonly<Record<string, Activity>>;
+  /** The shown chat cannot be continued (F9). */
+  readonly isReadOnly: boolean;
 }
 
 const initial: AppState = {
@@ -46,7 +55,25 @@ const initial: AppState = {
   catalog: { models: [] },
   chatId: null,
   chat: emptyChat,
+  chats: [],
+  query: null,
+  found: null,
+  activity: {},
+  isReadOnly: false,
 };
+
+export type Activity = "busy" | "waiting";
+
+/** The sidebar's mark for a chat after this event; undefined for none. */
+function activityAfter(
+  old: Activity | undefined,
+  event: ChatEvent,
+): Activity | undefined {
+  if (event.kind === "turn_end") return undefined;
+  if (event.kind !== "status") return old;
+  if (event.status === "idle") return undefined;
+  return event.status === "waiting_approval" ? "waiting" : "busy";
+}
 
 /** Runs `flush` once per screen frame. */
 export type Schedule = (flush: () => void) => void;
@@ -59,6 +86,41 @@ export function createAppStore(api: Api, schedule: Schedule) {
   let ahead:
     | { folderId: string | null; created: ReturnType<Api["chats"]["create"]> }
     | undefined;
+
+  /** Counts changes of the shown chat, so a slow answer cannot replace a later one. */
+  let view = 0;
+
+  async function loadChats(): Promise<void> {
+    const listed = await api.chats.list();
+    if (listed.ok) setState({ chats: listed.value });
+    const { query } = getState();
+    if (query !== null) await search(query);
+  }
+
+  async function search(query: string | null): Promise<void> {
+    setState({
+      query,
+      ...(query === null || query === "" ? { found: null } : {}),
+    });
+    if (query === null || query === "") return;
+    const found = await api.chats.search(query);
+    // A later keystroke has its own answer on the way.
+    if (found.ok && getState().query === query) {
+      setState({ found: found.value });
+    }
+  }
+
+  function mark(chatId: string, event: ChatEvent): void {
+    const { activity } = getState();
+    const next = activityAfter(activity[chatId], event);
+    if (next === activity[chatId]) return;
+    const rest = Object.fromEntries(
+      Object.entries(activity).filter(([id]) => id !== chatId),
+    );
+    setState({
+      activity: next === undefined ? rest : { ...rest, [chatId]: next },
+    });
+  }
 
   function prepare(): void {
     const folderId = getState().folder?.folderId ?? null;
@@ -85,6 +147,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
   function apply(events: readonly ChatEvent[]): void {
     for (const event of events) {
       if (event.kind === "mode_changed") setState({ mode: event.mode });
+      if (event.kind === "notice" && event.code === "SESSION_LOST") {
+        setState({ isReadOnly: true });
+      }
     }
     setState({ chat: events.reduce(applyEvent, getState().chat) });
   }
@@ -96,6 +161,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   api.chats.onEvent(({ chatId, event }) => {
+    mark(chatId, event);
+    // The order in the list is by last message.
+    if (event.kind === "turn_end") void loadChats();
     if (chatId !== getState().chatId) return;
     // Deltas are batched per frame; anything else applies them first, in order.
     waiting.push(event);
@@ -125,6 +193,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     const effort = await api.effort.get();
     if (effort.ok) setState({ effort: effort.value });
     prepare();
+    await loadChats();
     await loadRecent();
   }
 
@@ -148,6 +217,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (chat.status !== "idle") return;
     // Before the first await, so a second Enter cannot send twice.
     apply([{ kind: "status", status: "starting" }]);
+    const at = view;
     let { chatId } = getState();
     if (chatId === null) {
       const created = await takeChat(folder?.folderId ?? null);
@@ -156,10 +226,11 @@ export function createAppStore(api: Api, schedule: Schedule) {
         return;
       }
       chatId = created.value.chatId;
-      setState({ chatId });
+      if (at === view) setState({ chatId });
     }
     const sent = await api.chats.send(chatId, text);
     if (!sent.ok) fail(sent.error);
+    else await loadChats();
   }
 
   async function setMode(mode: PermissionMode): Promise<void> {
@@ -225,15 +296,55 @@ export function createAppStore(api: Api, schedule: Schedule) {
     await loadRecent();
   }
 
+  /** A reply in another chat carries on; the sidebar marks it. */
   async function newChat(): Promise<void> {
-    await stop();
+    view += 1;
     waiting = [];
-    setState({ chatId: null, chat: emptyChat });
+    setState({ chatId: null, chat: emptyChat, isReadOnly: false });
     // A mode that only one chat moved to ends with it.
     const mode = await api.mode.get();
     if (mode.ok) setState({ mode: mode.value });
     prepare();
     await loadRecent();
+  }
+
+  async function openChat(chatId: string): Promise<void> {
+    if (chatId === getState().chatId) return;
+    const at = ++view;
+    waiting = [];
+    // Until the answer, events are left out: the answer holds them all.
+    setState({ chatId: null });
+    const opened = await api.chats.open(chatId);
+    if (at !== view) return;
+    if (!opened.ok) {
+      setState({ chat: emptyChat, isReadOnly: false });
+      fail(opened.error);
+      return;
+    }
+    const { events, status, mode, folderId, isReadOnly } = opened.value;
+    setState({
+      chatId,
+      chat: { ...events.reduce(applyEvent, emptyChat), status },
+      mode,
+      isReadOnly,
+      folder:
+        getState().recent.find((folder) => folder.folderId === folderId) ??
+        null,
+    });
+    mark(chatId, { kind: "status", status });
+  }
+
+  async function renameChat(chatId: string, title: string): Promise<void> {
+    const renamed = await api.chats.rename(chatId, title);
+    if (!renamed.ok) fail(renamed.error);
+    await loadChats();
+  }
+
+  async function deleteChat(chatId: string): Promise<void> {
+    const deleted = await api.chats.delete(chatId);
+    if (!deleted.ok) fail(deleted.error);
+    else if (chatId === getState().chatId) await newChat();
+    await loadChats();
   }
 
   async function openLink(url: string): Promise<void> {
@@ -257,6 +368,11 @@ export function createAppStore(api: Api, schedule: Schedule) {
     pickFolder,
     confirmTrust,
     newChat,
+    openChat: (chatId: string) => void openChat(chatId),
+    renameChat: (chatId: string, title: string) =>
+      void renameChat(chatId, title),
+    deleteChat: (chatId: string) => void deleteChat(chatId),
+    search: (query: string | null) => void search(query),
     setMode: (mode: PermissionMode) => void setMode(mode),
     setModel: (model: ModelChoice) => void setModel(model),
     setEffort: (effort: EffortChoice) => void setEffort(effort),

@@ -17,12 +17,16 @@ export interface MenuItem {
   /** Shown on hover, for labels that are shortened. */
   readonly hint?: string;
   readonly isSelected?: boolean;
+  /** Does something, rather than being one of a set of choices. */
+  readonly isAction?: boolean;
   readonly onSelect: () => void;
 }
 
 /** A button that opens a list of choices: arrows move, Escape and leaving close it. */
 export function Menu(props: {
   readonly label: string;
+  /** For a button whose content is not its name. */
+  readonly buttonLabel?: string;
   readonly button: ReactNode;
   readonly items: readonly MenuItem[];
   readonly heading?: string;
@@ -47,7 +51,9 @@ export function Menu(props: {
   // Measured before painting: a list with no room below opens upwards.
   useLayoutEffect(() => {
     const box = list.current?.getBoundingClientRect();
-    if (box !== undefined && box.bottom > window.innerHeight) setFlipped(true);
+    const clip = list.current?.closest("[data-scroll]");
+    const bottom = clip?.getBoundingClientRect().bottom ?? window.innerHeight;
+    if (box !== undefined && box.bottom > bottom) setFlipped(true);
   }, [isOpen]);
 
   // The list was focused while its rows were swapped; now the first row is.
@@ -97,6 +103,7 @@ export function Menu(props: {
         className={styles["trigger"]}
         aria-haspopup="menu"
         aria-expanded={isOpen}
+        aria-label={props.buttonLabel}
         onClick={() => {
           setOpen(!isOpen);
           setFlipped(false);
@@ -141,8 +148,10 @@ export function Menu(props: {
             <button
               key={item.id}
               type="button"
-              role="menuitemradio"
-              aria-checked={item.isSelected ?? false}
+              role={item.isAction === true ? "menuitem" : "menuitemradio"}
+              aria-checked={
+                item.isAction === true ? undefined : (item.isSelected ?? false)
+              }
               title={item.hint}
               autoFocus={index === 0}
               onClick={() => {

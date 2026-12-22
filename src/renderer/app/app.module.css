@@ -141,3 +141,22 @@
   height: var(--header-height);
   app-region: drag;
 }
+
+.readOnly {
+  width: min(736px, 100% - 32px);
+  margin: 0 auto 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.readOnly p {
+  margin: 0 0 8px;
+}
+
+.readOnly button {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+}
