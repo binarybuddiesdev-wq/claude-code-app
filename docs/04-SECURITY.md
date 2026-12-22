@@ -154,7 +154,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 - **S35 MUST** The app never opens, reads, copies or logs
   `%USERPROFILE%\.claude\.credentials.json` or any other credential store.
 - **S36 MUST** The app makes no network request of its own: no telemetry, no crash
-  upload, no update check, no remote fonts or assets. Fonts and icons are bundled.
+  upload, no update check, no remote fonts or assets. Fonts and icons are bundled. The spellchecker is off, because
+  it downloads its dictionaries.
 - **S37 MUST** The app opens no listening socket or local HTTP server.
 
 ### 3.9 Data at rest

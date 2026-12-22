@@ -76,7 +76,7 @@ export class ChatService {
   /** Nothing may start or reopen these; ids are never used again. */
   private readonly deleting = new Set<string>();
   /** Copying attachments takes a moment; a second send must not slip in. */
-  private readonly sending = new Set<string>();
+  private readonly sending = new Map<string, Promise<unknown>>();
 
   constructor(private readonly deps: ChatServiceDependencies) {}
 
@@ -280,6 +280,8 @@ export class ChatService {
     // Released first, so what the dying process says is saved before the folder goes.
     await this.deps.manager.release(chatId);
     this.chats.delete(chatId);
+    // Or the copy would put the folder back after it is removed (S40).
+    await this.sending.get(chatId);
     const removed = await this.deps.history.remove(chatId);
     if (!removed.ok) this.deleting.delete(chatId);
     return removed;
@@ -330,10 +332,9 @@ export class ChatService {
       this.save(chat, text);
       return session.send({ text, images: [] });
     }
-    this.sending.add(chatId);
-    const placed = await this.deps.attachments
-      .place(chatId, attachmentIds)
-      .finally(() => this.sending.delete(chatId));
+    const placing = this.deps.attachments.place(chatId, attachmentIds);
+    this.sending.set(chatId, placing);
+    const placed = await placing.finally(() => this.sending.delete(chatId));
     if (!placed.ok) return placed;
     // Read again: the mode may have changed, or the chat been deleted, meanwhile.
     const current = this.chats.get(chatId);

@@ -199,6 +199,7 @@ function main(): void {
     // Before the window, so it is never painted in the wrong theme.
     applyTheme((await settings.get()).theme);
     applyPermissionDenials(session.defaultSession);
+    session.defaultSession.setSpellCheckerEnabled(false);
     applyContentSecurityPolicy(session.defaultSession, policy);
     registerAppProtocol(
       protocol,

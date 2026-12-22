@@ -15,15 +15,44 @@ export function imageType(bytes: Uint8Array): ImageType | undefined {
     : undefined;
 }
 
-/** Declared width times height of a PNG or JPEG; undefined when it says neither. */
+/** Declared width times height; undefined when the header does not say. */
 export function pixelCount(bytes: Uint8Array): number | undefined {
   const data = Buffer.from(bytes);
-  if (imageType(bytes) === "image/png") {
-    return data.length < 24
-      ? undefined
-      : data.readUInt32BE(16) * data.readUInt32BE(20);
+  switch (imageType(bytes)) {
+    case "image/png":
+      return data.length < 24
+        ? undefined
+        : data.readUInt32BE(16) * data.readUInt32BE(20);
+    case "image/jpeg":
+      return jpegPixels(data);
+    case "image/gif":
+      return data.length < 10
+        ? undefined
+        : data.readUInt16LE(6) * data.readUInt16LE(8);
+    case "image/webp":
+      return webpPixels(data);
+    case undefined:
+      return undefined;
   }
-  return jpegPixels(data);
+}
+
+/** The three kinds of WebP each say their size in their own place. */
+function webpPixels(data: Buffer): number | undefined {
+  if (data.length < 30) return undefined;
+  switch (data.toString("latin1", 12, 16)) {
+    case "VP8X":
+      return (data.readUIntLE(24, 3) + 1) * (data.readUIntLE(27, 3) + 1);
+    case "VP8 ":
+      return (
+        (data.readUInt16LE(26) & 0x3fff) * (data.readUInt16LE(28) & 0x3fff)
+      );
+    case "VP8L": {
+      const bits = data.readUInt32LE(21);
+      return ((bits & 0x3fff) + 1) * (((bits >>> 14) & 0x3fff) + 1);
+    }
+    default:
+      return undefined;
+  }
 }
 
 /**

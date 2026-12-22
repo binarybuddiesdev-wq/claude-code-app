@@ -180,3 +180,23 @@ test("a missing file is answered 404 with the policy attached (S2, S3)", async (
 
   expect(response).toEqual({ status: 404, policy: S3_POLICY });
 });
+
+test("a path typed by the page cannot be attached (S16)", async ({
+  appPage: page,
+}) => {
+  const result = await page.evaluate(async () => {
+    const api: unknown = Reflect.get(window, "claudeCodeApp");
+    const attachments: unknown = Reflect.get(Object(api), "attachments");
+    const addFile: unknown = Reflect.get(Object(attachments), "addFile");
+    if (typeof addFile !== "function") return null;
+    const answer: unknown = await Reflect.apply(addFile, attachments, [
+      { path: "C:\\Windows\\win.ini" },
+    ]);
+    return answer;
+  });
+
+  expect(result).toMatchObject({
+    ok: false,
+    error: { code: "INVALID_REQUEST" },
+  });
+});

@@ -160,6 +160,10 @@ test("a request is answered only by a click on its card (F4, S26)", async ({
     await page.keyboard.press("Enter");
     const card = page.getByRole("group", { name: /^Allow Claude/ });
     await expect(card).toContainText("C:\\notes.txt");
+    // A fresh card: neither key answers it.
+    await page.keyboard.press("Enter");
+    await page.keyboard.press(" ");
+    await expect(card).toBeVisible();
 
     await page.getByRole("button", { name: button }).click();
     if (button === "Deny") await page.keyboard.press("Enter");

@@ -3,7 +3,7 @@ import { DefaultSessionManager } from "../../../../src/main/claude/manager";
 import type { SessionChat } from "../../../../src/main/ports";
 import { FakeTimers } from "../../../fakes/fake-ports";
 import { FakeLogger } from "../../../fakes/fake-logger";
-import { fakeTransports } from "../../../fakes/fake-transport";
+import { FakeTransport, fakeTransports } from "../../../fakes/fake-transport";
 
 const TEN_MINUTES = 600_000;
 
@@ -71,5 +71,45 @@ describe("process limits (02 §3)", () => {
     await manager.disposeAll();
 
     expect(timers.pending).toBe(0);
+  });
+});
+
+describe("quit (S22)", () => {
+  it("waits for a process that is already being stopped", async () => {
+    let finish = () => {};
+    const manager = new DefaultSessionManager(
+      () => (start) =>
+        Object.assign(new FakeTransport(start), {
+          kill: () =>
+            new Promise<void>((resolve) => {
+              finish = resolve;
+            }),
+        }),
+      new FakeLogger(),
+      new FakeTimers(),
+    );
+    manager
+      .acquire(
+        {
+          chatId: "a",
+          sessionId: "a",
+          cwd: "C:\\dev",
+          isResume: false,
+          addDir: undefined,
+          mode: "auto",
+          model: "default",
+          effort: "default",
+        },
+        "claude.exe",
+      )
+      .warm();
+    void manager.release("a");
+    let hasQuit = false;
+
+    const quitting = manager.disposeAll().then(() => (hasQuit = true));
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(hasQuit).toBe(false);
+    finish();
+    await quitting;
   });
 });

@@ -6,7 +6,6 @@ import type {
   Net,
   Protocol,
   Session,
-  WebContents,
   WebPreferences,
 } from "electron";
 
@@ -37,6 +36,8 @@ export function buildWebPreferences(options: {
     webSecurity: true,
     allowRunningInsecureContent: false,
     webviewTag: false,
+    // Its dictionaries are downloaded from a server (S36).
+    spellcheck: false,
     devTools: !options.isPackaged,
   };
 }
@@ -194,8 +195,33 @@ export function isTrustedSender<Frame extends { readonly url: string }>(
   return origin !== null && allowedOrigins.includes(origin);
 }
 
+interface Refusable {
+  preventDefault(): void;
+}
+
+/** The part of `WebContents` the guards need. */
+interface Guarded {
+  on(
+    event: "will-navigate" | "will-redirect",
+    listener: (event: Refusable) => void,
+  ): unknown;
+  setWindowOpenHandler(handler: () => { action: "deny" }): void;
+}
+
+/** The part of `Session` the denials need. */
+interface Deniable {
+  setPermissionRequestHandler(
+    handler: (
+      contents: unknown,
+      permission: unknown,
+      callback: (granted: boolean) => void,
+    ) => void,
+  ): void;
+  setPermissionCheckHandler(handler: () => boolean): void;
+}
+
 /** S4. */
-export function applyNavigationGuards(contents: WebContents): void {
+export function applyNavigationGuards(contents: Guarded): void {
   contents.on("will-navigate", (event) => {
     event.preventDefault();
   });
@@ -206,7 +232,7 @@ export function applyNavigationGuards(contents: WebContents): void {
 }
 
 /** S5. */
-export function applyPermissionDenials(session: Session): void {
+export function applyPermissionDenials(session: Deniable): void {
   session.setPermissionRequestHandler((_contents, _permission, callback) => {
     callback(false);
   });

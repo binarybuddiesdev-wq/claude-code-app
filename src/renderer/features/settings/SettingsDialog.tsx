@@ -26,23 +26,29 @@ function Choice<Value extends string>(props: {
   }[];
   readonly parse: (value: string) => Value;
   readonly onChange: (value: Value) => void;
+  readonly hint?: string | undefined;
 }) {
   return (
-    <label className={styles["row"]}>
-      <span>{props.label}</span>
-      <select
-        value={props.value}
-        onChange={(event) => {
-          props.onChange(props.parse(event.target.value));
-        }}
-      >
-        {props.options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <>
+      <label className={styles["row"]}>
+        <span>{props.label}</span>
+        <select
+          value={props.value}
+          onChange={(event) => {
+            props.onChange(props.parse(event.target.value));
+          }}
+        >
+          {props.options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {props.hint !== undefined && (
+        <p className={styles["hint"]}>{props.hint}</p>
+      )}
+    </>
   );
 }
 
@@ -94,6 +100,7 @@ export function SettingsDialog(props: {
           label="Default permission mode"
           value={props.mode}
           options={MODES}
+          hint={MODES.find(({ id }) => id === props.mode)?.description}
           parse={(value) => PermissionModeSchema.parse(value)}
           onChange={props.onMode}
         />

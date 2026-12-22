@@ -583,6 +583,20 @@ describe("approvals (F4, S23, S25, S26)", () => {
     expect(card().textContent).toContain("echo \\u{202E}gpj.exe\\u{0007}");
   });
 
+  it("cannot be always-allowed from the keyboard (S26)", async () => {
+    const { user, api } = await asked({
+      ...ask("Bash", { command: "ls" }),
+      canAlwaysAllow: true,
+    });
+    await afterDelay();
+
+    screen.getByRole("button", { name: /^Always allow/ }).focus();
+    await user.keyboard("{Enter}");
+    await user.keyboard(" ");
+
+    expect(answers(api)).toEqual([]);
+  });
+
   it("does nothing for 500 ms, and takes focus off the buttons (S26)", async () => {
     const { user, api } = await asked(ask("Bash", { command: "ls" }));
     expect(button("Allow once").disabled).toBe(true);
@@ -1268,5 +1282,48 @@ describe("announcing a reply (05 §7)", () => {
     emit({ kind: "assistant_text", messageId: "m", text: "Half and half" });
 
     expect(announced()).toBe("Half and half");
+  });
+});
+
+describe("hostile text from a tool (S10)", () => {
+  it("shows HTML in an input and a result as text", async () => {
+    const { emit } = await chatting();
+    const hostile = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
+
+    emit(
+      {
+        kind: "tool_call",
+        toolUseId: "t1",
+        toolName: "Bash",
+        input: { command: hostile },
+      },
+      {
+        kind: "tool_result",
+        toolUseId: "t1",
+        content: hostile,
+        isError: false,
+        denied: false,
+      },
+    );
+
+    const log = screen.getByRole("log");
+    expect(log.textContent).toContain(hostile);
+    expect(log.querySelectorAll("img, script")).toHaveLength(0);
+  });
+});
+
+describe("what a mode will no longer ask (S28)", () => {
+  it("is said under the choice in Settings", async () => {
+    const { user } = await open();
+    await user.click(button("Settings"));
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Default permission mode" }),
+      "acceptEdits",
+    );
+
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "File edits in the folder apply without asking. Commands still ask.",
+    );
   });
 });

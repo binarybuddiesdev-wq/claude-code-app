@@ -532,6 +532,39 @@ describe("ChatService with the real session manager", () => {
       },
     );
 
+    it("removes a chat only after its attachments are copied (S40)", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      const added = await context.attachments.add({
+        name: "a.txt",
+        bytes: new Uint8Array([1]),
+      });
+      if (!added.ok) throw new Error("not added");
+      const place = context.attachments.place.bind(context.attachments);
+      let finish = () => {};
+      const held = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      context.attachments.place = async (id, chosen) => {
+        await held;
+        return place(id, chosen);
+      };
+      const sent = context.service.send(chatId, "hi", [
+        added.value.attachmentId,
+      ]);
+      let isDeleted = false;
+
+      const deleting = context.service
+        .delete(chatId)
+        .then(() => (isDeleted = true));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(isDeleted).toBe(false);
+      finish();
+      await deleting;
+
+      expect((await sent).ok).toBe(false);
+    });
+
     it("starts nothing for a chat that is being deleted", async () => {
       const context = await setup();
       const chatId = await context.create();
@@ -545,6 +578,26 @@ describe("ChatService with the real session manager", () => {
       expect((await sent).ok).toBe(false);
       expect((await opened).ok).toBe(false);
       expect(context.started).toHaveLength(1);
+    });
+
+    it("denies an open request when its chat is deleted (S23)", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      await context.service.send(chatId, "hi");
+      context.started[0]?.say({
+        type: "control_request",
+        request_id: "r1",
+        request: {
+          subtype: "can_use_tool",
+          tool_name: "Bash",
+          input: { command: "ls" },
+          tool_use_id: "t1",
+        },
+      });
+
+      await context.service.delete(chatId);
+
+      expect(context.started[0]?.written.at(-1)).toContain('"behavior":"deny"');
     });
 
     it("deletes a running chat and its process", async () => {

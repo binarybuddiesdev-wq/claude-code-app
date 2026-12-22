@@ -48,6 +48,47 @@ const file = (name: string, content: string | Buffer) => {
   return { path };
 };
 
+describe("declared size of the other image types (S31)", () => {
+  const gif = Buffer.from("GIF89a\0\0\0\0", "latin1");
+  gif.writeUInt16LE(300, 6);
+  gif.writeUInt16LE(200, 8);
+  const webp = (kind: string, write: (bytes: Buffer) => void) => {
+    const bytes = Buffer.alloc(32);
+    bytes.write("RIFF", 0, "latin1");
+    bytes.write(`WEBP${kind}`, 8, "latin1");
+    write(bytes);
+    return bytes;
+  };
+
+  it.each([
+    ["GIF", gif],
+    [
+      "extended WebP",
+      webp("VP8X", (bytes) => {
+        bytes.writeUIntLE(299, 24, 3);
+        bytes.writeUIntLE(199, 27, 3);
+      }),
+    ],
+    [
+      "lossy WebP",
+      webp("VP8 ", (bytes) => {
+        bytes.writeUInt16LE(300, 26);
+        bytes.writeUInt16LE(200, 28);
+      }),
+    ],
+    [
+      "lossless WebP",
+      webp("VP8L", (bytes) => bytes.writeUInt32LE(299 + 199 * 16_384, 21)),
+    ],
+  ])("is read from a %s", (_name, bytes) => {
+    expect(pixelCount(bytes)).toBe(60_000);
+  });
+
+  it("is unknown for a WebP of another kind", () => {
+    expect(pixelCount(webp("ABCD", () => {}))).toBeUndefined();
+  });
+});
+
 describe("safeName (S33)", () => {
   it.each([
     ["..\\..\\x.txt", "x.txt"],

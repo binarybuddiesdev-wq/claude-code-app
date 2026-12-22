@@ -1,5 +1,5 @@
 import { access, mkdir, open, realpath, rm, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { z } from "zod";
 import type { Attachment } from "../../shared/chat";
 import { err, ok, type Result } from "../../shared/errors";
@@ -61,7 +61,7 @@ export class FileAttachments implements Attachments {
     if (mediaType !== undefined && bytes.length > MAX_IMAGE_BYTES) {
       return tooLarge();
     }
-    if (mediaType === "image/png" || mediaType === "image/jpeg") {
+    if (mediaType !== undefined) {
       const pixels = pixelCount(bytes);
       if (pixels === undefined) return badType();
       if (pixels > MAX_PIXELS) return tooLarge();
@@ -114,6 +114,8 @@ export class FileAttachments implements Attachments {
           folder.value,
           `${info.attachmentId}-${safeName(info.name)}`,
         );
+        // Checked as well, so a fault in the name cannot reach outside (S33).
+        if (dirname(path) !== folder.value) return badType();
         await writeFile(path, bytes, { flag: "wx" });
         placed.summaries.push(info);
         if (mediaType === undefined) placed.files.push(path);
@@ -159,6 +161,12 @@ export class FileAttachments implements Attachments {
         if (!found.isFile() || found.nlink > 1) return badType();
         // Before reading it, so a huge file is never loaded (S31).
         if (found.size > MAX_FILE_BYTES) return tooLarge();
+        // An image has the lower limit, which its first bytes show (S31).
+        if (found.size > MAX_IMAGE_BYTES) {
+          const head = Buffer.alloc(16);
+          await handle.read(head, 0, head.length, 0);
+          if (imageType(head) !== undefined) return tooLarge();
+        }
         return ok(await handle.readFile());
       } finally {
         await handle.close();

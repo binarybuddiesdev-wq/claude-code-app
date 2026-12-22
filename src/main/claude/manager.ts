@@ -24,6 +24,8 @@ const isBusy = ({ state }: ChatSession) =>
 /** One session per chat, within the limits of 02 §3. */
 export class DefaultSessionManager implements SessionManager {
   private readonly sessions = new Map<string, Running>();
+  /** Processes on their way out, which quitting must still wait for. */
+  private readonly stopping = new Set<Promise<void>>();
 
   constructor(
     private readonly factoryFor: (executable: string) => TransportFactory,
@@ -65,11 +67,15 @@ export class DefaultSessionManager implements SessionManager {
     const running = this.sessions.get(chatId);
     this.sessions.delete(chatId);
     running?.cancel();
-    await running?.session.dispose();
+    if (running === undefined) return;
+    const stopped = running.session.dispose();
+    this.stopping.add(stopped);
+    await stopped.finally(() => this.stopping.delete(stopped));
   }
 
   async disposeAll(): Promise<void> {
-    await Promise.all([...this.sessions.keys()].map((id) => this.release(id)));
+    for (const chatId of [...this.sessions.keys()]) void this.release(chatId);
+    await Promise.all(this.stopping);
   }
 
   /** Restarts the chat's idle clock. */

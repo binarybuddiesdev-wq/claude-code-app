@@ -76,6 +76,18 @@ describe("ChildProcessTransport", () => {
     }).not.toThrow();
   });
 
+  it("passes arguments as they are, with no shell (S18)", async () => {
+    const argument = 'a&b %PATH% "c" | d';
+    const transport = new ChildProcessTransport(
+      process.execPath,
+      ["-e", "console.log(process.argv[1])", argument],
+      tmpdir(),
+      process.env,
+    );
+
+    expect(await nextLine(transport)).toBe(argument);
+  });
+
   it("kills the whole process tree (S22)", async () => {
     const transport = node(`
       const child = require("node:child_process")
@@ -93,6 +105,32 @@ describe("ChildProcessTransport", () => {
 });
 
 describe("createTransportFactory", () => {
+  const start = {
+    cwd: tmpdir(),
+    sessionId: "0f8fad5b-d9cb-469f-a165-70867728950e",
+    isResume: false,
+    mode: "manual" as const,
+    model: "default" as const,
+    effort: "default" as const,
+    addDir: undefined,
+  };
+
+  it("does not pass NODE_OPTIONS to the process (S21)", async () => {
+    // With it, Node would fail on the missing module before reading any argument.
+    const factory = createTransportFactory(process.execPath, {
+      ...process.env,
+      NODE_OPTIONS: "--require ./no-such-module",
+    });
+    const transport = factory(start);
+    let stderr = "";
+    transport.onStderr((text) => (stderr += text));
+
+    await exit(transport);
+
+    expect(stderr).toContain("--input-format");
+    expect(stderr).not.toContain("no-such-module");
+  });
+
   it("starts the given executable in the chat folder with the built arguments", async () => {
     // Node rejects claude's flags and exits, which shows the arguments reached it.
     const factory = createTransportFactory(process.execPath, process.env);

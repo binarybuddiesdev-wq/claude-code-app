@@ -5,6 +5,8 @@ import {
   APP_ENTRY_URL,
   APP_ORIGIN,
   buildContentSecurityPolicy,
+  applyNavigationGuards,
+  applyPermissionDenials,
   buildWebPreferences,
   createMainWindow,
   devServerOriginFrom,
@@ -29,6 +31,7 @@ describe("buildWebPreferences", () => {
       webSecurity: true,
       allowRunningInsecureContent: false,
       webviewTag: false,
+      spellcheck: false,
       devTools: true,
     });
   });
@@ -264,5 +267,55 @@ describe("createMainWindow", () => {
       titleBarStyle: "hidden",
       titleBarOverlay: { color, height: 43 },
     });
+  });
+});
+
+describe("applyNavigationGuards (S4)", () => {
+  it("cancels navigation and redirects and opens no window", () => {
+    const listeners = new Map<
+      string,
+      (event: { preventDefault(): void }) => void
+    >();
+    let openHandler: (() => { action: "deny" }) | undefined;
+    applyNavigationGuards({
+      on: (name, listener) => listeners.set(name, listener),
+      setWindowOpenHandler: (handler) => {
+        openHandler = handler;
+      },
+    });
+
+    for (const name of ["will-navigate", "will-redirect"]) {
+      let isPrevented = false;
+      listeners.get(name)?.({
+        preventDefault: () => {
+          isPrevented = true;
+        },
+      });
+      expect(isPrevented, name).toBe(true);
+    }
+    expect(openHandler?.()).toEqual({ action: "deny" });
+  });
+});
+
+describe("applyPermissionDenials (S5)", () => {
+  it("refuses every request and every check", () => {
+    let request:
+      | ((a: unknown, b: unknown, reply: (granted: boolean) => void) => void)
+      | undefined;
+    let check: (() => boolean) | undefined;
+    applyPermissionDenials({
+      setPermissionRequestHandler: (handler) => {
+        request = handler;
+      },
+      setPermissionCheckHandler: (handler) => {
+        check = handler;
+      },
+    });
+    const answers: boolean[] = [];
+
+    request?.(null, "media", (granted) => answers.push(granted));
+
+    expect(answers).toEqual([false]);
+    expect(check?.()).toBe(false);
   });
 });
