@@ -188,6 +188,9 @@ export class Session implements ChatSession {
       case "init":
         this.initialised();
         break;
+      case "mode":
+        this.modeReported(message.mode);
+        break;
       case "thinking":
         this.setStatus("thinking");
         break;
@@ -238,6 +241,13 @@ export class Session implements ChatSession {
     // The transcript now exists, so any later start must resume it.
     this.start = { ...this.start, isResume: true };
     if (this.state === "starting") this.state = "running";
+  }
+
+  /** The CLI changes mode by itself too, for example when a plan is approved. */
+  private modeReported(mode: PermissionMode): void {
+    if (mode === this.start.mode) return;
+    this.start = { ...this.start, mode };
+    this.emit({ kind: "mode_changed", mode });
   }
 
   private ask(request: Ask): void {

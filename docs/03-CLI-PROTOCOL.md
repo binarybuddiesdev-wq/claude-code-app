@@ -232,6 +232,10 @@ Observed 2.1.355 input fields: `Read` `file_path`; `Edit` `file_path`, `old_stri
 `command`, `description`; `WebFetch` `url`, `prompt`. A working directory given as a
 short (8.3) path makes every file look outside it, so the app must pass long paths.
 
+**Plan mode (Tested, 2.1.355):** Claude asks with `ExitPlanMode` (`plan`,
+`planFilePath`). After Allow the CLI reports `{"type":"system","subtype":"status",
+"permissionMode":"default"}`. The app follows any such report (`default` is Manual).
+
 ## 8. Errors and exits
 
 | Signal | Meaning | App behaviour |

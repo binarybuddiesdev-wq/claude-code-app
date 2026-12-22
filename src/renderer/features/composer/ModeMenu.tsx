@@ -18,6 +18,11 @@ const MODES: readonly {
       "File edits in the folder apply without asking. Commands still ask.",
   },
   {
+    id: "plan",
+    label: "Plan",
+    description: "Claude only reads and proposes a plan.",
+  },
+  {
     id: "auto",
     label: "Auto",
     description:
@@ -37,7 +42,7 @@ export function ModeMenu(props: {
       heading="Permission mode"
       opens={props.opens}
       align="end"
-      button={MODES.find(({ id }) => id === props.mode)?.label ?? "Plan"}
+      button={MODES.find(({ id }) => id === props.mode)?.label}
       items={MODES.map((each) => ({
         id: each.id,
         label: each.label,

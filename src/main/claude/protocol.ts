@@ -17,6 +17,7 @@ import type { PermissionUpdate } from "./always-allow";
 
 export type CliMessage =
   | { readonly kind: "init" }
+  | { readonly kind: "mode"; readonly mode: PermissionMode }
   | { readonly kind: "thinking" }
   | { readonly kind: "message_start"; readonly messageId: string }
   | { readonly kind: "text_delta"; readonly text: string }
@@ -151,7 +152,7 @@ export function parseLine(line: string): CliMessage {
 
   switch (type) {
     case "system":
-      return parseSystem(subtype);
+      return parseSystem(subtype, json);
     case "assistant":
       return parseAssistant(json) ?? ignored(type);
     case "user":
@@ -173,8 +174,19 @@ function ignored(label: string): CliMessage {
   return { kind: "ignored", label };
 }
 
-function parseSystem(subtype: string | undefined): CliMessage {
+// `default` is the CLI's name for manual. Any other mode is never offered, so ignored.
+const Status = z.object({
+  permissionMode: z
+    .enum(["auto", "default", "acceptEdits", "plan"])
+    .transform((mode) => (mode === "default" ? "manual" : mode)),
+});
+
+function parseSystem(subtype: string | undefined, json: unknown): CliMessage {
   if (subtype === "init") return { kind: "init" };
+  const status = subtype === "status" ? Status.safeParse(json).data : undefined;
+  if (status !== undefined) {
+    return { kind: "mode", mode: status.permissionMode };
+  }
   if (subtype === "thinking_tokens") return { kind: "thinking" };
   return ignored(`system/${subtype ?? ""}`);
 }

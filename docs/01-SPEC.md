@@ -111,7 +111,7 @@ changed during a chat.
 | Auto (default) | `auto` | Claude Code runs on its own and asks only when its own safety check says so |
 | Manual | `manual` | Every edit and command that needs approval shows a card |
 | Accept edits | `acceptEdits` | File edits inside the folder are applied without a card; commands still ask |
-| Plan (Phase 3) | `plan` | Claude only reads and proposes a plan |
+| Plan | `plan` | Claude only reads and proposes a plan; approving it moves the chat to Manual |
 
 `bypassPermissions` and `dontAsk` are never offered. Auto was added on the owner's
 decision of 2026-12-22.

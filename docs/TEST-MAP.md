@@ -21,7 +21,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | F2 | ui, chat, reducer, `reveal` (typing effect) |
 | F4 | ui, chat, reducer, svc (Allow once and Deny; diff view and Always allow: Phase 3) |
 | F3 | ui, reducer |
-| F5 | ui, svc, `store/settings-store`, channels, args (Plan: Phase 3) |
+| F5 | ui, svc, `store/settings-store`, channels, args, session |
 | F10 | ui, svc, `store/settings-store`, channels, args |
 | F6 | ui, chat, reducer, bridge `session`, contract |
 | F7 | none yet: Phase 5 |

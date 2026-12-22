@@ -16,6 +16,7 @@ const MAIN_FIELDS: Readonly<Record<string, readonly string[]>> = {
   PowerShell: ["command"],
   Write: ["file_path", "content"],
   Edit: ["file_path", "old_string", "new_string"],
+  ExitPlanMode: ["plan"],
 };
 
 const TITLES: Readonly<Record<string, string>> = {
@@ -23,6 +24,7 @@ const TITLES: Readonly<Record<string, string>> = {
   PowerShell: "Allow Claude to run this command?",
   Write: "Allow Claude to write this file?",
   Edit: "Allow Claude to edit this file?",
+  ExitPlanMode: "Allow Claude to carry out this plan?",
 };
 
 /** S27: the grant in words; main offers nothing wider than this. */
@@ -91,7 +93,9 @@ export function ApprovalCard(props: {
   const main = Object.hasOwn(MAIN_FIELDS, toolName)
     ? (MAIN_FIELDS[toolName] ?? [])
     : [];
-  const rest = Object.entries(input).filter(([key]) => !main.includes(key));
+  const rest = Object.entries(input).filter(
+    ([key]) => !main.includes(key) && key !== "planFilePath",
+  );
   // Nothing can be allowed before a write is shown in full (S25).
   const isOpen = isActive && isReady && (fileTool !== "Write" || isChangeShown);
   const deny = () => {
@@ -136,6 +140,11 @@ export function ApprovalCard(props: {
         <pre className={styles["block"]}>
           {asText(Object.fromEntries(rest))}
         </pre>
+      )}
+      {toolName === "ExitPlanMode" && (
+        <p className={styles["note"]}>
+          Approving moves this chat to Manual: each change then asks.
+        </p>
       )}
       {reason !== null && (
         <input

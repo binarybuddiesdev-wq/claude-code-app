@@ -78,13 +78,18 @@ export function MessageList(props: {
       {!isFollowing && (
         <button
           type="button"
-          className={styles["jump"]}
-          aria-label="Jump to the latest message"
+          className={
+            styles[props.status === "waiting_approval" ? "pill" : "jump"]
+          }
+          {...(props.status === "waiting_approval"
+            ? {}
+            : { "aria-label": "Jump to the latest message" })}
           onClick={() => {
             setFollowing(true);
             toBottom();
           }}
         >
+          {props.status === "waiting_approval" && "Waiting for your approval"}
           <Icon name="arrowDown" />
         </button>
       )}

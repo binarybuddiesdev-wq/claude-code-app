@@ -772,3 +772,33 @@ describe("the file of a pending request (F4)", () => {
     expect(session.pendingFile("r1")).toBeUndefined();
   });
 });
+
+describe("the mode Claude Code reports (F5, S28)", () => {
+  const status = (permissionMode: string) => ({
+    type: "system",
+    subtype: "status",
+    permissionMode,
+  });
+  const modes = (events: readonly ChatEvent[]) =>
+    events.flatMap((event) =>
+      event.kind === "mode_changed" ? [event.mode] : [],
+    );
+
+  it("follows a change it did not ask for", () => {
+    const { cli, events } = running();
+
+    cli().say(status("plan"));
+    cli().say(status("default"));
+
+    expect(modes(events)).toEqual(["plan", "manual"]);
+  });
+
+  it("says nothing for the mode it already has, or one it never offers", () => {
+    const { cli, events } = running();
+
+    cli().say(status("default"));
+    cli().say(status("bypassPermissions"));
+
+    expect(modes(events)).toEqual([]);
+  });
+});

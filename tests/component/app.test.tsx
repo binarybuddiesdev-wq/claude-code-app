@@ -940,3 +940,57 @@ describe("an unusual file request (S25)", () => {
     expect(api.calls.join()).not.toContain("currentFile");
   });
 });
+
+describe("plan mode (F5)", () => {
+  it("can be chosen from the mode menu", async () => {
+    const { user, api } = await open();
+
+    await user.click(button("Auto"));
+    await user.click(screen.getByRole("menuitemradio", { name: /^Plan/ }));
+
+    expect(api.calls).toContain("mode.set plan");
+    expect(button("Plan")).toBeDefined();
+  });
+
+  it("shows the plan to approve as text, and what approving does", async () => {
+    const { emit } = await chatting();
+
+    emit({
+      kind: "approval_request",
+      requestId: "r1",
+      toolUseId: "t1",
+      toolName: "ExitPlanMode",
+      input: { plan: "1. Create hello.txt", planFilePath: "C:\\p.md" },
+      canAlwaysAllow: false,
+    });
+
+    const card = screen.getByRole("group", { name: /carry out this plan/ });
+    expect(card.textContent).toContain("1. Create hello.txt");
+    expect(card.textContent).toContain("Manual");
+  });
+});
+
+describe("an approval out of view (05 §5)", () => {
+  it("offers a way to it", async () => {
+    const { emit } = await chatting();
+    emit({ kind: "status", status: "waiting_approval" });
+    const scroller = screen.getByRole("log").parentElement;
+    if (scroller === null) throw new Error("no scroller");
+    for (const [name, value] of Object.entries({
+      scrollHeight: 2000,
+      clientHeight: 500,
+    })) {
+      Object.defineProperty(scroller, name, { value, configurable: true });
+    }
+    for (const scrollTop of [900, 100]) {
+      Object.defineProperty(scroller, "scrollTop", {
+        value: scrollTop,
+        configurable: true,
+        writable: true,
+      });
+      fireEvent.scroll(scroller);
+    }
+
+    expect(button("Waiting for your approval")).toBeDefined();
+  });
+});
