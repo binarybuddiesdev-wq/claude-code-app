@@ -25,10 +25,15 @@ interface OpenChat extends SessionChat {
 export class ChatService {
   private readonly chats = new Map<string, OpenChat>();
 
+  /** The one started chat that has had no message yet (02 §3). */
+  private unused: string | undefined;
+  private requests = 0;
+
   constructor(private readonly deps: ChatServiceDependencies) {}
 
   /** A null folder is the app's own workspace, which needs no trust prompt (S29). */
   async create(folderId: string | null): Promise<Result<{ chatId: string }>> {
+    const request = ++this.requests;
     const folder =
       folderId === null
         ? await this.deps.workspace.ensure()
@@ -40,7 +45,10 @@ export class ChatService {
     const { path: executable } = found.value;
     const chatId = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
-    this.chats.set(chatId, { chatId, sessionId, cwd, executable });
+    const chat = { chatId, sessionId, cwd, executable };
+    this.chats.set(chatId, chat);
+    // A slow, older request must not stop the process of a newer one.
+    if (request === this.requests) await this.warm(chat);
     return ok({ chatId });
   }
 
@@ -55,6 +63,7 @@ export class ChatService {
   send(chatId: string, text: string): Result<void> {
     const chat = this.chats.get(chatId);
     if (chat === undefined) return err("NOT_FOUND", "No such chat");
+    if (this.unused === chatId) this.unused = undefined;
     return this.sessionFor(chat).send({ text, images: [] });
   }
 
@@ -62,6 +71,15 @@ export class ChatService {
     if (!this.chats.has(chatId)) return err("NOT_FOUND", "No such chat");
     this.deps.manager.find(chatId)?.stop();
     return ok(undefined);
+  }
+
+  private async warm(chat: OpenChat): Promise<void> {
+    const previous = this.unused;
+    this.unused = chat.chatId;
+    this.sessionFor(chat).warm();
+    if (previous === undefined) return;
+    this.chats.delete(previous);
+    await this.deps.manager.release(previous);
   }
 
   private sessionFor(chat: OpenChat): ChatSession {

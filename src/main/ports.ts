@@ -73,6 +73,8 @@ export interface OutgoingMessage {
 /** One chat's live conversation with Claude Code. */
 export interface ChatSession {
   readonly state: SessionState;
+  /** Starts the process ahead of the first message; does nothing if it runs. */
+  warm(): void;
   /** SESSION_BUSY while a turn is running. */
   send(message: OutgoingMessage): Result<void>;
   /** Interrupts the running turn and denies its open approvals. */
@@ -136,5 +138,7 @@ export interface SessionManager {
   /** The chat's session, creating it with this executable if there is none. */
   acquire(chat: SessionChat, executable: string): ChatSession;
   find(chatId: string): ChatSession | undefined;
+  /** Disposes the chat's session and forgets it. */
+  release(chatId: string): Promise<void>;
   disposeAll(): Promise<void>;
 }

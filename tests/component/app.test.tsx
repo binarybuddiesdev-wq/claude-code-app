@@ -102,10 +102,8 @@ describe("folders and trust (F1, S29, S30)", () => {
 
     await user.type(box(), "hello{Enter}");
 
-    expect(api.calls.slice(-2)).toEqual([
-      "chats.create null",
-      "chats.send hello",
-    ]);
+    expect(api.calls).toContain("chats.create null");
+    expect(api.calls.at(-1)).toBe("chats.send hello");
   });
 
   it("can go back to no folder", async () => {
@@ -179,10 +177,8 @@ describe("chat (F2, F6)", () => {
 
     await user.type(box(), "one{Shift>}{Enter}{/Shift}two{Enter}");
 
-    expect(api.calls.slice(-2)).toEqual([
-      `chats.create ${FOLDER.folderId}`,
-      "chats.send one\ntwo",
-    ]);
+    expect(api.calls).toContain(`chats.create ${FOLDER.folderId}`);
+    expect(api.calls.at(-1)).toBe("chats.send one\ntwo");
     expect(box().value).toBe("");
   });
 
@@ -450,4 +446,51 @@ it("names a chat without a folder in the header", async () => {
   emit({ kind: "user_message", text: "hello" });
 
   expect(screen.getByRole("banner").textContent).toBe("hello");
+});
+
+describe("starting Claude Code ahead (02 §3)", () => {
+  const creates = (api: FakeApi) =>
+    api.calls.filter((call) => call.startsWith("chats.create"));
+
+  it("creates the chat when the screen opens, and the message uses it", async () => {
+    const { user, api } = await open();
+    expect(creates(api)).toEqual(["chats.create null"]);
+
+    await user.type(box(), "hello{Enter}");
+
+    expect(creates(api)).toHaveLength(1);
+    expect(api.calls.at(-1)).toBe("chats.send hello");
+  });
+
+  it("starts again for another folder, but not before it is trusted", async () => {
+    const { user, api } = await open();
+    await chooseFolder(user);
+    expect(creates(api)).toHaveLength(1);
+
+    await user.click(button("Trust this folder"));
+
+    expect(creates(api).at(-1)).toBe(`chats.create ${FOLDER.folderId}`);
+  });
+
+  it("starts the next one on New chat", async () => {
+    const { user, api } = await chatting();
+    const before = creates(api).length;
+
+    await user.click(button("New"));
+
+    expect(creates(api)).toHaveLength(before + 1);
+  });
+
+  it("tries again when starting ahead failed", async () => {
+    const api = new FakeApi();
+    api.createResult = err("CLAUDE_NOT_FOUND", "gone");
+    const { user } = await open(api);
+    await user.type(box(), "hello{Enter}");
+    api.createResult = ok({ chatId: CHAT_ID });
+
+    await user.click(button("New"));
+    await user.type(box(), "again{Enter}");
+
+    expect(api.calls.at(-1)).toBe("chats.send again");
+  });
 });

@@ -190,6 +190,52 @@ describe("ChatService with the real session manager", () => {
     expect(await context.service.create(null)).toBe(context.workspace.result);
   });
 
+  it("starts claude.exe before the first message", async () => {
+    const context = await setup();
+
+    await context.create();
+
+    expect(context.started).toHaveLength(1);
+    expect(context.started[0]?.written).toEqual([]);
+  });
+
+  it("keeps only one process that has had no message", async () => {
+    const context = await setup();
+
+    const first = await context.create();
+    await context.create();
+
+    expect(context.started.map((t) => t.isKilled)).toEqual([true, false]);
+    expect(context.service.send(first, "hi")).toMatchObject({
+      error: { code: "NOT_FOUND" },
+    });
+  });
+
+  it("never stops a chat that has had a message", async () => {
+    const context = await setup();
+    const used = await context.create();
+    context.service.send(used, "hi");
+
+    await context.create();
+
+    expect(context.started.map((t) => t.isKilled)).toEqual([false, false]);
+  });
+
+  it("warms only the newest choice when creates overlap", async () => {
+    const context = await setup();
+
+    const [older, newer] = await Promise.all([
+      context.service.create(null),
+      context.service.create(null),
+    ]);
+
+    expect(context.started).toHaveLength(1);
+    expect(older.ok && newer.ok).toBe(true);
+    if (!newer.ok) return;
+    context.service.send(newer.value.chatId, "hi");
+    expect(context.started).toHaveLength(1);
+  });
+
   it("passes on a missing claude.exe", async () => {
     const context = await setup();
     context.locator.result = err("CLAUDE_NOT_FOUND", "gone");
@@ -208,10 +254,9 @@ describe("ChatService with the real session manager", () => {
     expect(context.locator.asked).toEqual(["C:\\dev\\app"]);
   });
 
-  it("starts no process until the first message, then forwards events", async () => {
+  it("runs the chat in its folder and forwards events", async () => {
     const { service, create, started, sink, executables } = await setup();
     const chatId = await create();
-    expect(started).toHaveLength(0);
 
     expect(service.send(chatId, "hi").ok).toBe(true);
 

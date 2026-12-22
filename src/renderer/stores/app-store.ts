@@ -39,6 +39,23 @@ export function createAppStore(api: Api, schedule: Schedule) {
   const store: Store<AppState> = createStore(initial);
   const { getState, setState } = store;
   let waiting: ChatEvent[] = [];
+  /** The chat created ahead of the first message, so Claude Code is already starting. */
+  let ahead:
+    | { folderId: string | null; created: ReturnType<Api["chats"]["create"]> }
+    | undefined;
+
+  function prepare(): void {
+    const folderId = getState().folder?.folderId ?? null;
+    ahead = { folderId, created: api.chats.create(folderId) };
+  }
+
+  /** The prepared chat for this folder, or a new one when there is none that worked. */
+  async function takeChat(folderId: string | null) {
+    const prepared = ahead?.folderId === folderId ? ahead.created : undefined;
+    ahead = undefined;
+    const result = await prepared;
+    return result?.ok === true ? result : api.chats.create(folderId);
+  }
 
   function apply(events: readonly ChatEvent[]): void {
     setState({ chat: events.reduce(applyEvent, getState().chat) });
@@ -73,6 +90,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
       return;
     }
     setState({ health: { kind: "ready", ...health.value } });
+    prepare();
     await loadRecent();
   }
 
@@ -88,6 +106,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
         ? { folder, pendingTrust: null, folderError: null }
         : { pendingTrust: folder, folderError: null },
     );
+    if (folder === null || folder.trusted) prepare();
   }
 
   async function send(text: string): Promise<void> {
@@ -97,7 +116,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     apply([{ kind: "status", status: "starting" }]);
     let { chatId } = getState();
     if (chatId === null) {
-      const created = await api.chats.create(folder?.folderId ?? null);
+      const created = await takeChat(folder?.folderId ?? null);
       if (!created.ok) {
         fail(created.error);
         return;
@@ -138,6 +157,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     await stop();
     waiting = [];
     setState({ chatId: null, chat: emptyChat });
+    prepare();
     await loadRecent();
   }
 

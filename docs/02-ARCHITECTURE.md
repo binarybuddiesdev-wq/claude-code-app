@@ -59,8 +59,10 @@ Renderer state uses the small store pattern in `07-CODE-DESIGN.md` §7.
 - The renderer never touches the file system, never spawns anything and never sees a
   file path it did not get from the main process.
 - The main process owns everything that has effects.
-- One `claude.exe` process per active chat. It starts on the first message after the chat
-  is opened and stays alive between messages so hooks and start-up cost are paid once.
+- One `claude.exe` process per active chat. It starts before the first message, as soon
+  as the new-chat screen or a trusted folder is chosen, because start-up takes many
+  seconds with plugins and MCP servers; it stays alive between messages. At most one
+  started process that has had no message is kept: choosing again stops the old one.
 - A process is stopped when its chat has been idle for 10 minutes, when the chat is
   deleted, or when the app quits. At most 3 run at once; starting a fourth stops the one
   idle longest. A process that is mid-reply or waiting for approval is never stopped by

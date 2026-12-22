@@ -39,6 +39,12 @@ export class DefaultSessionManager implements SessionManager {
     return this.sessions.get(chatId);
   }
 
+  async release(chatId: string): Promise<void> {
+    const session = this.sessions.get(chatId);
+    this.sessions.delete(chatId);
+    await session?.dispose();
+  }
+
   async disposeAll(): Promise<void> {
     const sessions = [...this.sessions.values()];
     this.sessions.clear();

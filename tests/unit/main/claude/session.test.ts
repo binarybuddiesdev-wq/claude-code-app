@@ -582,3 +582,38 @@ describe("Session with recorded CLI output (2.1.355)", () => {
     );
   });
 });
+
+describe("Session warm-up", () => {
+  it("starts one process, says nothing and sends nothing", () => {
+    const { session, started, events, cli } = setup();
+
+    session.warm();
+    session.warm();
+
+    expect(started).toHaveLength(1);
+    expect(cli().written).toEqual([]);
+    expect(events).toEqual([]);
+    expect(session.state).toBe("idle");
+  });
+
+  it("is used by the first message", () => {
+    const { session, started, cli } = setup();
+    session.warm();
+
+    session.send(hello);
+
+    expect(started).toHaveLength(1);
+    expect(cli().written).toHaveLength(1);
+  });
+
+  it("starts again for the message if the warmed process died", () => {
+    const { session, started, cli, kinds } = setup();
+    session.warm();
+    cli().exit({ code: 1, signal: null });
+
+    session.send(hello);
+
+    expect(started).toHaveLength(2);
+    expect(kinds()).toEqual(["user_message", "status:starting"]);
+  });
+});

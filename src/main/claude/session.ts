@@ -65,6 +65,10 @@ export class Session implements ChatSession {
     this.listeners.push(listener);
   }
 
+  warm(): void {
+    this.transport ??= this.open();
+  }
+
   send(message: OutgoingMessage): Result<void> {
     if (this.isTurnActive()) {
       return err("SESSION_BUSY", "A reply is still in progress");
