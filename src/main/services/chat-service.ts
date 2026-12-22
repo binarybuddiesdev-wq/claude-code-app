@@ -156,9 +156,12 @@ export class ChatService {
     chatId: string,
     requestId: string,
   ): Promise<Result<{ content: string | null }>> {
+    const chat = this.chats.get(chatId);
     const path = this.deps.manager.find(chatId)?.pendingFile(requestId);
-    if (path === undefined) return err("NOT_FOUND", "No pending file change");
-    const read = await this.deps.files.read(path);
+    if (chat === undefined || path === undefined) {
+      return err("NOT_FOUND", "No pending file change");
+    }
+    const read = await this.deps.files.read(chat.cwd, path);
     return read.ok ? ok({ content: read.value }) : read;
   }
 

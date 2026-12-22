@@ -61,8 +61,12 @@ export function ApprovalCard(props: {
   const showChange = useCallback(() => {
     setChangeShown(true);
   }, []);
+  // The diff reads these as text; anything else is shown as it came (S25).
   const fileTool =
-    toolName === "Write" || toolName === "Edit" ? toolName : undefined;
+    (toolName === "Write" || toolName === "Edit") &&
+    (MAIN_FIELDS[toolName] ?? []).every((key) => typeof input[key] === "string")
+      ? toolName
+      : undefined;
 
   useEffect(() => {
     if (!isActive || decision !== undefined) return;

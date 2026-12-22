@@ -4,6 +4,7 @@ import {
   rmSync,
   symlinkSync,
   writeFileSync,
+  linkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,7 +19,7 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-const read = (path: string) => createTextFiles().read(path);
+const read = (path: string) => createTextFiles().read(root, path);
 const file = (name: string, content: string | Buffer) => {
   const path = join(root, name);
   writeFileSync(path, content);
@@ -58,6 +59,25 @@ describe("text files for the approval card (S25)", () => {
         mkdirSync(join(root, "to"));
         symlinkSync(join(root, "to"), join(root, "link"), "junction");
         return join(root, "link");
+      },
+    ],
+    ["a file outside the folder", () => join(root, "..", "other.txt")],
+    ["an alternate data stream", () => `${file("s.txt", "x")}::$DATA`],
+    ["a name with a trailing dot", () => `${file(".credentials.json", "{}")}.`],
+    [
+      "a file under a linked folder",
+      () => {
+        mkdirSync(join(root, "real"));
+        file(join("real", "a.txt"), "x");
+        symlinkSync(join(root, "real"), join(root, "via"), "junction");
+        return join(root, "via", "a.txt");
+      },
+    ],
+    [
+      "a second name of another file",
+      () => {
+        linkSync(file("one.txt", "x"), join(root, "two.txt"));
+        return join(root, "two.txt");
       },
     ],
   ])("refuses %s", async (_name, path) => {

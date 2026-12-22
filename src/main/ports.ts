@@ -170,6 +170,6 @@ export interface SettingsStore {
 }
 
 export interface TextFiles {
-  /** Null when there is no such file; an error for one that must not be shown. */
-  read(path: string): Promise<Result<string | null>>;
+  /** Null when there is no such file; an error outside `folder` or if unsafe. */
+  read(folder: string, path: string): Promise<Result<string | null>>;
 }

@@ -111,8 +111,9 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   absolute path, the whole diff. Nothing is truncated without a visible "Show all"
   control, and control characters and bidirectional-override characters in commands and
   paths are shown as visible escapes.
-  The current file is read only for a pending request, never Claude's credentials file,
-  a network path or a link.
+  The current file is read only for a pending request and only inside the chat's
+  folder: no link on the way, no second hard link, no network path, never Claude's
+  credentials file.
 - **S26 MUST** No approval button has default focus, Enter and Space do not allow, and
   the buttons are disabled for 500 ms after the card appears so a stray click or
   keystroke cannot approve.

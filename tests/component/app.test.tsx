@@ -920,3 +920,23 @@ describe("activity rows (F3)", () => {
     expect(summaries()).toEqual(["Thinking", "Used Writea · Denied"]);
   });
 });
+
+describe("an unusual file request (S25)", () => {
+  it("shows the raw input when a field is not text", async () => {
+    const { emit, api } = await chatting();
+
+    emit({
+      kind: "approval_request",
+      requestId: "r1",
+      toolUseId: "t1",
+      toolName: "Write",
+      input: { file_path: "a.txt", content: { hidden: "payload" } },
+      canAlwaysAllow: false,
+    });
+
+    expect(
+      screen.getByRole("group", { name: /^Allow Claude/ }).textContent,
+    ).toContain('"hidden": "payload"');
+    expect(api.calls.join()).not.toContain("currentFile");
+  });
+});
