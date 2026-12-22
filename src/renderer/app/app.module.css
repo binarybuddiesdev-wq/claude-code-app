@@ -3,15 +3,6 @@
   height: 100%;
 }
 
-.sidebar {
-  display: flex;
-  flex: 0 0 var(--sidebar-width);
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  background: var(--bg-sidebar);
-}
-
 .main {
   display: flex;
   flex: 1;
@@ -19,20 +10,47 @@
   min-width: 0;
 }
 
-.header {
+/* The window's drag row. The right side is left free for the Windows buttons. */
+.header,
+.openHeader {
   display: flex;
-  flex: 0 0 48px;
+  flex: 0 0 var(--header-height);
   align-items: center;
-  gap: 12px;
-  padding: 0 16px;
+  gap: 8px;
+  padding: 0 calc(100vw - env(titlebar-area-width, 100vw) + 8px) 0 16px;
+  white-space: nowrap;
+  app-region: drag;
+}
+
+.openHeader {
   border-bottom: 1px solid var(--border);
 }
 
-.header span {
+.header button,
+.openHeader button {
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  height: 28px;
+  margin-left: -8px;
+  padding: 0;
+  app-region: no-drag;
+}
+
+.title,
+.folder {
   overflow: hidden;
-  color: var(--text-muted);
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.title {
+  min-width: 0;
+  max-width: 50ch;
+}
+
+.folder {
+  color: var(--text-muted);
+  app-region: no-drag;
 }
 
 .warning {
@@ -51,25 +69,63 @@
   flex-direction: column;
   align-items: center;
   min-height: 0;
-  padding: 0 16px 16px;
+  padding: 0 16px;
 }
 
 .center {
   justify-content: center;
-  height: 100%;
+}
+
+.start {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: 0 16px;
   overflow: auto;
+}
+
+.newChat {
+  width: 100%;
+  /* The composer starts just under the middle, as in the reference. */
+  margin-top: max(0px, calc(49vh - 110px));
+  max-width: 656px;
+}
+
+.greeting {
+  margin: 0 0 24px;
+  font: 400 32px/1.3 var(--font-display);
+  text-align: center;
+}
+
+.under {
+  display: flex;
+  gap: 8px;
+  height: 40px;
+  padding: 8px 8px 0;
 }
 
 .status {
   width: 100%;
   max-width: var(--content-width);
-  min-height: 1.5em;
-  margin: 8px 0;
+  height: 32px;
+  margin: 0;
+  padding: 4px 16px;
+  overflow: hidden;
   color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@media (max-width: 899px) {
-  .sidebar {
-    flex-basis: 160px;
-  }
+.foot {
+  flex: 0 0 40px;
+}
+
+/* For screens with no header row: the window can still be dragged. */
+.drag {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--header-height);
+  app-region: drag;
 }

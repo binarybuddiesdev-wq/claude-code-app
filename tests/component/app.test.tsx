@@ -7,6 +7,13 @@ import type { ChatEvent } from "../../src/shared/chat";
 import { err, ok } from "../../src/shared/errors";
 import { CHAT_ID, FakeApi, FOLDER } from "../fakes/fake-api";
 
+// jsdom computes no layout, so nothing ever changes size; e2e checks the following.
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 afterEach(cleanup);
 
 async function open(api = new FakeApi()) {
@@ -29,10 +36,19 @@ const box = () =>
 const button = (name: string) =>
   screen.getByRole<HTMLButtonElement>("button", { name });
 
+/** Opens the folder menu and takes one of its entries. */
+async function chooseFolder(
+  user: ReturnType<typeof userEvent.setup>,
+  entry = "Add folder…",
+) {
+  await user.click(button("Choose folder"));
+  await user.click(screen.getByRole("menuitemradio", { name: entry }));
+}
+
 /** A trusted folder chosen and one message sent. */
 async function chatting() {
   const context = await open();
-  await context.user.click(button("Choose folder…"));
+  await chooseFolder(context.user);
   await context.user.click(button("Trust this folder"));
   await context.user.type(box(), "hello{Enter}");
   context.emit(
@@ -93,7 +109,7 @@ describe("folders and trust (F1, S29, S30)", () => {
   it("asks before using a new folder, naming its path and the risk", async () => {
     const { user } = await open();
 
-    await user.click(button("Choose folder…"));
+    await chooseFolder(user);
 
     const dialog = screen.getByRole("alertdialog", {
       name: "Do you trust this folder?",
@@ -107,7 +123,7 @@ describe("folders and trust (F1, S29, S30)", () => {
 
   it("starts nothing when trust is declined", async () => {
     const { user, api } = await open();
-    await user.click(button("Choose folder…"));
+    await chooseFolder(user);
 
     await user.click(button("Cancel"));
     await user.type(box(), "hello{Enter}");
@@ -120,10 +136,10 @@ describe("folders and trust (F1, S29, S30)", () => {
     api.recent = [{ ...FOLDER, trusted: true }];
     const { user } = await open(api);
 
-    await user.click(button("my-project"));
+    await chooseFolder(user, "my-project");
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(screen.getByRole("banner").textContent).toContain(FOLDER.path);
+    expect(button("my-project")).toBeDefined();
   });
 
   it("does nothing when the dialog is cancelled", async () => {
@@ -131,7 +147,7 @@ describe("folders and trust (F1, S29, S30)", () => {
     api.picked = null;
     const { user } = await open(api);
 
-    await user.click(button("Choose folder…"));
+    await chooseFolder(user);
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
@@ -140,7 +156,7 @@ describe("folders and trust (F1, S29, S30)", () => {
 describe("chat (F2, F6)", () => {
   it("sends on Enter and keeps Shift+Enter as a new line", async () => {
     const { user, api } = await open();
-    await user.click(button("Choose folder…"));
+    await chooseFolder(user);
     await user.click(button("Trust this folder"));
 
     await user.type(box(), "one{Shift>}{Enter}{/Shift}two{Enter}");
@@ -224,7 +240,7 @@ describe("chat (F2, F6)", () => {
     const api = new FakeApi();
     api.createResult = err("FOLDER_NOT_TRUSTED", "no");
     const { user } = await open(api);
-    await user.click(button("Choose folder…"));
+    await chooseFolder(user);
     await user.click(button("Trust this folder"));
 
     await user.type(box(), "hello{Enter}");
@@ -238,7 +254,7 @@ describe("chat (F2, F6)", () => {
   it("starts a new chat from the sidebar and with Ctrl+N", async () => {
     const { user, api } = await chatting();
 
-    await user.click(button("New chat"));
+    await user.click(button("New"));
 
     expect(api.calls).toContain("chats.stop");
     expect(screen.queryByRole("log")).toBeNull();
@@ -337,5 +353,71 @@ describe("rendering replies safely", () => {
     await user.click(button("Copy message"));
 
     expect(button("Copy message").textContent).toBe("Copy failed");
+  });
+});
+
+describe("layout (05-UI §4, §7)", () => {
+  it("toggles the sidebar from its buttons and with Ctrl+B", async () => {
+    const { user } = await open();
+
+    await user.click(button("Close sidebar"));
+    expect(screen.queryByRole("navigation")).toBeNull();
+    await user.click(button("Open sidebar"));
+    expect(screen.getByRole("navigation")).toBeDefined();
+    await user.keyboard("{Control>}b{/Control}");
+
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+
+  it("closes the sidebar when the window becomes narrow", async () => {
+    await open();
+    const width = window.innerWidth;
+
+    act(() => {
+      window.innerWidth = 800;
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(screen.queryByRole("navigation")).toBeNull();
+
+    act(() => {
+      window.innerWidth = width;
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(screen.getByRole("navigation")).toBeDefined();
+  });
+
+  it("names the open chat in the sidebar and header", async () => {
+    await chatting();
+
+    expect(screen.getByRole("navigation").textContent).toContain("hello");
+    expect(screen.getByRole("banner").textContent).toContain("hello");
+    expect(screen.getByRole("banner").textContent).toContain("my-project");
+  });
+
+  it("works the folder menu from the keyboard", async () => {
+    const api = new FakeApi();
+    api.recent = [{ ...FOLDER, trusted: true }];
+    const { user } = await open(api);
+
+    await user.click(button("Choose folder"));
+    const [first, second] = screen.getAllByRole("menuitemradio");
+    expect(document.activeElement).toBe(first);
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(second);
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(first);
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button("Choose folder"));
+  });
+
+  it("closes the folder menu when focus leaves it", async () => {
+    const { user } = await open();
+    await user.click(button("Choose folder"));
+
+    await user.click(box());
+
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

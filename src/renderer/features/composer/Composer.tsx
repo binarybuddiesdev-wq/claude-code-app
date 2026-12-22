@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Icon } from "../../ui/icons";
 import styles from "./composer.module.css";
 
 export function Composer(props: {
+  /** Two rows on the new-chat screen, one row inside a chat. */
+  readonly layout: "new" | "reply";
   readonly canSend: boolean;
   readonly isBusy: boolean;
-  readonly placeholder: string;
   readonly onSend: (text: string) => void;
   readonly onStop: () => void;
 }) {
@@ -16,11 +18,14 @@ export function Composer(props: {
     setText("");
   };
   return (
-    <div className={styles["composer"]}>
+    <div className={styles[props.layout]}>
       <textarea
         aria-label="Message"
         rows={1}
-        placeholder={props.placeholder}
+        autoFocus
+        placeholder={
+          props.layout === "new" ? "How can I help you today?" : "Reply…"
+        }
         value={text}
         onChange={(event) => {
           setText(event.target.value);
@@ -33,20 +38,30 @@ export function Composer(props: {
           send();
         }}
       />
-      {props.isBusy ? (
-        <button type="button" aria-label="Stop" onClick={props.onStop}>
-          ■
-        </button>
-      ) : (
-        <button
-          type="button"
-          aria-label="Send"
-          disabled={!isReady}
-          onClick={send}
-        >
-          ↑
-        </button>
-      )}
+      <div className={styles["buttons"]}>
+        {props.isBusy ? (
+          <button
+            type="button"
+            className={styles["send"]}
+            aria-label="Stop"
+            title="Stop (Esc)"
+            onClick={props.onStop}
+          >
+            <Icon name="stop" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={styles["send"]}
+            aria-label="Send"
+            title="Send (Enter)"
+            disabled={!isReady}
+            onClick={send}
+          >
+            <Icon name="arrowUp" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

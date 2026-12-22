@@ -5,6 +5,7 @@ import {
   clipboard,
   dialog,
   ipcMain,
+  nativeTheme,
   net,
   protocol,
   session,
@@ -41,6 +42,7 @@ import {
   devServerOriginFrom,
   isTrustedSender,
   registerAppProtocol,
+  titleBarColors,
 } from "./security";
 
 /** Composition root: builds every object, wires them together and starts the app. */
@@ -157,6 +159,13 @@ function main(): void {
     const window = createMainWindow(BrowserWindow, {
       preloadPath: join(import.meta.dirname, "../preload/index.cjs"),
       isPackaged: app.isPackaged,
+      isDark: nativeTheme.shouldUseDarkColors,
+    });
+    nativeTheme.on("updated", () => {
+      const colors = titleBarColors(nativeTheme.shouldUseDarkColors);
+      if (window.isDestroyed()) return;
+      window.setTitleBarOverlay(colors);
+      window.setBackgroundColor(colors.color);
     });
     mainWindow = window;
     applyNavigationGuards(window.webContents);

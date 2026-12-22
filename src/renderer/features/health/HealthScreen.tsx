@@ -8,6 +8,7 @@ export function HealthScreen(props: {
 }) {
   return (
     <main className={styles["center"]}>
+      <div className={styles["drag"]} />
       <h1>{ERROR_MESSAGES[props.code]}</h1>
       {props.code === "CLAUDE_NOT_FOUND" && (
         <p>

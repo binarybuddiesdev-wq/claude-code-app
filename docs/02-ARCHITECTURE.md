@@ -121,7 +121,7 @@ Requests (renderer → main):
 | Function | Purpose |
 |---|---|
 | `health.check()` | F12 result |
-| `folders.pick()` | Opens the native dialog in main; returns `{folderId, name, trusted}` |
+| `folders.pick()` | Opens the native dialog in main; returns `{folderId, name, path, trusted}`, or null when cancelled |
 | `folders.listRecent()` / `folders.trust(folderId)` | Recent list, record trust |
 | `chats.list()` / `chats.search(query)` | Sidebar data |
 | `chats.create({folderId})` | New chat; returns the chat |

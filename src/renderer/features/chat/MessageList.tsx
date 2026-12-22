@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "../../stores/apply-event";
 import type { Copy } from "../../ui/CopyButton";
+import { Icon } from "../../ui/icons";
 import styles from "./chat.module.css";
 import { Message } from "./Message";
 
@@ -14,16 +15,25 @@ export function MessageList(props: {
   readonly onCopy: Copy;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const column = useRef<HTMLDivElement>(null);
   const [isFollowing, setFollowing] = useState(true);
 
   const toBottom = () => {
     const element = scroller.current;
     if (element !== null) element.scrollTop = element.scrollHeight;
   };
-  // Follows the stream only while the reader is at the bottom (05 §6).
+  // Follows only while the reader is at the bottom (05 §6). It watches sizes, because
+  // text, highlighting and window changes all grow the content after React has run.
   useEffect(() => {
-    if (isFollowing) toBottom();
-  }, [props.items, isFollowing]);
+    if (!isFollowing) return;
+    const observer = new ResizeObserver(toBottom);
+    for (const element of [scroller.current, column.current]) {
+      if (element !== null) observer.observe(element);
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [isFollowing]);
 
   return (
     <div
@@ -35,7 +45,7 @@ export function MessageList(props: {
         );
       }}
     >
-      <div className={styles["column"]} role="log">
+      <div className={styles["column"]} ref={column} role="log">
         {props.items.map((item) => (
           <Message
             key={item.id}
@@ -56,7 +66,7 @@ export function MessageList(props: {
             toBottom();
           }}
         >
-          ↓
+          <Icon name="arrowDown" />
         </button>
       )}
     </div>

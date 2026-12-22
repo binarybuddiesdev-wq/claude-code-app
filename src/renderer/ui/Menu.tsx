@@ -1,0 +1,94 @@
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Icon } from "./icons";
+import styles from "./menu.module.css";
+
+export interface MenuItem {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: ReactNode;
+  /** Shown on hover, for labels that are shortened. */
+  readonly hint?: string;
+  readonly isSelected?: boolean;
+  readonly onSelect: () => void;
+}
+
+/** A button that opens a list of choices: arrows move, Escape and leaving close it. */
+export function Menu(props: {
+  readonly label: string;
+  readonly button: ReactNode;
+  readonly items: readonly MenuItem[];
+}) {
+  const [isOpen, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!isOpen) return;
+    if (event.key === "Escape") {
+      // Escape also stops a reply; with a menu open it only closes the menu.
+      event.stopPropagation();
+      close();
+      return;
+    }
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step === undefined) return;
+    event.preventDefault();
+    const items = [...(list.current?.querySelectorAll("button") ?? [])];
+    const at = items.findIndex((item) => item === document.activeElement);
+    items.at((at + step + items.length) % items.length)?.focus();
+  };
+
+  return (
+    <div
+      className={styles["root"]}
+      onKeyDown={onKeyDown}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <button
+        type="button"
+        ref={trigger}
+        className={styles["trigger"]}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        onClick={() => {
+          setOpen(!isOpen);
+        }}
+      >
+        {props.button}
+      </button>
+      {isOpen && (
+        <div
+          className={styles["list"]}
+          role="menu"
+          aria-label={props.label}
+          ref={list}
+        >
+          {props.items.map((item, index) => (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={item.isSelected ?? false}
+              title={item.hint}
+              autoFocus={index === 0}
+              onClick={() => {
+                close();
+                item.onSelect();
+              }}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+              {item.isSelected === true && <Icon name="check" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

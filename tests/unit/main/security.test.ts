@@ -226,6 +226,7 @@ describe("createMainWindow", () => {
     const window = createMainWindow(FakeWindow, {
       preloadPath: "preload.cjs",
       isPackaged: true,
+      isDark: true,
     });
 
     expect(window.options.webPreferences).toEqual(
@@ -237,6 +238,7 @@ describe("createMainWindow", () => {
     const window = createMainWindow(FakeWindow, {
       preloadPath: "p.cjs",
       isPackaged: false,
+      isDark: false,
     });
 
     expect(window.options).toMatchObject({
@@ -244,6 +246,23 @@ describe("createMainWindow", () => {
       minWidth: 720,
       minHeight: 520,
       show: false,
+    });
+  });
+
+  it.each([
+    [true, "#191919"],
+    [false, "#faf9f5"],
+  ])("paints its own top row, dark: %s (05-UI §4)", (isDark, color) => {
+    const window = createMainWindow(FakeWindow, {
+      preloadPath: "p.cjs",
+      isPackaged: false,
+      isDark,
+    });
+
+    expect(window.options).toMatchObject({
+      backgroundColor: color,
+      titleBarStyle: "hidden",
+      titleBarOverlay: { color, height: 43 },
     });
   });
 });

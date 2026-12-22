@@ -126,8 +126,12 @@ export function createAppStore(api: Api, schedule: Schedule) {
     const { pendingTrust } = getState();
     if (pendingTrust === null) return;
     const trusted = await api.folders.trust(pendingTrust.folderId);
-    if (trusted.ok) selectFolder(trusted.value);
-    else setState({ pendingTrust: null, folderError: trusted.error.code });
+    if (!trusted.ok) {
+      setState({ pendingTrust: null, folderError: trusted.error.code });
+      return;
+    }
+    selectFolder(trusted.value);
+    await loadRecent();
   }
 
   async function newChat(): Promise<void> {

@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useDeferredValue } from "react";
 import type { Item } from "../../stores/apply-event";
 import { CopyButton, type Copy } from "../../ui/CopyButton";
 import { ERROR_MESSAGES } from "../health/error-messages";
@@ -18,22 +18,12 @@ export const Message = memo(function Message(props: {
       return <div className={styles["user"]}>{item.text}</div>;
     case "assistant":
       return (
-        <div className={styles[item.isStreaming ? "streaming" : "assistant"]}>
-          <Markdown
-            text={item.text}
-            onOpenLink={props.onOpenLink}
-            onCopy={props.onCopy}
-          />
-          {!item.isStreaming && (
-            <div className={styles["actions"]}>
-              <CopyButton
-                text={item.text}
-                label="Copy message"
-                onCopy={props.onCopy}
-              />
-            </div>
-          )}
-        </div>
+        <Reply
+          text={item.text}
+          isStreaming={item.isStreaming}
+          onOpenLink={props.onOpenLink}
+          onCopy={props.onCopy}
+        />
       );
     case "notice":
       return (
@@ -52,3 +42,31 @@ export const Message = memo(function Message(props: {
       return <div className={styles["muted"]}>Stopped</div>;
   }
 });
+
+function Reply(props: {
+  readonly text: string;
+  readonly isStreaming: boolean;
+  readonly onOpenLink: (url: string) => void;
+  readonly onCopy: Copy;
+}) {
+  // A long reply is re-parsed at low priority, so typing stays responsive (05 §8).
+  const text = useDeferredValue(props.text);
+  return (
+    <div className={styles[props.isStreaming ? "streaming" : "assistant"]}>
+      <Markdown
+        text={text}
+        onOpenLink={props.onOpenLink}
+        onCopy={props.onCopy}
+      />
+      {!props.isStreaming && (
+        <div className={styles["actions"]}>
+          <CopyButton
+            text={props.text}
+            label="Copy message"
+            onCopy={props.onCopy}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

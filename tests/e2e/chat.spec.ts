@@ -9,17 +9,21 @@ test("a folder is used only after it is trusted (F1, S29, S30)", async ({
   sandbox,
 }) => {
   const box = page.getByRole("textbox", { name: "Message" });
-  await page.getByRole("button", { name: "Choose folder…" }).click();
+  const addFolder = async () => {
+    await page.getByRole("button", { name: "Choose folder" }).click();
+    await page.getByRole("menuitemradio", { name: "Add folder…" }).click();
+  };
+  await addFolder();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText(sandbox.project);
 
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await box.fill("hello");
-  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Send" })).toBeHidden();
 
-  await page.getByRole("button", { name: "Choose folder…" }).click();
+  await addFolder();
   await dialog.getByRole("button", { name: "Trust this folder" }).click();
-  await expect(page.getByRole("banner")).toContainText(sandbox.project);
+  await expect(page.getByRole("button", { name: "project" })).toBeVisible();
 });
 
 test("a reply renders markdown, shows HTML as text and runs nothing (F2, S10, S11)", async ({
@@ -82,7 +86,7 @@ test("code and messages can be copied although S5 denies every permission", asyn
 test("Stop ends a long reply and the next message works (F6)", async ({
   appPage: page,
 }) => {
-  await page.getByRole("button", { name: "New chat" }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
   const box = page.getByRole("textbox", { name: "Message" });
   await box.fill("slow");
   await page.keyboard.press("Enter");
@@ -96,10 +100,30 @@ test("Stop ends a long reply and the next message works (F6)", async ({
   await expect(page.getByRole("table")).toBeVisible();
 });
 
+test("the view stays at the newest text when the window shrinks (05 §6)", async ({
+  appPage: page,
+  electronApp: app,
+}) => {
+  const resize = (width: number, height: number) =>
+    app.evaluate(
+      (electron, size) => {
+        electron.BrowserWindow.getAllWindows()[0]?.setContentSize(...size);
+      },
+      [width, height] as const,
+    );
+
+  await resize(720, 520);
+
+  await expect(
+    page.getByRole("button", { name: "Copy message" }).last(),
+  ).toBeInViewport();
+  await resize(1200, 800);
+});
+
 test("a permission request waits for the user and can be stopped (S23)", async ({
   appPage: page,
 }) => {
-  await page.getByRole("button", { name: "New chat" }).click();
+  await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByRole("textbox", { name: "Message" }).fill("approve");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Waiting for approval/)).toBeVisible();

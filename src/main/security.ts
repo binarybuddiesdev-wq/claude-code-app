@@ -41,10 +41,23 @@ export function buildWebPreferences(options: {
   };
 }
 
+/** 05-UI §4: the app draws its own top row; Windows draws only its three buttons. */
+export function titleBarColors(isDark: boolean) {
+  // --bg-app and --text from renderer/styles/tokens.css.
+  return isDark
+    ? { color: "#191919", symbolColor: "#f2f2f2" }
+    : { color: "#faf9f5", symbolColor: "#141413" };
+}
+
+/** One pixel less than the header, so its bottom line stays visible. */
+const TITLE_BAR_HEIGHT = 43;
+
 /** The only way the app builds its window, so the S1 preferences cannot be bypassed. */
 export function createMainWindow<Window>(
   windowConstructor: new (options: BrowserWindowConstructorOptions) => Window,
-  options: Parameters<typeof buildWebPreferences>[0],
+  options: Parameters<typeof buildWebPreferences>[0] & {
+    readonly isDark: boolean;
+  },
 ): Window {
   return new windowConstructor({
     title: "Claude Code App",
@@ -53,6 +66,13 @@ export function createMainWindow<Window>(
     minWidth: 720,
     minHeight: 520,
     show: false,
+    // Painted before the page is, so a dark theme never flashes white.
+    backgroundColor: titleBarColors(options.isDark).color,
+    titleBarStyle: "hidden",
+    titleBarOverlay: {
+      ...titleBarColors(options.isDark),
+      height: TITLE_BAR_HEIGHT,
+    },
     webPreferences: buildWebPreferences(options),
   });
 }

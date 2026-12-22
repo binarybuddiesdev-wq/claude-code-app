@@ -24,39 +24,54 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const folderError = useSelector(store, (state) => state.folderError);
   const isNew = items.length === 0;
 
-  return (
-    <main className={styles[isNew ? "center" : "chat"]}>
-      {isNew ? (
-        <>
-          <h1>What shall we work on?</h1>
-          <FolderChooser
-            selected={folder}
-            recent={recent}
-            onPick={() => void store.pickFolder()}
-            onSelect={store.selectFolder}
-          />
+  const statusLine = (
+    <p className={styles["status"]} aria-live="polite">
+      {STATUS_TEXT[status]}
+    </p>
+  );
+  const composer = (
+    <Composer
+      layout={isNew ? "new" : "reply"}
+      canSend={folder !== null}
+      isBusy={status !== "idle"}
+      onSend={(text) => void store.send(text)}
+      onStop={() => void store.stop()}
+    />
+  );
+
+  if (isNew) {
+    return (
+      <main className={styles["start"]}>
+        <div className={styles["newChat"]}>
+          <h1 className={styles["greeting"]}>What shall we work on?</h1>
+          {composer}
+          <div className={styles["under"]}>
+            <FolderChooser
+              selected={folder}
+              recent={recent}
+              onPick={() => void store.pickFolder()}
+              onSelect={store.selectFolder}
+            />
+          </div>
           {folderError !== null && (
             <p role="alert">{ERROR_MESSAGES[folderError]}</p>
           )}
-        </>
-      ) : (
-        <MessageList
-          items={items}
-          onOpenLink={store.openLink}
-          onRetry={store.retry}
-          onCopy={store.copy}
-        />
-      )}
-      <p className={styles["status"]} aria-live="polite">
-        {STATUS_TEXT[status]}
-      </p>
-      <Composer
-        canSend={folder !== null}
-        isBusy={status !== "idle"}
-        placeholder={isNew ? "How can I help you today?" : "Reply to Claude…"}
-        onSend={(text) => void store.send(text)}
-        onStop={() => void store.stop()}
+          {statusLine}
+        </div>
+      </main>
+    );
+  }
+  return (
+    <main className={styles["chat"]}>
+      <MessageList
+        items={items}
+        onOpenLink={store.openLink}
+        onRetry={store.retry}
+        onCopy={store.copy}
       />
+      {statusLine}
+      {composer}
+      <div className={styles["foot"]} />
     </main>
   );
 }

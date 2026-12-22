@@ -1,30 +1,67 @@
-.composer {
+.new,
+.reply {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
   width: 100%;
-  max-width: var(--content-width);
-  padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-input);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow);
 }
 
-.composer:focus-within {
-  border-color: var(--accent);
+.new {
+  flex-direction: column;
+  min-height: 102px;
+  padding: 16px 12px 8px 16px;
 }
 
-.composer textarea {
-  flex: 1;
+.reply {
+  align-items: flex-end;
+  max-width: var(--content-width);
+  padding: 7px 8px 7px 16px;
+}
+
+.new textarea,
+.reply textarea {
   /* Grows with the text up to ten lines, then scrolls (05 §5). */
   field-sizing: content;
-  max-height: 16em;
+  width: 100%;
+  max-height: 15em;
+  padding: 0;
   border: 0;
   outline: 0;
   resize: none;
   background: transparent;
   color: var(--text);
   font: inherit;
-  line-height: 1.6;
+}
+
+.new textarea {
+  flex: 1;
+}
+
+.reply textarea {
+  flex: 1;
+  padding: 3px 0;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  height: 28px;
+}
+
+.send,
+.send:hover:not(:disabled) {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Nothing to send: the button keeps its place but is not shown. */
+.send:disabled {
+  visibility: hidden;
 }

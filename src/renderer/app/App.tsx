@@ -4,9 +4,11 @@ import { HealthScreen } from "../features/health/HealthScreen";
 import { Sidebar } from "../features/sidebar/Sidebar";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
+import { Icon } from "../ui/icons";
 import styles from "./app.module.css";
 import { ChatScreen } from "./ChatScreen";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { useSidebar } from "./use-sidebar";
 
 export function App({ store }: { readonly store: AppStore }) {
   const health = useSelector(store, (state) => state.health);
@@ -16,6 +18,13 @@ export function App({ store }: { readonly store: AppStore }) {
   );
   const folder = useSelector(store, (state) => state.folder);
   const pendingTrust = useSelector(store, (state) => state.pendingTrust);
+  const chatTitle = useSelector(store, (state) => {
+    const first = state.chat.items[0];
+    // F8: the first 50 characters of the first message.
+    return first?.kind === "user" ? first.text.slice(0, 50) : null;
+  });
+  const sidebar = useSidebar();
+  const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
   const chatKey = useSelector(store, (state) => state.chatId ?? "new");
 
@@ -23,6 +32,10 @@ export function App({ store }: { readonly store: AppStore }) {
     const onKey = (event: KeyboardEvent) => {
       if (store.getState().pendingTrust !== null) return;
       if (event.key === "Escape") void store.stop();
+      if (event.ctrlKey && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        toggleSidebar();
+      }
       if (event.ctrlKey && event.key.toLowerCase() === "n") {
         event.preventDefault();
         void store.newChat();
@@ -32,10 +45,15 @@ export function App({ store }: { readonly store: AppStore }) {
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [store]);
+  }, [store, toggleSidebar]);
 
   if (health.kind === "checking") {
-    return <main className={styles["center"]}>Checking Claude Code…</main>;
+    return (
+      <main className={styles["center"]}>
+        <div className={styles["drag"]} />
+        Checking Claude Code…
+      </main>
+    );
   }
   if (health.kind === "failed") {
     return (
@@ -45,13 +63,33 @@ export function App({ store }: { readonly store: AppStore }) {
   return (
     <ErrorBoundary>
       <div className={styles["shell"]} inert={pendingTrust !== null}>
-        <Sidebar onNewChat={() => void store.newChat()} />
+        {sidebar.isOpen && (
+          <Sidebar
+            chatTitle={chatTitle}
+            onToggle={toggleSidebar}
+            onNewChat={() => void store.newChat()}
+          />
+        )}
         <div className={styles["main"]}>
-          <header className={styles["header"]}>
-            {folder !== null && (
+          <header
+            className={styles[chatTitle === null ? "header" : "openHeader"]}
+          >
+            {!sidebar.isOpen && (
+              <button
+                type="button"
+                aria-label="Open sidebar"
+                title="Open sidebar (Ctrl+B)"
+                onClick={toggleSidebar}
+              >
+                <Icon name="sidebar" />
+              </button>
+            )}
+            {chatTitle !== null && folder !== null && (
               <>
-                <strong>{folder.name}</strong>
-                <span title={folder.path}>{folder.path}</span>
+                <strong className={styles["title"]}>{chatTitle}</strong>
+                <span className={styles["folder"]} title={folder.path}>
+                  {folder.name}
+                </span>
               </>
             )}
           </header>

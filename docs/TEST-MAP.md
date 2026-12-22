@@ -1,38 +1,43 @@
 # Test map
 
 Which test covers each requirement (`07-CODE-DESIGN.md` §8.1). A row with no test says why.
-Update it in the same commit as the code. State: end of Phase 1.
+Update it in the same commit as the code. State: end of Phase 2.
 
 Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ipc/register.test.ts` ·
 **e2e** `tests/e2e/security-baseline.spec.ts` · **pkg** `tests/unit/tooling/package-json.test.ts` ·
 **lint** `tests/unit/tooling/lint-rules.test.ts` ·
-**bridge** `tests/unit/main/claude/*.test.ts` · **contract** `tests/contract/cli.test.ts`.
+**bridge** `tests/unit/main/claude/*.test.ts` · **contract** `tests/contract/cli.test.ts` ·
+**ui** `tests/component/app.test.tsx` · **chat** `tests/e2e/chat.spec.ts` ·
+**svc** `tests/unit/main/services/services.test.ts` ·
+**chan** `tests/unit/main/ipc/channels.test.ts` ·
+**store** `tests/unit/main/store/folder-store.test.ts` ·
+**reducer** `tests/unit/renderer/apply-event.test.ts`.
 
 ## Features
 
 | ID | Test |
 |---|---|
-| F1 | none yet: Phase 2 |
-| F2 | none yet: Phase 2 |
+| F1 | ui, chat, svc, store |
+| F2 | ui, chat, reducer |
 | F3 to F5 | none yet: Phase 3 |
-| F6 | none yet: Phase 2 |
+| F6 | ui, chat, reducer, bridge `session`, contract |
 | F7 | none yet: Phase 5 |
 | F8, F9 | none yet: Phase 4 |
 | F10, F11 | none yet: Phase 6 |
-| F12 | none yet: Phase 2 |
+| F12 | ui, chat (missing install), svc |
 | F13 | none yet: Phase 6 |
 
 ## Acceptance criteria
 
 | ID | Test |
 |---|---|
-| A1 | none yet: Phase 2, installer part Phase 7 |
-| A2, A5 | none yet: Phase 2 |
+| A1 | manual: the owner checks that no console window appears. Installer part: Phase 7 |
+| A2, A5 | chat (scripted), contract; checked by hand once against the real CLI in Phase 2 |
 | A3, A4 | none yet: Phase 3 |
 | A6 | none yet: Phase 5 |
 | A7, A8 | none yet: Phase 4 |
 | A9 | none yet: Phase 7 |
-| A10 | manual comparison with screenshots: Phase 6 |
+| A10 | manual comparison with screenshots: started in Phase 2, completed in Phase 6 |
 
 ## Security controls
 
@@ -47,18 +52,21 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | S7 | sec (`devTools` off when packaged). Packaged-build check: Phase 7 |
 | S8 | manual: the code registers no OS scheme or file association and reads no arguments. Installer check: Phase 7 |
 | S9 | e2e (second launch exits, one window) |
-| S10 to S13 | none yet: Phase 2 |
+| S10, S11 | ui, chat |
+| S12 | ui, chat, chan |
+| S13 | none yet: tool results are not shown until Phase 3 |
 | S14 | e2e (only the typed api, no `ipcRenderer`) |
-| S15 | reg (sender and payload), sec (`isTrustedSender`). Per channel: from Phase 2 |
-| S16, S17 | none yet: no channels before Phase 2 |
+| S15 | reg (sender and payload), sec (`isTrustedSender`), chan (each channel) |
+| S16 | chan (ids only; the renderer sends no path) |
+| S17 | none yet: no attachments before Phase 5 |
 | S18 | bridge `transport` (argument array, real process), `protocol` (user text stays inside one JSON line) |
 | S19 | bridge `locate` |
 | S20 | bridge `args` |
 | S21 | bridge `env` |
-| S22 | bridge `transport` (process tree), contract (none left running). App quit: none yet, no window wiring |
+| S22 | bridge `transport` (process tree), contract (none left running). App quit: manual |
 | S23, S24 | bridge `session`; contract (Deny leaves no file). Card side: Phase 3 |
 | S25 to S28 | none yet: Phase 3 (`protocol` sends the input back unchanged) |
-| S29, S30 | none yet: Phase 2 |
+| S29, S30 | ui, chat, svc, store |
 | S31 to S34 | none yet: Phase 5 |
 | S35 to S37 | none yet: network and credential checks, Phase 7 |
 | S38, S40 | none yet: Phase 4 |
@@ -79,12 +87,13 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | `SESSION_BUSY` | bridge `session` |
 | `NOT_FOUND` | bridge `session` |
 | `IO_ERROR` | `tests/unit/shared/errors.test.ts` (constructor only; no producer yet) |
+| `FOLDER_NOT_TRUSTED` | svc, bridge `locate`, ui |
 | All other codes | none yet: no producer; arrives with the phase that returns them |
 
 ## Event kinds and IPC channels
 
-Each kind has its converter or session test in bridge (`protocol`, `session`). Reducer
-tests arrive with the reducer in Phase 2. No IPC channels exist yet.
+Each kind has its converter or session test in bridge (`protocol`, `session`) and its
+view in **reducer**. Every IPC channel has its accepted and rejected payload in **chan**.
 
 | Kind | Also in contract |
 |---|---|

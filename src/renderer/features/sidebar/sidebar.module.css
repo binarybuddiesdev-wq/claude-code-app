@@ -1,0 +1,80 @@
+.sidebar {
+  display: flex;
+  flex: 0 0 var(--sidebar-width);
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg-sidebar);
+}
+
+.top {
+  display: flex;
+  flex: 0 0 var(--header-height);
+  align-items: center;
+  padding: 0 8px;
+  app-region: drag;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  app-region: no-drag;
+}
+
+.row,
+.selected {
+  display: flex;
+  flex: 0 0 32px;
+  align-items: center;
+  gap: 10px;
+  margin: 0 8px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.selected,
+.selected:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+
+.selected span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top + button {
+  margin-top: 5px;
+}
+
+.label {
+  margin: 0;
+  padding: 24px 18px 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  padding: 32px 16px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.footer {
+  display: flex;
+  flex: 0 0 var(--header-height);
+  align-items: center;
+  margin-top: auto;
+  padding: 0 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+}

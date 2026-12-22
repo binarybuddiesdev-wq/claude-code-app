@@ -1,5 +1,6 @@
 import type { Folder } from "../../../shared/ipc";
-import styles from "./folders.module.css";
+import { Icon } from "../../ui/icons";
+import { Menu } from "../../ui/Menu";
 
 export function FolderChooser(props: {
   readonly selected: Folder | null;
@@ -7,25 +8,35 @@ export function FolderChooser(props: {
   readonly onPick: () => void;
   readonly onSelect: (folder: Folder) => void;
 }) {
+  const { selected, recent } = props;
   return (
-    <div className={styles["chooser"]}>
-      <button type="button" onClick={props.onPick}>
-        Choose folder…
-      </button>
-      {props.recent.map((folder) => (
-        <button
-          key={folder.folderId}
-          type="button"
-          className={styles["chip"]}
-          title={folder.path}
-          aria-pressed={folder.folderId === props.selected?.folderId}
-          onClick={() => {
+    <Menu
+      label="Folders"
+      button={
+        <>
+          <Icon name="folder" />
+          {selected?.name ?? "Choose folder"}
+          <Icon name="chevronDown" />
+        </>
+      }
+      items={[
+        ...recent.map((folder) => ({
+          id: folder.folderId,
+          label: folder.name,
+          hint: folder.path,
+          icon: <Icon name="folder" />,
+          isSelected: folder.folderId === selected?.folderId,
+          onSelect: () => {
             props.onSelect(folder);
-          }}
-        >
-          {folder.name}
-        </button>
-      ))}
-    </div>
+          },
+        })),
+        {
+          id: "add",
+          label: "Add folder…",
+          icon: <Icon name="plus" />,
+          onSelect: props.onPick,
+        },
+      ]}
+    />
   );
 }
