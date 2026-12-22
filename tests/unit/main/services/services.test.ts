@@ -436,6 +436,20 @@ describe("ChatService with the real session manager", () => {
       expect(context.started.at(-1)?.start).toMatchObject({ isResume: true });
     });
 
+    it("starts resuming as soon as a chat is opened, to learn if it is lost", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      context.service.send(chatId, "hi");
+      context.started[0]?.say(said);
+      await context.manager.release(chatId);
+
+      await context.service.open(chatId);
+
+      expect(context.started).toHaveLength(2);
+      expect(context.started[1]?.start).toMatchObject({ isResume: true });
+      expect(context.started[1]?.written).not.toContain("user_message");
+    });
+
     it("closes what was left open when the app stopped", async () => {
       const context = await setup();
       const chatId = await context.create();

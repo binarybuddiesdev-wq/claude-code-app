@@ -242,6 +242,10 @@ export class ChatService {
       }
     }
     if (this.deleting.has(chatId)) return err("NOT_FOUND", "No such chat");
+    // Started now: a lost session says so at once (F9), and a reply comes sooner.
+    if (chat?.isResume === true && !record.sessionLost) {
+      this.sessionFor(chat).warm();
+    }
     return ok({
       title: record.title,
       folderId: record.folderId,
