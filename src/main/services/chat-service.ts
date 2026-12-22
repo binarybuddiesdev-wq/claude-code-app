@@ -1,6 +1,7 @@
 import type {
   ApprovalDecision,
   Catalog,
+  ChatEvent,
   EffortChoice,
   ModelChoice,
   PermissionMode,
@@ -27,6 +28,11 @@ export interface ChatServiceDependencies {
   readonly manager: SessionManager;
   readonly sink: EventSink;
 }
+
+const hasTranscript = (event: ChatEvent) =>
+  event.kind === "assistant_text" ||
+  event.kind === "tool_call" ||
+  (event.kind === "turn_end" && event.outcome === "done");
 
 interface OpenChat extends SessionChat {
   readonly executable: string;
@@ -59,7 +65,14 @@ export class ChatService {
     const sessionId = crypto.randomUUID();
     // Last wait before the chat is registered, so a later mode change reaches it.
     const settings = await this.deps.settings.get();
-    const chat = { chatId, sessionId, cwd, executable, ...settings };
+    const chat = {
+      chatId,
+      sessionId,
+      cwd,
+      executable,
+      isResume: false,
+      ...settings,
+    };
     this.chats.set(chatId, chat);
     // A slow, older request must not stop the process of a newer one.
     if (request === this.requests) await this.warm(chat);
@@ -203,6 +216,10 @@ export class ChatService {
       const current = this.chats.get(chat.chatId);
       if (event.kind === "mode_changed" && current !== undefined) {
         this.chats.set(chat.chatId, { ...current, mode: event.mode });
+      }
+      // The CLI has the session now, so a later start must resume it.
+      if (hasTranscript(event) && current?.isResume === false) {
+        this.chats.set(chat.chatId, { ...current, isResume: true });
       }
       this.deps.sink.emit(chat.chatId, event);
     });

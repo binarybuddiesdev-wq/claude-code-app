@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { DefaultSessionManager } from "../../../../src/main/claude/manager";
+import type { SessionChat } from "../../../../src/main/ports";
+import { FakeTimers } from "../../../fakes/fake-ports";
+import { FakeLogger } from "../../../fakes/fake-logger";
+import { fakeTransports } from "../../../fakes/fake-transport";
+
+const TEN_MINUTES = 600_000;
+
+function setup() {
+  const timers = new FakeTimers();
+  const manager = new DefaultSessionManager(
+    () => fakeTransports().factory,
+    new FakeLogger(),
+    timers,
+  );
+  const chat = (chatId: string): SessionChat => ({
+    chatId,
+    sessionId: chatId,
+    cwd: "C:\\dev",
+    isResume: false,
+    mode: "auto",
+    model: "default",
+    effort: "default",
+  });
+  const open = (chatId: string) => manager.acquire(chat(chatId), "claude.exe");
+  return { timers, manager, open };
+}
+
+describe("process limits (02 §3)", () => {
+  it("stops a chat that has been idle for ten minutes", () => {
+    const { manager, open, timers } = setup();
+    open("a").warm();
+
+    timers.advance(TEN_MINUTES - 1);
+    expect(manager.find("a")).toBeDefined();
+
+    timers.advance(1);
+    expect(manager.find("a")).toBeUndefined();
+  });
+
+  it("never stops one that is mid-reply", () => {
+    const { manager, open, timers } = setup();
+    open("a").send({ text: "hi", images: [] });
+
+    timers.advance(TEN_MINUTES * 3);
+
+    expect(manager.find("a")).toBeDefined();
+  });
+
+  it("stops the one idle longest to start a fourth", () => {
+    const { manager, open, timers } = setup();
+    for (const id of ["a", "b", "c"]) {
+      open(id);
+      timers.advance(1000);
+    }
+    manager.find("a")?.send({ text: "hi", images: [] });
+
+    open("d");
+
+    expect(
+      ["a", "b", "c", "d"].filter((id) => manager.find(id) !== undefined),
+    ).toEqual(["a", "c", "d"]);
+  });
+
+  it("leaves no timer behind when everything is disposed", async () => {
+    const { manager, open, timers } = setup();
+    open("a");
+
+    await manager.disposeAll();
+
+    expect(timers.pending).toBe(0);
+  });
+});

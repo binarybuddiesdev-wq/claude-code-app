@@ -10,6 +10,7 @@ import {
   FakeFolderStore,
   FakeLocator,
   FakeWorkspace,
+  FakeTimers,
   FakeTextFiles,
   FakeSettingsStore,
 } from "../../../fakes/fake-ports";
@@ -119,10 +120,14 @@ describe("ChatService with the real session manager", () => {
     const sink = new FakeEventSink();
     const { factory, started } = fakeTransports();
     const executables: string[] = [];
-    const manager = new DefaultSessionManager((executable) => {
-      executables.push(executable);
-      return factory;
-    }, new FakeLogger());
+    const manager = new DefaultSessionManager(
+      (executable) => {
+        executables.push(executable);
+        return factory;
+      },
+      new FakeLogger(),
+      new FakeTimers(),
+    );
     const workspace = new FakeWorkspace();
     const files = new FakeTextFiles();
     const settings = new FakeSettingsStore();

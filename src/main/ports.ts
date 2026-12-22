@@ -100,6 +100,13 @@ export interface Clock {
   now(): Date;
 }
 
+export interface Timers {
+  /** Milliseconds on a clock that only moves forward. */
+  now(): number;
+  /** Runs `run` once after `ms`; returns the function that cancels it. */
+  after(ms: number, run: () => void): () => void;
+}
+
 export interface StoredFolder extends Folder {
   readonly lastUsedAt: string;
 }
@@ -140,6 +147,8 @@ export interface SessionChat {
   readonly chatId: string;
   readonly sessionId: string;
   readonly cwd: string;
+  /** The CLI already has this session, so it is resumed (F9). */
+  readonly isResume: boolean;
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
   readonly effort: EffortChoice;

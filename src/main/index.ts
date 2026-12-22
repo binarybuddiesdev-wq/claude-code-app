@@ -22,7 +22,7 @@ import { registerFolderChannels } from "./ipc/folders";
 import { registerHealthChannels } from "./ipc/health";
 import { createHandle } from "./ipc/register";
 import { registerShellChannels } from "./ipc/shell";
-import { systemClock } from "./platform/clock";
+import { systemClock, systemTimers } from "./platform/clock";
 import { createDialogs } from "./platform/dialogs";
 import { ConsoleLogger } from "./platform/logger";
 import { createShell } from "./platform/shell";
@@ -96,6 +96,7 @@ function main(): void {
         ? scriptedTransports
         : createTransportFactory(executable, process.env),
     logger,
+    systemTimers,
   );
   const locator = createClaudeLocator({
     env: process.env,

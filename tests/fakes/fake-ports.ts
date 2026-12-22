@@ -1,5 +1,6 @@
 import type {
   Clock,
+  Timers,
   Dialogs,
   EventSink,
   Shell,
@@ -146,5 +147,31 @@ export class FakeTextFiles implements TextFiles {
   read(_folder: string, path: string): Promise<Result<string | null>> {
     this.paths.push(path);
     return Promise.resolve(ok(this.content));
+  }
+}
+
+export class FakeTimers implements Timers {
+  private time = 0;
+  private readonly waiting = new Set<{ at: number; run: () => void }>();
+
+  get pending(): number {
+    return this.waiting.size;
+  }
+
+  now(): number {
+    return this.time;
+  }
+
+  after(ms: number, run: () => void): () => void {
+    const timer = { at: this.time + ms, run };
+    this.waiting.add(timer);
+    return () => this.waiting.delete(timer);
+  }
+
+  advance(ms: number): void {
+    this.time += ms;
+    for (const timer of [...this.waiting]) {
+      if (timer.at <= this.time && this.waiting.delete(timer)) timer.run();
+    }
   }
 }

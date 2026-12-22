@@ -18,6 +18,7 @@ import {
   FakeLocator,
   FakeShell,
   FakeWorkspace,
+  FakeTimers,
   FakeTextFiles,
   FakeSettingsStore,
 } from "../../../fakes/fake-ports";
@@ -39,6 +40,7 @@ function setup() {
   const manager = new DefaultSessionManager(
     () => fakeTransports().factory,
     logger,
+    new FakeTimers(),
   );
   registerHealthChannels(handle, new HealthService(locator));
   registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
