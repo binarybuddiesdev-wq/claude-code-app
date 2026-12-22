@@ -135,6 +135,7 @@ Requests (renderer → main):
 | `attachments.remove(chatId, attachmentId)` | |
 | `settings.get()` / `settings.set(patch)` | |
 | `shell.openDataFolder()` / `shell.openExternal(url)` | Fixed target; scheme-checked URL |
+| `shell.copyText(text)` | Copy buttons (F2). S5 denies the renderer's clipboard permission, so main writes it, only on a click |
 
 Events (main → renderer), one channel `chat:event`, payload `{chatId, event}`:
 `ChatEvent` is the app's own normalised event (see §6), never a raw CLI line.

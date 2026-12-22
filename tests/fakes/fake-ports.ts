@@ -1,0 +1,95 @@
+import type {
+  Clock,
+  Dialogs,
+  EventSink,
+  Shell,
+  StoredFolder,
+  FolderStore,
+  ClaudeLocator,
+} from "../../src/main/ports";
+import type { ChatEvent } from "../../src/shared/chat";
+import { err, ok, type Result } from "../../src/shared/errors";
+
+export class FakeClock implements Clock {
+  private ticks = 0;
+  /** Each call is one second later than the last. */
+  now(): Date {
+    this.ticks += 1;
+    return new Date(Date.UTC(2026, 0, 1, 0, 0, this.ticks));
+  }
+}
+
+export class FakeFolderStore implements FolderStore {
+  private readonly folders: StoredFolder[] = [];
+  private readonly clock = new FakeClock();
+
+  list(): Promise<Result<readonly StoredFolder[]>> {
+    return Promise.resolve(ok([...this.folders]));
+  }
+
+  get(folderId: string): Promise<Result<StoredFolder>> {
+    const found = this.folders.find((folder) => folder.folderId === folderId);
+    return Promise.resolve(
+      found ? ok(found) : err("NOT_FOUND", "No such folder"),
+    );
+  }
+
+  upsert(path: string, name: string): Promise<Result<StoredFolder>> {
+    const old = this.folders.findIndex((folder) => folder.path === path);
+    const folder: StoredFolder = {
+      folderId: this.folders[old]?.folderId ?? crypto.randomUUID(),
+      path,
+      name,
+      trusted: this.folders[old]?.trusted ?? false,
+      lastUsedAt: this.clock.now().toISOString(),
+    };
+    if (old === -1) this.folders.push(folder);
+    else this.folders[old] = folder;
+    return Promise.resolve(ok(folder));
+  }
+
+  async setTrusted(folderId: string): Promise<Result<StoredFolder>> {
+    const found = await this.get(folderId);
+    if (!found.ok) return found;
+    const trusted = { ...found.value, trusted: true };
+    this.folders[this.folders.indexOf(found.value)] = trusted;
+    return ok(trusted);
+  }
+}
+
+export class FakeDialogs implements Dialogs {
+  folder: string | null = null;
+  pickFolder(): Promise<string | null> {
+    return Promise.resolve(this.folder);
+  }
+}
+
+export class FakeShell implements Shell {
+  readonly opened: string[] = [];
+  readonly copied: string[] = [];
+  copyText(text: string): Promise<void> {
+    this.copied.push(text);
+    return Promise.resolve();
+  }
+  openExternal(url: URL): Promise<void> {
+    this.opened.push(url.href);
+    return Promise.resolve();
+  }
+}
+
+export class FakeEventSink implements EventSink {
+  readonly events: { chatId: string; event: ChatEvent }[] = [];
+  emit(chatId: string, event: ChatEvent): void {
+    this.events.push({ chatId, event });
+  }
+}
+
+export class FakeLocator implements ClaudeLocator {
+  result: Result<{ path: string; version: string }> = ok({
+    path: "C:\\tools\\claude.exe",
+    version: "2.1.355",
+  });
+  locate(): Promise<Result<{ path: string; version: string }>> {
+    return Promise.resolve(this.result);
+  }
+}

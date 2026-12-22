@@ -105,6 +105,12 @@ export default defineConfig(
       "@typescript-eslint/naming-convention": [
         "error",
         { selector: "default", format: ["camelCase"] },
+        // The build-time constant named by 07 §8.
+        {
+          selector: "variable",
+          filter: { regex: "^__E2E__$", match: true },
+          format: null,
+        },
         {
           selector: "variable",
           format: ["camelCase", "UPPER_CASE", "PascalCase"],
@@ -265,7 +271,7 @@ export default defineConfig(
   },
 
   {
-    files: ["tests/unit/**/*.ts", "tests/contract/**/*.ts"],
+    files: ["tests/**/*.test.ts", "tests/**/*.test.tsx"],
     plugins: { vitest },
     rules: {
       "vitest/no-disabled-tests": "error",

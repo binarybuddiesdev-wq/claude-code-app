@@ -5,6 +5,7 @@ import type {
   PermissionMode,
 } from "../shared/chat";
 import type { Result } from "../shared/errors";
+import type { Folder } from "../shared/ipc";
 
 /** Values a log entry may carry: event names, IDs, timings and error codes, never chat content (S39). */
 export type LogFields = Readonly<
@@ -80,4 +81,49 @@ export interface ChatSession {
   onEvent(listener: (event: ChatEvent) => void): void;
   /** Denies open approvals and kills the process (S23). */
   dispose(): Promise<void>;
+}
+
+export interface Clock {
+  now(): Date;
+}
+
+export interface StoredFolder extends Folder {
+  readonly lastUsedAt: string;
+}
+
+/** The folders the app knows and whether the user trusts them (S29). */
+export interface FolderStore {
+  list(): Promise<Result<readonly StoredFolder[]>>;
+  get(folderId: string): Promise<Result<StoredFolder>>;
+  /** Adds the folder, untrusted, or marks a known one as just used. */
+  upsert(path: string, name: string): Promise<Result<StoredFolder>>;
+  setTrusted(folderId: string): Promise<Result<StoredFolder>>;
+}
+
+export interface Dialogs {
+  /** Null when cancelled. */
+  pickFolder(): Promise<string | null>;
+}
+
+export interface Shell {
+  /** The caller has already checked the scheme (S12). */
+  openExternal(url: URL): Promise<void>;
+  copyText(text: string): Promise<void>;
+}
+
+export interface EventSink {
+  emit(chatId: string, event: ChatEvent): void;
+}
+
+export interface SessionChat {
+  readonly chatId: string;
+  readonly sessionId: string;
+  readonly cwd: string;
+}
+
+export interface SessionManager {
+  /** The chat's session, creating it with this executable if there is none. */
+  acquire(chat: SessionChat, executable: string): ChatSession;
+  find(chatId: string): ChatSession | undefined;
+  disposeAll(): Promise<void>;
 }

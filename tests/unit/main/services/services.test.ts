@@ -1,0 +1,242 @@
+import { describe, expect, it } from "vitest";
+import { DefaultSessionManager } from "../../../../src/main/claude/manager";
+import { ChatService } from "../../../../src/main/services/chat-service";
+import { FolderService } from "../../../../src/main/services/folder-service";
+import { HealthService } from "../../../../src/main/services/health-service";
+import { err } from "../../../../src/shared/errors";
+import {
+  FakeDialogs,
+  FakeEventSink,
+  FakeFolderStore,
+  FakeLocator,
+} from "../../../fakes/fake-ports";
+import { FakeLogger } from "../../../fakes/fake-logger";
+import { fakeTransports } from "../../../fakes/fake-transport";
+
+describe("HealthService", () => {
+  it.each([
+    ["2.1.347", false],
+    ["2.1.355", false],
+    ["3.0.0", false],
+    ["2.1.346", true],
+    ["2.0.999", true],
+    ["1.9.9", true],
+  ])("version %s outdated: %s (F12)", async (version, isOutdated) => {
+    const locator = new FakeLocator();
+    locator.result = { ok: true, value: { path: "p", version } };
+
+    expect(await new HealthService(locator).check()).toEqual({
+      ok: true,
+      value: { version, isOutdated },
+    });
+  });
+
+  it("passes CLAUDE_NOT_FOUND on", async () => {
+    const locator = new FakeLocator();
+    locator.result = err("CLAUDE_NOT_FOUND", "gone");
+
+    expect(await new HealthService(locator).check()).toBe(locator.result);
+  });
+});
+
+describe("FolderService", () => {
+  const setup = () => {
+    const store = new FakeFolderStore();
+    const dialogs = new FakeDialogs();
+    return { store, dialogs, service: new FolderService(store, dialogs) };
+  };
+
+  it("returns null when the dialog is cancelled", async () => {
+    expect(await setup().service.pick()).toEqual({ ok: true, value: null });
+  });
+
+  it("adds the picked folder, untrusted, without the store's timestamp", async () => {
+    const { service, dialogs } = setup();
+    dialogs.folder = "C:\\dev\\my-project";
+
+    const picked = await service.pick();
+
+    expect(picked).toEqual({
+      ok: true,
+      value: {
+        folderId: picked.ok ? picked.value?.folderId : undefined,
+        name: "my-project",
+        path: "C:\\dev\\my-project",
+        trusted: false,
+      },
+    });
+  });
+
+  it("names a drive root by its path", async () => {
+    const { service, dialogs } = setup();
+    dialogs.folder = "D:\\";
+
+    expect(await service.pick()).toMatchObject({ value: { name: "D:\\" } });
+  });
+
+  it("lists the ten most recent first (F1)", async () => {
+    const { service, store } = setup();
+    for (let index = 0; index < 12; index += 1) {
+      await store.upsert(`C:\\p${String(index)}`, `p${String(index)}`);
+    }
+
+    const recent = await service.listRecent();
+
+    expect(recent.ok && recent.value.map((folder) => folder.name)).toEqual([
+      "p11",
+      "p10",
+      "p9",
+      "p8",
+      "p7",
+      "p6",
+      "p5",
+      "p4",
+      "p3",
+      "p2",
+    ]);
+  });
+
+  it("records trust", async () => {
+    const { service, dialogs } = setup();
+    dialogs.folder = "C:\\a";
+    const picked = await service.pick();
+    const id = picked.ok ? (picked.value?.folderId ?? "") : "";
+
+    expect(await service.trust(id)).toMatchObject({ value: { trusted: true } });
+    expect(await service.trust("nope")).toMatchObject({
+      error: { code: "NOT_FOUND" },
+    });
+  });
+});
+
+describe("ChatService with the real session manager", () => {
+  async function setup(path = "C:\\dev\\app") {
+    const store = new FakeFolderStore();
+    const locator = new FakeLocator();
+    const sink = new FakeEventSink();
+    const { factory, started } = fakeTransports();
+    const executables: string[] = [];
+    const manager = new DefaultSessionManager((executable) => {
+      executables.push(executable);
+      return factory;
+    }, new FakeLogger());
+    const service = new ChatService({ folders: store, locator, manager, sink });
+    const added = await store.upsert(path, "app");
+    const folderId = added.ok ? added.value.folderId : "";
+    const create = async () => {
+      await store.setTrusted(folderId);
+      const chat = await service.create(folderId);
+      if (!chat.ok) throw new Error(chat.error.message);
+      return chat.value.chatId;
+    };
+    return {
+      store,
+      locator,
+      sink,
+      started,
+      executables,
+      manager,
+      service,
+      folderId,
+      create,
+    };
+  }
+
+  it("refuses an untrusted folder and starts no process (S29)", async () => {
+    const { service, folderId, started } = await setup();
+
+    expect(await service.create(folderId)).toMatchObject({
+      error: { code: "FOLDER_NOT_TRUSTED" },
+    });
+    expect(started).toHaveLength(0);
+  });
+
+  it("refuses an unknown folder and an unknown chat", async () => {
+    const { service } = await setup();
+
+    for (const result of [
+      await service.create("nope"),
+      service.send("nope", "hi"),
+      service.stop("nope"),
+    ]) {
+      expect(result).toMatchObject({ error: { code: "NOT_FOUND" } });
+    }
+  });
+
+  it("passes on a missing claude.exe", async () => {
+    const context = await setup();
+    context.locator.result = err("CLAUDE_NOT_FOUND", "gone");
+    await context.store.setTrusted(context.folderId);
+
+    expect(await context.service.create(context.folderId)).toBe(
+      context.locator.result,
+    );
+  });
+
+  it("refuses a folder that holds the claude.exe it would run (S19)", async () => {
+    const context = await setup("C:\\Tools");
+    await context.store.setTrusted(context.folderId);
+
+    expect(await context.service.create(context.folderId)).toMatchObject({
+      error: { code: "FOLDER_NOT_TRUSTED" },
+    });
+  });
+
+  it("starts no process until the first message, then forwards events", async () => {
+    const { service, create, started, sink, executables } = await setup();
+    const chatId = await create();
+    expect(started).toHaveLength(0);
+
+    expect(service.send(chatId, "hi").ok).toBe(true);
+
+    expect(executables).toEqual(["C:\\tools\\claude.exe"]);
+    expect(started[0]?.start).toMatchObject({
+      cwd: "C:\\dev\\app",
+      mode: "manual",
+      model: "default",
+      isResume: false,
+    });
+    expect(sink.events[0]).toEqual({
+      chatId,
+      event: { kind: "user_message", text: "hi" },
+    });
+  });
+
+  it("reuses the session and forwards each event once", async () => {
+    const { service, create, started, sink } = await setup();
+    const chatId = await create();
+    service.send(chatId, "one");
+    started[0]?.say({ type: "result", is_error: false, result: "" });
+
+    service.send(chatId, "two");
+
+    expect(started).toHaveLength(1);
+    expect(
+      sink.events.filter(({ event }) => event.kind === "user_message"),
+    ).toHaveLength(2);
+  });
+
+  it("stops a running turn, and ignores stop before the first message", async () => {
+    const { service, create, started } = await setup();
+    const chatId = await create();
+    expect(service.stop(chatId).ok).toBe(true);
+    service.send(chatId, "hi");
+
+    service.stop(chatId);
+
+    expect(started[0]?.written.at(-1)).toContain("interrupt");
+  });
+
+  it("disposes every session (S22)", async () => {
+    const { service, create, started, manager } = await setup();
+    service.send(await create(), "a");
+    service.send(await create(), "b");
+
+    await manager.disposeAll();
+
+    expect(started.map((transport) => transport.isKilled)).toEqual([
+      true,
+      true,
+    ]);
+  });
+});

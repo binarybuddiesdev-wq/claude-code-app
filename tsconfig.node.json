@@ -12,8 +12,10 @@
       "path": "./tsconfig.shared.json"
     }
   ],
+  "exclude": ["tests/unit/renderer/**", "tests/fakes/fake-api.ts"],
   "include": [
     "src/main/**/*.ts",
+    "src/shared/**/*.ts",
     "src/preload/**/*.ts",
     "tests/unit/**/*.ts",
     "tests/contract/**/*.ts",

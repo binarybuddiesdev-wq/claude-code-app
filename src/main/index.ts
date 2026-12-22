@@ -1,8 +1,37 @@
 import { join } from "node:path";
-import { app, BrowserWindow, net, protocol, session } from "electron";
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  net,
+  protocol,
+  session,
+  shell,
+  type IpcMainInvokeEvent,
+} from "electron";
+import { scriptedTransports } from "../../tests/fakes/scripted-transport";
+import { CHANNELS } from "../shared/ipc";
+import { createClaudeLocator } from "./claude/locate";
+import { DefaultSessionManager } from "./claude/manager";
+import { createTransportFactory } from "./claude/transport";
+import { registerChatChannels } from "./ipc/chats";
+import { registerFolderChannels } from "./ipc/folders";
+import { registerHealthChannels } from "./ipc/health";
+import { createHandle } from "./ipc/register";
+import { registerShellChannels } from "./ipc/shell";
+import { systemClock } from "./platform/clock";
+import { createDialogs } from "./platform/dialogs";
 import { ConsoleLogger } from "./platform/logger";
+import { createShell } from "./platform/shell";
+import { ChatService } from "./services/chat-service";
+import { FolderService } from "./services/folder-service";
+import { HealthService } from "./services/health-service";
+import { FileFolderStore } from "./store/folder-store";
 import {
   APP_ENTRY_URL,
+  APP_ORIGIN,
   APP_SCHEME_PRIVILEGES,
   applyContentSecurityPolicy,
   applyNavigationGuards,
@@ -10,6 +39,7 @@ import {
   buildContentSecurityPolicy,
   createMainWindow,
   devServerOriginFrom,
+  isTrustedSender,
   registerAppProtocol,
 } from "./security";
 
@@ -52,6 +82,66 @@ function main(): void {
   });
   app.on("window-all-closed", () => {
     app.quit();
+  });
+
+  const manager = new DefaultSessionManager(
+    // The end-to-end build swaps in a scripted claude.exe; nothing at run time can (07 §8).
+    (executable) =>
+      __E2E__
+        ? scriptedTransports
+        : createTransportFactory(executable, process.env),
+    logger,
+  );
+  const locator = createClaudeLocator({
+    env: process.env,
+    cwd: process.cwd(),
+  });
+  const folders = new FileFolderStore(
+    join(app.getPath("userData"), "folders.json"),
+    systemClock,
+  );
+  const chats = new ChatService({
+    folders,
+    locator,
+    manager,
+    sink: {
+      emit: (chatId, event) => {
+        mainWindow?.webContents.send(CHANNELS.chatEvent, { chatId, event });
+      },
+    },
+  });
+  const allowedOrigins = [
+    APP_ORIGIN,
+    ...(devServerOrigin === undefined ? [] : [devServerOrigin]),
+  ];
+  const handle = createHandle<IpcMainInvokeEvent>({
+    ipc: ipcMain,
+    logger,
+    isTrustedSender: (event) =>
+      mainWindow !== null &&
+      isTrustedSender(
+        event.senderFrame,
+        mainWindow.webContents.mainFrame,
+        allowedOrigins,
+      ),
+  });
+  registerHealthChannels(handle, new HealthService(locator));
+  registerFolderChannels(
+    handle,
+    new FolderService(folders, createDialogs(dialog)),
+  );
+  registerChatChannels(handle, chats);
+  registerShellChannels(handle, createShell(shell, clipboard));
+
+  // S22: no claude.exe outlives the app.
+  let isDisposed = false;
+  app.on("before-quit", (event) => {
+    if (isDisposed) return;
+    event.preventDefault();
+    void manager.disposeAll().finally(() => {
+      isDisposed = true;
+      app.quit();
+    });
   });
 
   void app.whenReady().then(async () => {

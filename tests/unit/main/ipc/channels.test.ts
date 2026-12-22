@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { registerChatChannels } from "../../../../src/main/ipc/chats";
+import { registerFolderChannels } from "../../../../src/main/ipc/folders";
+import { registerHealthChannels } from "../../../../src/main/ipc/health";
+import { createHandle } from "../../../../src/main/ipc/register";
+import { registerShellChannels } from "../../../../src/main/ipc/shell";
+import { DefaultSessionManager } from "../../../../src/main/claude/manager";
+import { ChatService } from "../../../../src/main/services/chat-service";
+import { FolderService } from "../../../../src/main/services/folder-service";
+import { HealthService } from "../../../../src/main/services/health-service";
+import { CHANNELS } from "../../../../src/shared/ipc";
+import { FakeIpcMain } from "../../../fakes/fake-ipc-main";
+import { FakeLogger } from "../../../fakes/fake-logger";
+import {
+  FakeDialogs,
+  FakeEventSink,
+  FakeFolderStore,
+  FakeLocator,
+  FakeShell,
+} from "../../../fakes/fake-ports";
+import { fakeTransports } from "../../../fakes/fake-transport";
+
+const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+
+function setup() {
+  const ipc = new FakeIpcMain<{ isTrusted: boolean }>();
+  const logger = new FakeLogger();
+  const handle = createHandle({
+    ipc,
+    logger,
+    isTrustedSender: (event: { isTrusted: boolean }) => event.isTrusted,
+  });
+  const folders = new FakeFolderStore();
+  const locator = new FakeLocator();
+  const shell = new FakeShell();
+  const manager = new DefaultSessionManager(
+    () => fakeTransports().factory,
+    logger,
+  );
+  registerHealthChannels(handle, new HealthService(locator));
+  registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
+  registerChatChannels(
+    handle,
+    new ChatService({ folders, locator, manager, sink: new FakeEventSink() }),
+  );
+  registerShellChannels(handle, shell);
+  const invoke = (channel: string, payload?: unknown, isTrusted = true) =>
+    ipc.invoke(channel, { isTrusted }, payload);
+  return { invoke, shell };
+}
+
+const CASES: [string, unknown, unknown][] = [
+  [CHANNELS.healthCheck, undefined, { extra: 1 }],
+  [CHANNELS.foldersPick, undefined, "C:\\anywhere"],
+  [CHANNELS.foldersListRecent, undefined, 1],
+  [CHANNELS.foldersTrust, { folderId: ID }, { folderId: "C:\\x" }],
+  [CHANNELS.chatsCreate, { folderId: ID }, { folderId: ID, cwd: "C:\\x" }],
+  [CHANNELS.chatsSend, { chatId: ID, text: "hi" }, { chatId: ID, text: "  " }],
+  [CHANNELS.chatsStop, { chatId: ID }, {}],
+  [CHANNELS.openExternal, { url: "https://example.com/" }, { url: 1 }],
+  [CHANNELS.copyText, { text: "a" }, { text: 1 }],
+];
+
+describe.each(CASES)("channel %s", (channel, valid, malformed) => {
+  it("answers a valid payload with a result", async () => {
+    expect(await setup().invoke(channel, valid)).toHaveProperty("ok");
+  });
+
+  it("rejects a malformed payload (S15, S16)", async () => {
+    expect(await setup().invoke(channel, malformed)).toMatchObject({
+      error: { code: "INVALID_REQUEST" },
+    });
+  });
+
+  it("rejects an untrusted sender (S15)", async () => {
+    expect(await setup().invoke(channel, valid, false)).toMatchObject({
+      error: { code: "UNTRUSTED_SENDER" },
+    });
+  });
+});
+
+describe("shell:copy-text", () => {
+  it("puts exactly the given text on the clipboard", async () => {
+    const { invoke, shell } = setup();
+
+    await invoke(CHANNELS.copyText, { text: " a\n" });
+
+    expect(shell.copied).toEqual([" a\n"]);
+  });
+});
+
+describe("shell:open-external (S12)", () => {
+  it.each(["https://example.com/a?b=1", "http://example.com/"])(
+    "opens %s",
+    async (url) => {
+      const { invoke, shell } = setup();
+
+      await invoke(CHANNELS.openExternal, { url });
+
+      expect(shell.opened).toEqual([url]);
+    },
+  );
+
+  it.each([
+    "file:///C:/Windows/System32/calc.exe",
+    "javascript:alert(1)",
+    "data:text/html,hi",
+    "ms-settings:",
+    "\\\\server\\share",
+    "not a url",
+  ])("refuses %s", async (url) => {
+    const { invoke, shell } = setup();
+
+    expect(await invoke(CHANNELS.openExternal, { url })).toMatchObject({
+      error: { code: "INVALID_REQUEST" },
+    });
+    expect(shell.opened).toEqual([]);
+  });
+});

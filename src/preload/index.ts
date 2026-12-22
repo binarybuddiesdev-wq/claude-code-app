@@ -1,7 +1,38 @@
-import { contextBridge } from "electron";
-import type { Api } from "../shared/ipc";
+import { contextBridge, ipcRenderer } from "electron";
+import type { Result } from "../shared/errors";
+import { CHANNELS, ChatEventMessageSchema, type Api } from "../shared/ipc";
 
-// S14: only the typed Api object is exposed; never ipcRenderer or a generic invoke.
-const api: Api = {};
+// S14: only the typed functions are exposed; never ipcRenderer or a generic invoke.
+function call<T>(channel: string, payload?: unknown): Promise<Result<T>> {
+  return ipcRenderer.invoke(channel, payload);
+}
+
+const api: Api = {
+  health: { check: () => call(CHANNELS.healthCheck) },
+  folders: {
+    pick: () => call(CHANNELS.foldersPick),
+    listRecent: () => call(CHANNELS.foldersListRecent),
+    trust: (folderId) => call(CHANNELS.foldersTrust, { folderId }),
+  },
+  chats: {
+    create: (folderId) => call(CHANNELS.chatsCreate, { folderId }),
+    send: (chatId, text) => call(CHANNELS.chatsSend, { chatId, text }),
+    stop: (chatId) => call(CHANNELS.chatsStop, { chatId }),
+    onEvent: (listener) => {
+      const forward = (_event: unknown, message: unknown) => {
+        const parsed = ChatEventMessageSchema.safeParse(message);
+        if (parsed.success) listener(parsed.data);
+      };
+      ipcRenderer.on(CHANNELS.chatEvent, forward);
+      return () => {
+        ipcRenderer.removeListener(CHANNELS.chatEvent, forward);
+      };
+    },
+  },
+  shell: {
+    openExternal: (url) => call(CHANNELS.openExternal, { url }),
+    copyText: (text) => call(CHANNELS.copyText, { text }),
+  },
+};
 
 contextBridge.exposeInMainWorld("claudeCodeApp", api);
