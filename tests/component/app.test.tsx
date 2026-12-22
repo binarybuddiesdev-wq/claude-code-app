@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/renderer/app/App";
 import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
@@ -34,6 +34,7 @@ window.matchMedia = (query) =>
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   isMotionReduced = true;
 });
 
@@ -724,6 +725,10 @@ describe("typing effect (F2)", () => {
 
   it("types out a reply that arrives all at once, then offers Copy", async () => {
     isMotionReduced = false;
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) =>
+      frames.push(frame),
+    );
     const { emit } = await chatting();
 
     emit(
@@ -735,12 +740,15 @@ describe("typing effect (F2)", () => {
 
     expect(log()).not.toContain(text);
     expect(screen.queryByRole("button", { name: "Copy message" })).toBeNull();
-    await waitFor(
-      () => {
-        expect(log()).toContain(text);
-      },
-      { timeout: 3000 },
-    );
+    // One frame at a time, so a busy machine cannot change the result.
+    let drawn = 0;
+    while (frames.length > 0 && drawn < 200) {
+      act(() => frames.shift()?.(0));
+      drawn += 1;
+    }
+
+    expect(drawn).toBeGreaterThan(20);
+    expect(log()).toContain(text);
     expect(button("Copy message")).toBeDefined();
   });
 
