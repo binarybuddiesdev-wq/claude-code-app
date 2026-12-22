@@ -560,6 +560,51 @@ describe("approvals (F4, S23, S25, S26)", () => {
   });
 
   it.each([
+    ["\u{E0041}", "E0041"],
+    ["\uFE0F", "FE0F"],
+    ["\u3164", "3164"],
+    ["\u00A0", "00A0"],
+  ])("writes out %j too (S25)", async (character, code) => {
+    await asked(ask("Bash", { command: `a${character}b\n\tc` }));
+
+    expect(card().textContent).toContain(`a\\u{${code}}b\n\tc`);
+  });
+
+  it("lets only the oldest open card be answered, each after its own delay", async () => {
+    const { user, api, emit } = await asked(ask("Bash", { command: "one" }));
+    emit({
+      kind: "approval_request",
+      requestId: "r2",
+      toolUseId: "t2",
+      toolName: "Bash",
+      input: { command: "two" },
+      canAlwaysAllow: false,
+    });
+    await afterDelay();
+    const allows = () =>
+      screen.getAllByRole<HTMLButtonElement>("button", { name: "Allow once" });
+    expect(allows().map((each) => each.disabled)).toEqual([false, true]);
+
+    await user.click(
+      screen.getAllByRole("button", { name: "Deny" })[0] ?? document.body,
+    );
+    emit({ kind: "approval_answer", requestId: "r1", decision: "deny" });
+    expect(button("Allow once").disabled).toBe(true);
+    await user.click(button("Allow once"));
+
+    expect(answers(api)).toEqual(["approvals.answer r1 deny"]);
+  });
+
+  it("ignores the second click of a double click", async () => {
+    const { user, api } = await asked(ask("Bash", { command: "ls" }));
+    await afterDelay();
+
+    await user.dblClick(button("Allow once"));
+
+    expect(answers(api)).toHaveLength(1);
+  });
+
+  it.each([
     ["Allow once", "allow", "Allowed"],
     ["Deny", "deny", "Denied"],
   ])(

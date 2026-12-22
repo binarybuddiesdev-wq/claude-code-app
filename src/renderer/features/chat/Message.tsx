@@ -9,6 +9,7 @@ import { Markdown } from "./Markdown";
 // memo: finished messages must not re-render while another one streams (07 §7).
 export const Message = memo(function Message(props: {
   readonly item: Item;
+  readonly isActive: boolean;
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   readonly onCopy: Copy;
@@ -41,7 +42,13 @@ export const Message = memo(function Message(props: {
     case "error":
       return <div className={styles["notice"]}>{item.text}</div>;
     case "approval":
-      return <ApprovalCard item={item} onAnswer={props.onAnswer} />;
+      return (
+        <ApprovalCard
+          item={item}
+          isActive={props.isActive}
+          onAnswer={props.onAnswer}
+        />
+      );
     case "stopped":
       return <div className={styles["muted"]}>Stopped</div>;
   }

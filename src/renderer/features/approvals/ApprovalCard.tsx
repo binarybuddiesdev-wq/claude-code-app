@@ -33,15 +33,18 @@ const asText = (value: unknown) =>
 
 export function ApprovalCard(props: {
   readonly item: Approval;
+  /** Only the oldest open card can be answered, so none slides under the pointer. */
+  readonly isActive: boolean;
   readonly onAnswer: (requestId: string, behavior: "allow" | "deny") => void;
 }) {
   const { requestId, toolName, input, decision } = props.item;
+  const { isActive } = props;
   const name = visible(toolName);
   const [isReady, setReady] = useState(false);
   const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (decision !== undefined) return;
+    if (!isActive || decision !== undefined) return;
     // The card takes focus, never a button (05 §7).
     card.current?.focus();
     const timer = setTimeout(() => {
@@ -50,7 +53,7 @@ export function ApprovalCard(props: {
     return () => {
       clearTimeout(timer);
     };
-  }, [decision]);
+  }, [isActive, decision]);
 
   if (decision !== undefined) {
     return (
@@ -93,7 +96,7 @@ export function ApprovalCard(props: {
       <div className={styles["buttons"]}>
         <button
           type="button"
-          disabled={!isReady}
+          disabled={!isActive || !isReady}
           onClick={() => {
             props.onAnswer(requestId, "deny");
           }}
@@ -103,10 +106,10 @@ export function ApprovalCard(props: {
         <button
           type="button"
           className={styles["allow"]}
-          disabled={!isReady}
+          disabled={!isActive || !isReady}
           onClick={(event) => {
-            // S26: a click made by Enter or Space has no click count.
-            if (event.detail > 0) props.onAnswer(requestId, "allow");
+            // S26: Enter and Space click with no count; a double click counts past 1.
+            if (event.detail === 1) props.onAnswer(requestId, "allow");
           }}
         >
           Allow once

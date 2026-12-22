@@ -36,6 +36,10 @@ export function MessageList(props: {
     };
   }, [isFollowing]);
 
+  const oldestOpen = props.items.find(
+    (item) => item.kind === "approval" && item.decision === undefined,
+  );
+
   return (
     <div
       className={styles["scroller"]}
@@ -51,6 +55,7 @@ export function MessageList(props: {
           <Message
             key={item.id}
             item={item}
+            isActive={item.id === oldestOpen?.id}
             onOpenLink={props.onOpenLink}
             onRetry={props.onRetry}
             onCopy={props.onCopy}
