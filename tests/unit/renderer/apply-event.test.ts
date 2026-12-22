@@ -28,7 +28,7 @@ describe("applyEvent", () => {
 
   it("grows a streaming reply, then replaces it with the complete text", () => {
     expect(run(delta("Hel"), delta("lo")).items).toMatchObject([
-      { kind: "assistant", text: "Hello", isStreaming: true },
+      { kind: "assistant", text: "Hello", isStreaming: true, isLive: true },
     ]);
     expect(run(delta("Hel"), full("Hello!")).items).toEqual([
       {
@@ -37,6 +37,7 @@ describe("applyEvent", () => {
         messageId: "m1",
         text: "Hello!",
         isStreaming: false,
+        isLive: true,
       },
     ]);
   });

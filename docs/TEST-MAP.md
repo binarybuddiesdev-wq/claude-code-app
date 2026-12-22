@@ -18,7 +18,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | ID | Test |
 |---|---|
 | F1 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
-| F2 | ui, chat, reducer |
+| F2 | ui, chat, reducer, `reveal` (typing effect) |
 | F4 | ui, chat, reducer, svc (Allow once and Deny; diff view and Always allow: Phase 3) |
 | F3 | ui, reducer (tool rows; diffs: Phase 3) |
 | F5 | ui, svc, `store/settings-store`, channels, args (Plan: Phase 3) |

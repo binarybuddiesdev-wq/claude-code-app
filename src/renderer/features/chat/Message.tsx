@@ -6,6 +6,7 @@ import { ERROR_MESSAGES } from "../health/error-messages";
 import { ActivityStep } from "./ActivityStep";
 import styles from "./chat.module.css";
 import { Markdown } from "./Markdown";
+import { useTypewriter } from "./use-typewriter";
 
 // memo: finished messages must not re-render while another one streams (07 §7).
 export const Message = memo(function Message(props: {
@@ -25,6 +26,7 @@ export const Message = memo(function Message(props: {
         <Reply
           text={item.text}
           isStreaming={item.isStreaming}
+          isLive={item.isLive}
           onOpenLink={props.onOpenLink}
           onCopy={props.onCopy}
         />
@@ -60,19 +62,22 @@ export const Message = memo(function Message(props: {
 function Reply(props: {
   readonly text: string;
   readonly isStreaming: boolean;
+  readonly isLive: boolean;
   readonly onOpenLink: (url: string) => void;
   readonly onCopy: Copy;
 }) {
   // A long reply is re-parsed at low priority, so typing stays responsive (05 §8).
-  const text = useDeferredValue(props.text);
+  const typed = useTypewriter(props.text, props.isLive);
+  const text = useDeferredValue(typed);
+  const isWriting = props.isStreaming || typed.length < props.text.length;
   return (
-    <div className={styles[props.isStreaming ? "streaming" : "assistant"]}>
+    <div className={styles[isWriting ? "streaming" : "assistant"]}>
       <Markdown
         text={text}
         onOpenLink={props.onOpenLink}
         onCopy={props.onCopy}
       />
-      {!props.isStreaming && (
+      {!isWriting && (
         <div className={styles["actions"]}>
           <CopyButton
             text={props.text}

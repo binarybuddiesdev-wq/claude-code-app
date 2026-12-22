@@ -8,6 +8,8 @@ export type Item = { readonly id: number } & (
       readonly messageId: string;
       readonly text: string;
       readonly isStreaming: boolean;
+      /** It arrived piece by piece just now, so it is typed out. */
+      readonly isLive: boolean;
     }
   | {
       readonly kind: "notice";
@@ -80,6 +82,7 @@ function write(
       messageId,
       text: text(""),
       isStreaming,
+      isLive: isStreaming,
     });
   }
   const next = { ...last, text: text(last.text), isStreaming };

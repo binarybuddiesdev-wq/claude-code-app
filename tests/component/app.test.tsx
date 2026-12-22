@@ -1,4 +1,11 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../src/renderer/app/App";
@@ -14,7 +21,21 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 };
 
-afterEach(cleanup);
+// Most tests read the reply at once; the typing tests turn motion back on.
+let isMotionReduced = true;
+window.matchMedia = (query) =>
+  Object.assign(new EventTarget(), {
+    matches: isMotionReduced,
+    media: query,
+    onchange: null,
+    addListener() {},
+    removeListener() {},
+  });
+
+afterEach(() => {
+  cleanup();
+  isMotionReduced = true;
+});
 
 async function open(api = new FakeApi()) {
   const user = userEvent.setup();
@@ -694,5 +715,72 @@ describe("while Claude works", () => {
     expect(log()).toContain("git status");
     expect(log()).toContain("<b>clean</b>");
     expect(log()).toContain("Failed");
+  });
+});
+
+describe("typing effect (F2)", () => {
+  const log = () => screen.getByRole("log").textContent;
+  const text = "Rivers carry water to the sea. ".repeat(3).trim();
+
+  it("types out a reply that arrives all at once, then offers Copy", async () => {
+    isMotionReduced = false;
+    const { emit } = await chatting();
+
+    emit(
+      { kind: "assistant_text_delta", messageId: "m1", text },
+      { kind: "assistant_text", messageId: "m1", text },
+      { kind: "turn_end", outcome: "done" },
+      { kind: "status", status: "idle" },
+    );
+
+    expect(log()).not.toContain(text);
+    expect(screen.queryByRole("button", { name: "Copy message" })).toBeNull();
+    await waitFor(
+      () => {
+        expect(log()).toContain(text);
+      },
+      { timeout: 3000 },
+    );
+    expect(button("Copy message")).toBeDefined();
+  });
+
+  it("shows it at once when motion is reduced", async () => {
+    const { emit } = await chatting();
+
+    emit({ kind: "assistant_text_delta", messageId: "m1", text });
+
+    expect(log()).toContain(text);
+  });
+});
+
+describe("following the newest text (05 §6)", () => {
+  it("stops only when the reader moves up, not when the content grows", async () => {
+    const { emit } = await chatting();
+    emit({ kind: "assistant_text", messageId: "m1", text: "hello" });
+    const scroller = screen.getByRole("log").parentElement;
+    if (scroller === null) throw new Error("no scroller");
+    const scrolledTo = (scrollTop: number, scrollHeight: number) => {
+      for (const [name, value] of Object.entries({
+        scrollTop,
+        scrollHeight,
+        clientHeight: 500,
+      })) {
+        Object.defineProperty(scroller, name, {
+          value,
+          configurable: true,
+          writable: true,
+        });
+      }
+      fireEvent.scroll(scroller);
+    };
+    const jump = () =>
+      screen.queryByRole("button", { name: "Jump to the latest message" });
+
+    scrolledTo(500, 1000);
+    scrolledTo(500, 1300);
+    expect(jump()).toBeNull();
+
+    scrolledTo(200, 1300);
+    expect(jump()).not.toBeNull();
   });
 });

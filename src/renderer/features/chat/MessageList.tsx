@@ -21,6 +21,7 @@ export function MessageList(props: {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
   const [isFollowing, setFollowing] = useState(true);
+  const lastTop = useRef(0);
 
   const toBottom = () => {
     const element = scroller.current;
@@ -48,9 +49,12 @@ export function MessageList(props: {
       className={styles["scroller"]}
       ref={scroller}
       onScroll={({ currentTarget: el }) => {
-        setFollowing(
-          el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM,
-        );
+        const isAtEnd =
+          el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM;
+        // Only the reader moves up; content that grew before this event does not.
+        if (isAtEnd) setFollowing(true);
+        else if (el.scrollTop < lastTop.current) setFollowing(false);
+        lastTop.current = el.scrollTop;
       }}
     >
       <div className={styles["column"]} ref={column} role="log">
