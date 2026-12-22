@@ -30,6 +30,8 @@ const api: Api = {
     },
   },
   approvals: {
+    currentFile: (chatId, requestId) =>
+      call(CHANNELS.approvalsFile, { chatId, requestId }),
     answer: (chatId, requestId, decision) =>
       call(CHANNELS.approvalsAnswer, { chatId, requestId, decision }),
   },

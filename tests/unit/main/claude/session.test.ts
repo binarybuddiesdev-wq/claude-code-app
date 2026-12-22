@@ -759,3 +759,16 @@ describe("always allow (F4, S27)", () => {
     expect(session.answerApproval("r1", { behavior: "deny" }).ok).toBe(true);
   });
 });
+
+describe("the file of a pending request (F4)", () => {
+  it("names it only while the request is open", () => {
+    const { session, cli } = running();
+    cli().say(ASK);
+
+    expect(session.pendingFile("r1")).toBe("a.txt");
+    expect(session.pendingFile("r2")).toBeUndefined();
+
+    session.answerApproval("r1", { behavior: "deny" });
+    expect(session.pendingFile("r1")).toBeUndefined();
+  });
+});

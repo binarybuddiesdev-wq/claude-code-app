@@ -1,7 +1,8 @@
 import type { ApprovalDecision } from "../../../shared/chat";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Item } from "../../stores/apply-event";
 import styles from "./approvals.module.css";
+import { FileChange, type ReadFile } from "./FileChange";
 import { visible } from "./visible";
 
 type Approval = Extract<Item, { kind: "approval" }>;
@@ -22,11 +23,6 @@ const TITLES: Readonly<Record<string, string>> = {
   PowerShell: "Allow Claude to run this command?",
   Write: "Allow Claude to write this file?",
   Edit: "Allow Claude to edit this file?",
-};
-
-const BLOCK_STYLE: Readonly<Record<string, string>> = {
-  old_string: "removed",
-  new_string: "added",
 };
 
 /** S27: the grant in words; main offers nothing wider than this. */
@@ -52,6 +48,7 @@ export function ApprovalCard(props: {
   /** Only the oldest open card can be answered, so none slides under the pointer. */
   readonly isActive: boolean;
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
+  readonly readFile: ReadFile;
 }) {
   const { requestId, toolName, input, decision } = props.item;
   const { isActive } = props;
@@ -59,6 +56,13 @@ export function ApprovalCard(props: {
   const [isReady, setReady] = useState(false);
   const card = useRef<HTMLDivElement>(null);
   const [reason, setReason] = useState<string | null>(null);
+  const [isChangeShown, setChangeShown] = useState(false);
+  // Stable, so the file is read once.
+  const showChange = useCallback(() => {
+    setChangeShown(true);
+  }, []);
+  const fileTool =
+    toolName === "Write" || toolName === "Edit" ? toolName : undefined;
 
   useEffect(() => {
     if (!isActive || decision !== undefined) return;
@@ -84,7 +88,8 @@ export function ApprovalCard(props: {
     ? (MAIN_FIELDS[toolName] ?? [])
     : [];
   const rest = Object.entries(input).filter(([key]) => !main.includes(key));
-  const isOpen = isActive && isReady;
+  // Nothing can be allowed before a write is shown in full (S25).
+  const isOpen = isActive && isReady && (fileTool !== "Write" || isChangeShown);
   const deny = () => {
     const text = (reason ?? "").trim();
     props.onAnswer(requestId, {
@@ -105,13 +110,23 @@ export function ApprovalCard(props: {
     >
       <strong>{title}</strong>
       {/* S25: whole and unshortened. */}
-      {main.map(
-        (key) =>
-          key in input && (
-            <pre key={key} className={styles[BLOCK_STYLE[key] ?? "block"]}>
-              {asText(input[key])}
-            </pre>
-          ),
+      {fileTool === undefined ? (
+        main.map(
+          (key) =>
+            key in input && (
+              <pre key={key} className={styles["block"]}>
+                {asText(input[key])}
+              </pre>
+            ),
+        )
+      ) : (
+        <FileChange
+          requestId={requestId}
+          toolName={fileTool}
+          input={input}
+          readFile={props.readFile}
+          onReady={showChange}
+        />
       )}
       {rest.length > 0 && (
         <pre className={styles["block"]}>

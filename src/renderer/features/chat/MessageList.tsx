@@ -1,3 +1,4 @@
+import type { ReadFile } from "../approvals/FileChange";
 import type { ApprovalDecision } from "../../../shared/chat";
 import { useEffect, useRef, useState } from "react";
 import type { ChatStatus } from "../../../shared/chat";
@@ -18,6 +19,7 @@ export function MessageList(props: {
   readonly onRetry: () => void;
   readonly onCopy: Copy;
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
+  readonly readFile: ReadFile;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
@@ -68,6 +70,7 @@ export function MessageList(props: {
             onRetry={props.onRetry}
             onCopy={props.onCopy}
             onAnswer={props.onAnswer}
+            readFile={props.readFile}
           />
         ))}
         <Working status={props.status} last={props.items.at(-1)} />

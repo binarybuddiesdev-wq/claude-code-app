@@ -23,6 +23,7 @@ export const CHANNELS = {
   chatsSend: "chats:send",
   chatsStop: "chats:stop",
   approvalsAnswer: "approvals:answer",
+  approvalsFile: "approvals:current-file",
   modeGet: "mode:get",
   modeSet: "mode:set",
   modelGet: "model:get",
@@ -53,6 +54,10 @@ export const ApprovalAnswerRequestSchema = z.strictObject({
   chatId: z.uuid(),
   requestId: z.string().min(1).max(200),
   decision: ApprovalDecisionSchema,
+});
+export const ApprovalFileRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  requestId: z.string().min(1).max(200),
 });
 export const ModeSetRequestSchema = z.strictObject({
   mode: PermissionModeSchema,
@@ -114,6 +119,10 @@ export interface Api {
     onEvent(listener: (message: ChatEventMessage) => void): () => void;
   };
   readonly approvals: {
+    currentFile(
+      chatId: string,
+      requestId: string,
+    ): Promise<Result<{ content: string | null }>>;
     answer(
       chatId: string,
       requestId: string,

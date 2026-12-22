@@ -126,6 +126,11 @@ export class Session implements ChatSession {
     return this.asked.result;
   }
 
+  pendingFile(requestId: string): string | undefined {
+    const path = this.pending.get(requestId)?.input["file_path"];
+    return typeof path === "string" ? path : undefined;
+  }
+
   answerApproval(requestId: string, decision: ApprovalDecision): Result<void> {
     const ask = this.pending.get(requestId);
     if (ask === undefined) {

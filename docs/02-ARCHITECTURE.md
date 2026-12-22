@@ -135,6 +135,7 @@ Requests (renderer → main):
 | `model.list()` | Model names with versions and effort levels, from the started process |
 | `effort.get()` / `effort.set(effort, chatId)` | As the model (F10) |
 | `model.get()` / `model.set(model, chatId)` | The model (F10): the shown chat and new chats, kept in `settings.json` |
+| `approvals.currentFile(chatId, requestId)` | The file of a pending Write or Edit, for the diff; main picks the path |
 | `approvals.answer(chatId, requestId, decision)` | `allow`, `allowAlways` or `deny` + reason |
 | `attachments.add(chatId, source)` | `source` is a dialog pick, a dropped file handle or pasted image bytes; returns `{attachmentId, name, kind, size, thumbnailDataUrl?}` |
 | `attachments.remove(chatId, attachmentId)` | |

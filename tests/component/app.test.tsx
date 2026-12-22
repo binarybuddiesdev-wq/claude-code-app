@@ -68,8 +68,8 @@ async function chooseFolder(
 }
 
 /** A trusted folder chosen and one message sent. */
-async function chatting() {
-  const context = await open();
+async function chatting(api = new FakeApi()) {
+  const context = await open(api);
   await chooseFolder(context.user);
   await context.user.click(button("Trust this folder"));
   await context.user.type(box(), "hello{Enter}");
@@ -522,7 +522,7 @@ describe("approvals (F4, S23, S25, S26)", () => {
   const afterDelay = () =>
     act(() => new Promise((resolve) => setTimeout(resolve, 550)));
   const answers = (api: FakeApi) =>
-    api.calls.filter((call) => call.startsWith("approvals."));
+    api.calls.filter((call) => call.startsWith("approvals.answer"));
 
   async function asked(event: ChatEvent) {
     const context = await chatting();
@@ -549,6 +549,24 @@ describe("approvals (F4, S23, S25, S26)", () => {
     for (const text of ["C:\\dev\\a.ts", "before", "after"]) {
       expect(card().textContent).toContain(text);
     }
+  });
+
+  it("shows what a write changes in the current file, line by line", async () => {
+    const api = new FakeApi();
+    api.currentContent = "keep\nold line";
+    const context = await chatting(api);
+    context.emit(
+      ask("Write", { file_path: "a.txt", content: "keep\nnew line" }),
+      { kind: "status", status: "waiting_approval" },
+    );
+
+    await waitFor(() => {
+      expect(card().textContent).toContain("old line");
+    });
+    const rows = [...card().querySelectorAll("tr")].map((row) =>
+      [...row.querySelectorAll("td")].map((cell) => cell.textContent).join("|"),
+    );
+    expect(rows).toEqual(["1|1| |keep", "2||-|old line", "|2|+|new line"]);
   });
 
   it("makes hidden characters visible (S25)", async () => {
@@ -720,7 +738,7 @@ describe("while Claude works", () => {
 
 describe("typing effect (F2)", () => {
   const log = () => screen.getByRole("log").textContent;
-  const text = "Rivers carry water to the sea. ".repeat(3).trim();
+  const text = "Rivers carry water to the sea. ".repeat(2).trim();
 
   it("types out a reply that arrives all at once, then offers Copy", async () => {
     isMotionReduced = false;

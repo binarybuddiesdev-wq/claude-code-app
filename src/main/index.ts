@@ -29,6 +29,7 @@ import { createShell } from "./platform/shell";
 import { ChatService } from "./services/chat-service";
 import { FolderService } from "./services/folder-service";
 import { HealthService } from "./services/health-service";
+import { createTextFiles } from "./platform/text-files";
 import { FileFolderStore } from "./store/folder-store";
 import { FileSettingsStore } from "./store/settings-store";
 import { createWorkspace } from "./store/workspace";
@@ -106,6 +107,7 @@ function main(): void {
   );
   const chats = new ChatService({
     folders,
+    files: createTextFiles(),
     settings: new FileSettingsStore(
       join(app.getPath("userData"), "settings.json"),
     ),

@@ -18,6 +18,7 @@ import {
   FakeLocator,
   FakeShell,
   FakeWorkspace,
+  FakeTextFiles,
   FakeSettingsStore,
 } from "../../../fakes/fake-ports";
 import { fakeTransports } from "../../../fakes/fake-transport";
@@ -46,6 +47,7 @@ function setup() {
     new ChatService({
       folders,
       workspace: new FakeWorkspace(),
+      files: new FakeTextFiles(),
       settings: new FakeSettingsStore(),
       locator,
       manager,
@@ -86,6 +88,11 @@ const CASES: [string, unknown, unknown][] = [
     CHANNELS.effortSet,
     { effort: "max", chatId: null },
     { effort: "turbo", chatId: null },
+  ],
+  [
+    CHANNELS.approvalsFile,
+    { chatId: ID, requestId: "r1" },
+    { chatId: ID, requestId: "r1", path: "C:\\secret" },
   ],
   [CHANNELS.copyText, { text: "a" }, { text: 1 }],
 ];

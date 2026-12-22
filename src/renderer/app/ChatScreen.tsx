@@ -92,6 +92,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         onRetry={store.retry}
         onCopy={store.copy}
         onAnswer={store.answer}
+        readFile={store.currentFile}
       />
       {composer}
       <div className={styles["foot"]}>{modeMenu}</div>

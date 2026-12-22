@@ -1,3 +1,4 @@
+import type { ReadFile } from "../approvals/FileChange";
 import type { ApprovalDecision } from "../../../shared/chat";
 import { memo, useDeferredValue } from "react";
 import type { Item } from "../../stores/apply-event";
@@ -17,6 +18,7 @@ export const Message = memo(function Message(props: {
   readonly onRetry: () => void;
   readonly onCopy: Copy;
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
+  readonly readFile: ReadFile;
 }) {
   const { item } = props;
   switch (item.kind) {
@@ -53,6 +55,7 @@ export const Message = memo(function Message(props: {
           item={item}
           isActive={props.isActive}
           onAnswer={props.onAnswer}
+          readFile={props.readFile}
         />
       );
     case "stopped":

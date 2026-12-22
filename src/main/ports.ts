@@ -89,6 +89,8 @@ export interface ChatSession {
   catalog(): Promise<Catalog>;
   /** NOT_FOUND unless the id is pending; each request is answered once (S24). */
   answerApproval(requestId: string, decision: ApprovalDecision): Result<void>;
+  /** The file a pending request would change; undefined once it is answered. */
+  pendingFile(requestId: string): string | undefined;
   onEvent(listener: (event: ChatEvent) => void): void;
   /** Denies open approvals and kills the process (S23). */
   dispose(): Promise<void>;
@@ -165,4 +167,9 @@ export interface SettingsStore {
   setMode(mode: PermissionMode): Promise<Result<void>>;
   setModel(model: ModelChoice): Promise<Result<void>>;
   setEffort(effort: EffortChoice): Promise<Result<void>>;
+}
+
+export interface TextFiles {
+  /** Null when there is no such file; an error for one that must not be shown. */
+  read(path: string): Promise<Result<string | null>>;
 }

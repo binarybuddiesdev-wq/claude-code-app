@@ -63,7 +63,13 @@ export class FakeApi implements Api {
     },
   };
   copyResult: Result<void> = ok(undefined);
+  currentContent: string | null = null;
   readonly approvals = {
+    currentFile: (_chatId: string, requestId: string) =>
+      this.record(
+        `approvals.currentFile ${requestId}`,
+        ok({ content: this.currentContent }),
+      ),
     answer: (_chatId: string, requestId: string, decision: ApprovalDecision) =>
       this.record(
         [

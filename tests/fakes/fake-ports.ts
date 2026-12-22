@@ -9,6 +9,7 @@ import type {
   Workspace,
   SettingsStore,
   Settings,
+  TextFiles,
 } from "../../src/main/ports";
 import type { ChatEvent } from "../../src/shared/chat";
 import type {
@@ -136,5 +137,14 @@ export class FakeSettingsStore implements SettingsStore {
   setEffort(effort: EffortChoice): Promise<Result<void>> {
     if (this.writeResult.ok) this.effort = effort;
     return Promise.resolve(this.writeResult);
+  }
+}
+
+export class FakeTextFiles implements TextFiles {
+  content: string | null = null;
+  readonly paths: string[] = [];
+  read(path: string): Promise<Result<string | null>> {
+    this.paths.push(path);
+    return Promise.resolve(ok(this.content));
   }
 }

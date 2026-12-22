@@ -68,7 +68,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | S21 | bridge `env` |
 | S22 | bridge `transport` (process tree), contract (none left running). App quit: manual |
 | S23, S24 | bridge `session`; contract (Deny leaves no file). Card side: Phase 3 |
-| S25, S26 | ui, chat |
+| S25, S26 | ui, chat, `platform/text-files`, `diff-rows`, channels |
 | S28 | ui |
 | S27 | protocol session (`always-allow`), ui |
 | S29, S30 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |

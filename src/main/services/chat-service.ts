@@ -14,6 +14,7 @@ import type {
   SessionChat,
   SessionManager,
   SettingsStore,
+  TextFiles,
   Workspace,
 } from "../ports";
 
@@ -21,6 +22,7 @@ export interface ChatServiceDependencies {
   readonly folders: FolderStore;
   readonly workspace: Workspace;
   readonly settings: SettingsStore;
+  readonly files: TextFiles;
   readonly locator: ClaudeLocator;
   readonly manager: SessionManager;
   readonly sink: EventSink;
@@ -147,6 +149,17 @@ export class ChatService {
     return session === undefined
       ? err("NOT_FOUND", "No such chat")
       : session.answerApproval(requestId, decision);
+  }
+
+  /** Only the file of a pending request, so the window cannot name a path (S24). */
+  async currentFile(
+    chatId: string,
+    requestId: string,
+  ): Promise<Result<{ content: string | null }>> {
+    const path = this.deps.manager.find(chatId)?.pendingFile(requestId);
+    if (path === undefined) return err("NOT_FOUND", "No pending file change");
+    const read = await this.deps.files.read(path);
+    return read.ok ? ok({ content: read.value }) : read;
   }
 
   private async trustedPath(folderId: string): Promise<Result<string>> {

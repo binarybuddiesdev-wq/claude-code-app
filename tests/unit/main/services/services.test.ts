@@ -10,6 +10,7 @@ import {
   FakeFolderStore,
   FakeLocator,
   FakeWorkspace,
+  FakeTextFiles,
   FakeSettingsStore,
 } from "../../../fakes/fake-ports";
 import { FakeLogger } from "../../../fakes/fake-logger";
@@ -123,11 +124,13 @@ describe("ChatService with the real session manager", () => {
       return factory;
     }, new FakeLogger());
     const workspace = new FakeWorkspace();
+    const files = new FakeTextFiles();
     const settings = new FakeSettingsStore();
     const service = new ChatService({
       folders: store,
       workspace,
       settings,
+      files,
       locator,
       manager,
       sink,
@@ -151,6 +154,7 @@ describe("ChatService with the real session manager", () => {
       folderId,
       workspace,
       settings,
+      files,
       create,
     };
   }
@@ -342,6 +346,30 @@ describe("ChatService with the real session manager", () => {
     expect(await listed).toMatchObject(expected);
     context.service.send(await context.create(), "hi");
     expect(await context.service.listModels()).toBeDefined();
+  });
+
+  it("reads only the file a pending request names (S24, S25)", async () => {
+    const context = await setup();
+    context.files.content = "old";
+    const chatId = await context.create();
+    context.service.send(chatId, "hi");
+    context.started[0]?.say({
+      type: "control_request",
+      request_id: "r1",
+      request: {
+        subtype: "can_use_tool",
+        tool_name: "Write",
+        input: { file_path: "C:\\dev\\a.txt", content: "new" },
+        tool_use_id: "t1",
+      },
+    });
+
+    expect(await context.service.currentFile(chatId, "r1")).toEqual({
+      ok: true,
+      value: { content: "old" },
+    });
+    expect((await context.service.currentFile(chatId, "r2")).ok).toBe(false);
+    expect(context.files.paths).toEqual(["C:\\dev\\a.txt"]);
   });
 
   it("passes on a missing claude.exe", async () => {

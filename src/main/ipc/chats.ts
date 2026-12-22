@@ -1,5 +1,6 @@
 import {
   ApprovalAnswerRequestSchema,
+  ApprovalFileRequestSchema,
   CHANNELS,
   EffortSetRequestSchema,
   ModeSetRequestSchema,
@@ -37,6 +38,11 @@ export function registerChatChannels(handle: Handle, chats: ChatService): void {
   handle(CHANNELS.effortGet, NoRequestSchema, () => chats.getEffort());
   handle(CHANNELS.effortSet, EffortSetRequestSchema, ({ effort, chatId }) =>
     chats.setEffort(effort, chatId),
+  );
+  handle(
+    CHANNELS.approvalsFile,
+    ApprovalFileRequestSchema,
+    ({ chatId, requestId }) => chats.currentFile(chatId, requestId),
   );
   handle(CHANNELS.chatsStop, ChatIdRequestSchema, ({ chatId }) =>
     Promise.resolve(chats.stop(chatId)),

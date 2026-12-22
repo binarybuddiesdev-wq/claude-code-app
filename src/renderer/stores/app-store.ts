@@ -190,6 +190,16 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (!answered.ok) fail(answered.error);
   }
 
+  /** What is in the file now; undefined when it cannot be shown. */
+  async function currentFile(
+    requestId: string,
+  ): Promise<string | null | undefined> {
+    const { chatId } = getState();
+    if (chatId === null) return undefined;
+    const read = await api.approvals.currentFile(chatId, requestId);
+    return read.ok ? read.value.content : undefined;
+  }
+
   async function stop(): Promise<void> {
     const { chatId, chat } = getState();
     if (chatId === null || chat.status === "idle") return;
@@ -239,6 +249,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
   return {
     ...store,
     copy,
+    currentFile,
     start,
     send,
     stop,
