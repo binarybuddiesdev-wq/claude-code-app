@@ -6,6 +6,7 @@ import { CopyButton, type Copy } from "../../ui/CopyButton";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import { Icon } from "../../ui/icons";
+import { Attachments } from "../composer/Attachments";
 import { ActivityStep } from "./ActivityStep";
 import styles from "./chat.module.css";
 import { Markdown } from "./Markdown";
@@ -24,7 +25,14 @@ export const Message = memo(function Message(props: {
   const { item } = props;
   switch (item.kind) {
     case "user":
-      return <div className={styles["user"]}>{item.text}</div>;
+      return (
+        <div className={styles["user"]}>
+          {item.attachments !== undefined && (
+            <Attachments items={item.attachments} />
+          )}
+          {item.text}
+        </div>
+      );
     case "assistant":
       return (
         <Reply

@@ -1,5 +1,6 @@
 import { MessageList } from "../features/chat/MessageList";
 import { Composer } from "../features/composer/Composer";
+import { DropOverlay } from "../features/composer/DropOverlay";
 import { ModeMenu } from "../features/composer/ModeMenu";
 import { ModelMenu } from "../features/composer/ModelMenu";
 import { FolderChooser } from "../features/folders/FolderChooser";
@@ -28,6 +29,8 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const effort = useSelector(store, (state) => state.effort);
   const catalog = useSelector(store, (state) => state.catalog);
   const isNew = items.length === 0;
+  const attachments = useSelector(store, (state) => state.attachments);
+  const attachError = useSelector(store, (state) => state.attachError);
   const isReadOnly = useSelector(store, (state) => state.isReadOnly);
 
   const statusLine = (
@@ -53,12 +56,24 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     </div>
   );
   const composer = (
-    <Composer
-      layout={isNew ? "new" : "reply"}
-      isBusy={status !== "idle"}
-      onSend={(text) => void store.send(text)}
-      onStop={() => void store.stop()}
-    />
+    <>
+      <Composer
+        layout={isNew ? "new" : "reply"}
+        isBusy={status !== "idle"}
+        attachments={attachments}
+        onAttach={store.pickAttachments}
+        onAddFiles={store.addFiles}
+        onRemove={store.removeAttachment}
+        onSend={(text) => void store.send(text)}
+        onStop={() => void store.stop()}
+      />
+      {attachError !== null && (
+        <p role="alert" className={styles["attachError"]}>
+          {ERROR_MESSAGES[attachError]}
+        </p>
+      )}
+      <DropOverlay onDrop={store.addFiles} />
+    </>
   );
 
   if (isNew) {

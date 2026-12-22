@@ -160,3 +160,10 @@
   padding: 6px 14px;
   border: 1px solid var(--border);
 }
+
+.attachError {
+  margin: 4px 16px;
+  color: var(--danger);
+  font-size: 13px;
+  text-align: center;
+}

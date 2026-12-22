@@ -9,12 +9,15 @@
 }
 
 .new {
+  position: relative;
   flex-direction: column;
   min-height: 102px;
   padding: 16px 12px 8px 16px;
 }
 
 .reply {
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: flex-end;
   max-width: var(--content-width);
   padding: 7px 8px 7px 16px;
@@ -68,4 +71,35 @@
 
 .effort {
   color: var(--text-muted);
+}
+
+.attach {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-muted);
+}
+
+/* On the new-chat screen it sits on the send button's row, at the left. */
+.new .attach {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+}
+
+.drop {
+  position: fixed;
+  z-index: 15;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  background: rgba(0, 0, 0, 0.6);
+  color: var(--on-accent);
+  font-size: 18px;
+  pointer-events: none;
 }

@@ -12,6 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { pixelCount } from "../../../../src/main/attachments/image-type";
 import { safeName } from "../../../../src/main/attachments/safe-name";
 import { FileAttachments } from "../../../../src/main/attachments/files";
 
@@ -185,5 +186,33 @@ describe("attachments (F7, S31 to S33)", () => {
     await store.discard("..");
     expect(existsSync(chats())).toBe(true);
     expect((await store.folder("..")).ok).toBe(false);
+  });
+});
+
+describe("JPEG size as the decoder reads it (S31)", () => {
+  const frame = (side: number) => [
+    ...[0xff, 0xc0, 0, 11, 8],
+    ...[side >> 8, side & 255, side >> 8, side & 255],
+    ...[1, 1, 0, 0],
+  ];
+  const count = (...parts: number[]) =>
+    pixelCount(Uint8Array.from([0xff, 0xd8, 0xff, ...parts.slice(1)]));
+
+  it("reads the frame header, past fill bytes and markers with no length", () => {
+    const huge = frame(50_000);
+
+    expect(count(...huge)).toBe(2_500_000_000);
+    expect(count(0xff, 0xff, ...huge)).toBe(2_500_000_000);
+    expect(count(0xff, 0x01, ...huge, ...frame(1))).toBe(2_500_000_000);
+    expect(count(0xff, 0xd0, ...huge)).toBe(2_500_000_000);
+  });
+
+  it.each([
+    ["a marker that should not be there", [0xff, 0xd9, ...frame(1)]],
+    ["a segment shorter than its own length", [0xff, 0xe0, 0, 1, ...frame(1)]],
+    ["a zero size", frame(0)],
+    ["no frame at all", [0xff, 0xda, 0, 2]],
+  ])("gives up on %s", (_name, parts) => {
+    expect(count(...parts)).toBeUndefined();
   });
 });

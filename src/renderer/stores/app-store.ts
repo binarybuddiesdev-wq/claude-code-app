@@ -1,5 +1,6 @@
 import type {
   ApprovalDecision,
+  Attachment,
   Catalog,
   ChatEvent,
   EffortChoice,
@@ -40,6 +41,9 @@ export interface AppState {
   readonly activity: Readonly<Record<string, Activity>>;
   /** The shown chat cannot be continued (F9). */
   readonly isReadOnly: boolean;
+  /** Chosen for the next message (F7). */
+  readonly attachments: readonly Attachment[];
+  readonly attachError: AppErrorCode | null;
 }
 
 const initial: AppState = {
@@ -60,6 +64,8 @@ const initial: AppState = {
   found: null,
   activity: {},
   isReadOnly: false,
+  attachments: [],
+  attachError: null,
 };
 
 export type Activity = "busy" | "waiting";
@@ -212,24 +218,73 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (folder === null || folder.trusted) prepare();
   }
 
+  function hold(added: Attachment): void {
+    setState({ attachments: [...getState().attachments, added] });
+  }
+
+  async function pickAttachments(): Promise<void> {
+    const picked = await api.attachments.pick();
+    if (!picked.ok) {
+      setState({ attachError: picked.error.code });
+      return;
+    }
+    setState({ attachError: picked.value.errors[0]?.code ?? null });
+    picked.value.added.forEach(hold);
+  }
+
+  async function addFiles(files: readonly File[]): Promise<void> {
+    setState({ attachError: null });
+    for (const file of files) {
+      const added = await api.attachments.addFile(file);
+      if (added.ok) hold(added.value);
+      else setState({ attachError: added.error.code });
+    }
+  }
+
+  function removeAttachment(attachmentId: string): void {
+    setState({
+      attachments: getState().attachments.filter(
+        (item) => item.attachmentId !== attachmentId,
+      ),
+      attachError: null,
+    });
+    void api.attachments.remove(attachmentId);
+  }
+
+  /** What was chosen for one chat does not follow to another. */
+  function dropAttachments(): void {
+    for (const item of getState().attachments) {
+      removeAttachment(item.attachmentId);
+    }
+    setState({ attachError: null });
+  }
+
   async function send(text: string): Promise<void> {
     const { folder, chat } = getState();
     if (chat.status !== "idle") return;
     // Before the first await, so a second Enter cannot send twice.
     apply([{ kind: "status", status: "starting" }]);
+    const { attachments } = getState();
+    // Gone from the composer at once; back if the message is not taken.
+    setState({ attachments: [], attachError: null });
+    const failed = (error: AppError) => {
+      setState({ attachments });
+      fail(error);
+    };
     const at = view;
     let { chatId } = getState();
     if (chatId === null) {
       const created = await takeChat(folder?.folderId ?? null);
       if (!created.ok) {
-        fail(created.error);
+        failed(created.error);
         return;
       }
       chatId = created.value.chatId;
       if (at === view) setState({ chatId });
     }
-    const sent = await api.chats.send(chatId, text, []);
-    if (!sent.ok) fail(sent.error);
+    const ids = attachments.map((item) => item.attachmentId);
+    const sent = await api.chats.send(chatId, text, ids);
+    if (!sent.ok) failed(sent.error);
     else await loadChats();
   }
 
@@ -299,6 +354,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
   /** A reply in another chat carries on; the sidebar marks it. */
   async function newChat(): Promise<void> {
     view += 1;
+    dropAttachments();
     waiting = [];
     setState({ chatId: null, chat: emptyChat, isReadOnly: false });
     // A mode that only one chat moved to ends with it.
@@ -312,6 +368,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (chatId === getState().chatId) return;
     const at = ++view;
     waiting = [];
+    dropAttachments();
     // Until the answer, events are left out: the answer holds them all.
     setState({ chatId: null });
     const opened = await api.chats.open(chatId);
@@ -368,6 +425,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
     pickFolder,
     confirmTrust,
     newChat,
+    pickAttachments: () => void pickAttachments(),
+    addFiles: (files: readonly File[]) => void addFiles(files),
+    removeAttachment,
     openChat: (chatId: string) => void openChat(chatId),
     renameChat: (chatId: string, title: string) =>
       void renameChat(chatId, title),

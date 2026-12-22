@@ -1,8 +1,12 @@
-import type { ChatEvent, ChatStatus } from "../../shared/chat";
+import type { Attachment, ChatEvent, ChatStatus } from "../../shared/chat";
 import type { AppErrorCode } from "../../shared/errors";
 
 export type Item = { readonly id: number } & (
-  | { readonly kind: "user"; readonly text: string }
+  | {
+      readonly kind: "user";
+      readonly text: string;
+      readonly attachments?: readonly Attachment[];
+    }
   | {
       readonly kind: "assistant";
       readonly messageId: string;
@@ -117,7 +121,13 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
     case "user_message":
       return add(
         { ...view, lastUserText: event.text },
-        { kind: "user", text: event.text },
+        {
+          kind: "user",
+          text: event.text,
+          ...(event.attachments === undefined
+            ? {}
+            : { attachments: event.attachments }),
+        },
       );
     case "assistant_text_delta":
       return write(view, event.messageId, (old) => old + event.text, true);

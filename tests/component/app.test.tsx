@@ -1111,3 +1111,86 @@ describe("history (F8, F9)", () => {
     expect(screen.getByLabelText("Waiting for approval")).toBeDefined();
   });
 });
+
+describe("attachments (F7)", () => {
+  const attach = () => button("Attach files");
+  const ID = "33333333-3333-4333-8333-333333333333";
+
+  it("shows a chosen file as a chip that can be removed", async () => {
+    const { user, api } = await open();
+
+    await user.click(attach());
+
+    expect(screen.getByText("notes.txt")).toBeDefined();
+    await user.click(button("Remove notes.txt"));
+    expect(screen.queryByText("notes.txt")).toBeNull();
+    expect(api.calls).toContain(`attachments.remove ${ID}`);
+  });
+
+  it("sends the chips with the message, even without text", async () => {
+    const { user, api } = await open();
+
+    await user.click(attach());
+    await user.type(box(), "{Enter}");
+
+    expect(api.attached).toEqual([ID]);
+    expect(
+      screen.queryByRole("button", { name: "Remove notes.txt" }),
+    ).toBeNull();
+  });
+
+  it("says why a file was refused", async () => {
+    const api = new FakeApi();
+    api.attachment = err("ATTACHMENT_TOO_LARGE", "over");
+    const { user } = await open(api);
+
+    await user.click(attach());
+
+    expect(screen.getByRole("alert").textContent).toContain("too large");
+  });
+
+  it("takes pasted and dropped files", async () => {
+    const { api } = await open();
+    const file = new File(["x"], "shot.png", { type: "image/png" });
+    const data = { files: [file], types: ["Files"] };
+
+    await act(async () => {
+      fireEvent.paste(box(), { clipboardData: data });
+      await Promise.resolve();
+    });
+    fireEvent.dragEnter(window, { dataTransfer: data });
+    expect(screen.getByText("Drop files to attach")).toBeDefined();
+    await act(async () => {
+      fireEvent.drop(window, { dataTransfer: data });
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText("Drop files to attach")).toBeNull();
+    expect(
+      api.calls.filter((call) => call === "attachments.addFile shot.png"),
+    ).toHaveLength(2);
+  });
+
+  it("shows what a sent message carried", async () => {
+    const { emit } = await chatting();
+
+    emit({
+      kind: "user_message",
+      text: "see these",
+      attachments: [
+        {
+          attachmentId: "a",
+          name: "cat.png",
+          kind: "image",
+          size: 10,
+          thumbnail: "data:image/png;base64,AAAA",
+        },
+        { attachmentId: "b", name: "log.txt", kind: "file", size: 2048 },
+      ],
+    });
+
+    const log = screen.getByRole("log");
+    expect(screen.getByRole("img", { name: "cat.png" })).toBeDefined();
+    expect(log.textContent).toContain("log.txt2 KB");
+  });
+});
