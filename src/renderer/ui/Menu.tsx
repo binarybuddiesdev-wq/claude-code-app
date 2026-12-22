@@ -1,4 +1,10 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Icon } from "./icons";
 import styles from "./menu.module.css";
 
@@ -27,6 +33,13 @@ export function Menu(props: {
   const [isOpen, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  const [isFlipped, setFlipped] = useState(false);
+
+  // Measured before painting: a list with no room below opens upwards.
+  useLayoutEffect(() => {
+    const box = list.current?.getBoundingClientRect();
+    if (box !== undefined && box.bottom > window.innerHeight) setFlipped(true);
+  }, [isOpen]);
 
   const close = () => {
     setOpen(false);
@@ -64,6 +77,7 @@ export function Menu(props: {
         aria-expanded={isOpen}
         onClick={() => {
           setOpen(!isOpen);
+          setFlipped(false);
         }}
       >
         {props.button}
@@ -72,7 +86,7 @@ export function Menu(props: {
         <div
           className={[
             styles["list"],
-            props.opens === "up" && styles["up"],
+            (props.opens === "up" || isFlipped) && styles["up"],
             props.align === "end" && styles["end"],
           ]
             .filter(Boolean)

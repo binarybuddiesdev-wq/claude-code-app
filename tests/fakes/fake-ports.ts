@@ -10,7 +10,7 @@ import type {
   SettingsStore,
 } from "../../src/main/ports";
 import type { ChatEvent } from "../../src/shared/chat";
-import type { PermissionMode } from "../../src/shared/chat";
+import type { ModelChoice, PermissionMode } from "../../src/shared/chat";
 import { err, ok, type Result } from "../../src/shared/errors";
 
 export class FakeClock implements Clock {
@@ -110,12 +110,20 @@ export class FakeWorkspace implements Workspace {
 
 export class FakeSettingsStore implements SettingsStore {
   mode: PermissionMode = "auto";
+  model: ModelChoice = "default";
   writeResult: Result<void> = ok(undefined);
   getMode(): Promise<PermissionMode> {
     return Promise.resolve(this.mode);
   }
   setMode(mode: PermissionMode): Promise<Result<void>> {
     if (this.writeResult.ok) this.mode = mode;
+    return Promise.resolve(this.writeResult);
+  }
+  getModel(): Promise<ModelChoice> {
+    return Promise.resolve(this.model);
+  }
+  setModel(model: ModelChoice): Promise<Result<void>> {
+    if (this.writeResult.ok) this.model = model;
     return Promise.resolve(this.writeResult);
   }
 }

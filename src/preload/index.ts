@@ -37,6 +37,10 @@ const api: Api = {
     get: () => call(CHANNELS.modeGet),
     set: (mode) => call(CHANNELS.modeSet, { mode }),
   },
+  model: {
+    get: () => call(CHANNELS.modelGet),
+    set: (model, chatId) => call(CHANNELS.modelSet, { model, chatId }),
+  },
   shell: {
     openExternal: (url) => call(CHANNELS.openExternal, { url }),
     copyText: (text) => call(CHANNELS.copyText, { text }),

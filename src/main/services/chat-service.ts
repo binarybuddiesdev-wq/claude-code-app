@@ -1,4 +1,8 @@
-import type { ApprovalDecision, PermissionMode } from "../../shared/chat";
+import type {
+  ApprovalDecision,
+  ModelChoice,
+  PermissionMode,
+} from "../../shared/chat";
 import { err, ok, type Result } from "../../shared/errors";
 import type {
   ChatSession,
@@ -49,7 +53,8 @@ export class ChatService {
     const chatId = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
     const mode = await this.deps.settings.getMode();
-    const chat = { chatId, sessionId, cwd, executable, mode };
+    const model = await this.deps.settings.getModel();
+    const chat = { chatId, sessionId, cwd, executable, mode, model };
     this.chats.set(chatId, chat);
     // A slow, older request must not stop the process of a newer one.
     if (request === this.requests) await this.warm(chat);
@@ -67,6 +72,26 @@ export class ChatService {
     for (const [chatId, chat] of this.chats) {
       this.chats.set(chatId, { ...chat, mode });
       this.deps.manager.find(chatId)?.setMode(mode);
+    }
+    return saved;
+  }
+
+  async getModel(): Promise<Result<ModelChoice>> {
+    return ok(await this.deps.settings.getModel());
+  }
+
+  /** For the shown chat, the one waiting for its first message and later ones. */
+  async setModel(
+    model: ModelChoice,
+    shownChatId: string | null,
+  ): Promise<Result<void>> {
+    const saved = await this.deps.settings.setModel(model);
+    if (!saved.ok) return saved;
+    for (const chatId of new Set([shownChatId, this.unused])) {
+      const chat = this.chats.get(chatId ?? "");
+      if (chat === undefined) continue;
+      this.chats.set(chat.chatId, { ...chat, model });
+      this.deps.manager.find(chat.chatId)?.setModel(model);
     }
     return saved;
   }

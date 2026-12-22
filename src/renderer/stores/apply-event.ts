@@ -100,7 +100,10 @@ function endTurn(view: ChatView, event: TurnEnd): ChatView {
   const ended: ChatView = { ...view, items, status: "idle" };
   if (event.outcome === "stopped") return add(ended, { kind: "stopped" });
   const last = items.at(-1);
-  const isExplained = last?.kind === "notice" && last.code !== undefined;
+  // The CLI also sends some errors as the reply itself; once is enough.
+  const isExplained =
+    (last?.kind === "notice" && last.code !== undefined) ||
+    (last?.kind === "assistant" && last.text === event.error);
   return event.outcome === "error" && !isExplained
     ? add(ended, { kind: "error", text: event.error ?? "" })
     : ended;

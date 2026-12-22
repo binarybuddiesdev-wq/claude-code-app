@@ -57,6 +57,16 @@ describe("applyEvent", () => {
     expect(run({ kind: "status", status: "thinking" }).status).toBe("thinking");
   });
 
+  it("shows an error once when it already arrived as the reply", () => {
+    const view = run(full("Out of credits."), {
+      kind: "turn_end",
+      outcome: "error",
+      error: "Out of credits.",
+    });
+
+    expect(view.items).toMatchObject([{ kind: "assistant" }]);
+  });
+
   it("marks a stopped reply and ends its streaming (F6)", () => {
     const view = run(delta("par"), { kind: "turn_end", outcome: "stopped" });
 

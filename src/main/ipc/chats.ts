@@ -2,6 +2,7 @@ import {
   ApprovalAnswerRequestSchema,
   CHANNELS,
   ModeSetRequestSchema,
+  ModelSetRequestSchema,
   NoRequestSchema,
   ChatCreateRequestSchema,
   ChatIdRequestSchema,
@@ -26,6 +27,10 @@ export function registerChatChannels(handle: Handle, chats: ChatService): void {
   handle(CHANNELS.modeGet, NoRequestSchema, () => chats.getMode());
   handle(CHANNELS.modeSet, ModeSetRequestSchema, ({ mode }) =>
     chats.setMode(mode),
+  );
+  handle(CHANNELS.modelGet, NoRequestSchema, () => chats.getModel());
+  handle(CHANNELS.modelSet, ModelSetRequestSchema, ({ model, chatId }) =>
+    chats.setModel(model, chatId),
   );
   handle(CHANNELS.chatsStop, ChatIdRequestSchema, ({ chatId }) =>
     Promise.resolve(chats.stop(chatId)),

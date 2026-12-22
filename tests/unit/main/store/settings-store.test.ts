@@ -23,6 +23,17 @@ describe("FileSettingsStore", () => {
     expect(await new FileSettingsStore(file).getMode()).toBe("manual");
   });
 
+  it("remembers the model without losing the mode (F10)", async () => {
+    const store = new FileSettingsStore(file);
+    expect(await store.getModel()).toBe("default");
+
+    await store.setMode("manual");
+    await store.setModel("haiku");
+
+    expect(await new FileSettingsStore(file).getModel()).toBe("haiku");
+    expect(await new FileSettingsStore(file).getMode()).toBe("manual");
+  });
+
   it.each(["not json", '{"mode":"bypassPermissions"}'])(
     "asks about everything when the file says %s",
     async (content) => {

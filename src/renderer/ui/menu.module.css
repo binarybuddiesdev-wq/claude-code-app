@@ -59,7 +59,7 @@
 
 .end.list {
   width: 288px;
-  max-height: 360px;
+  max-height: min(360px, 50vh);
 }
 
 .heading {

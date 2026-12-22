@@ -22,10 +22,11 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | F4 | ui, chat, reducer, svc (Allow once and Deny; diff view and Always allow: Phase 3) |
 | F3 | ui, reducer (tool rows; diffs: Phase 3) |
 | F5 | ui, svc, `store/settings-store`, channels, args (Plan: Phase 3) |
+| F10 | ui, svc, `store/settings-store`, channels, args |
 | F6 | ui, chat, reducer, bridge `session`, contract |
 | F7 | none yet: Phase 5 |
 | F8, F9 | none yet: Phase 4 |
-| F10, F11 | none yet: Phase 6 |
+| F11 | none yet: Phase 6 |
 | F12 | ui, chat (missing install), svc |
 | F13 | none yet: Phase 6 |
 

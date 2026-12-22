@@ -1,6 +1,7 @@
 import { MessageList } from "../features/chat/MessageList";
 import { Composer } from "../features/composer/Composer";
 import { ModeMenu } from "../features/composer/ModeMenu";
+import { ModelMenu } from "../features/composer/ModelMenu";
 import { FolderChooser } from "../features/folders/FolderChooser";
 import { ERROR_MESSAGES } from "../features/health/error-messages";
 import type { ChatStatus } from "../../shared/chat";
@@ -23,6 +24,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const recent = useSelector(store, (state) => state.recent);
   const folderError = useSelector(store, (state) => state.folderError);
   const mode = useSelector(store, (state) => state.mode);
+  const model = useSelector(store, (state) => state.model);
   const isNew = items.length === 0;
 
   const statusLine = (
@@ -32,6 +34,11 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   );
   const modeMenu = (
     <div className={styles["mode"]}>
+      <ModelMenu
+        model={model}
+        opens={isNew ? "down" : "up"}
+        onSelect={store.setModel}
+      />
       <ModeMenu
         mode={mode}
         opens={isNew ? "down" : "up"}

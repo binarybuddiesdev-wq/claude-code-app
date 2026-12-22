@@ -148,7 +148,7 @@ stays visible, marked as stopped.
   opens read-only with a clear message and a "Start a new chat in this folder" button.
 
 ### F10 · Model picker
-A menu in the input box listing the model aliases `fable`, `opus`, `sonnet`, `haiku` plus
+A menu under the input box, left of the mode button, listing the model aliases `fable`, `opus`, `sonnet`, `haiku` plus
 "Default" (no `--model` flag). The choice applies to the current chat and is remembered
 as the default for new chats. Changing it mid-chat takes effect on the next message.
 

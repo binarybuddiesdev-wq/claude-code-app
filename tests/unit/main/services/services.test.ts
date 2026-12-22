@@ -287,6 +287,31 @@ describe("ChatService with the real session manager", () => {
     expect(context.started[0]?.written).toEqual([]);
   });
 
+  it("starts in the remembered model (F10)", async () => {
+    const context = await setup();
+    context.settings.model = "haiku";
+    await context.create();
+    expect(context.started[0]?.start.model).toBe("haiku");
+  });
+
+  it("changes the model of the shown chat and the waiting one only (F10)", async () => {
+    const context = await setup();
+    const older = await context.create();
+    context.service.send(older, "hi");
+    const shown = await context.create();
+    context.service.send(shown, "hi");
+    await context.create();
+
+    expect((await context.service.setModel("opus", shown)).ok).toBe(true);
+
+    expect(
+      context.started.map((each) =>
+        each.written.some((line) => line.includes("set_model")),
+      ),
+    ).toEqual([false, true, true]);
+    expect(context.settings.model).toBe("opus");
+  });
+
   it("passes on a missing claude.exe", async () => {
     const context = await setup();
     context.locator.result = err("CLAUDE_NOT_FOUND", "gone");

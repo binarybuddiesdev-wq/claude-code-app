@@ -74,6 +74,12 @@ const CASES: [string, unknown, unknown][] = [
   ],
   [CHANNELS.modeGet, undefined, "auto"],
   [CHANNELS.modeSet, { mode: "manual" }, { mode: "bypassPermissions" }],
+  [CHANNELS.modelGet, undefined, "opus"],
+  [
+    CHANNELS.modelSet,
+    { model: "opus", chatId: null },
+    { model: "gpt", chatId: null },
+  ],
   [CHANNELS.copyText, { text: "a" }, { text: 1 }],
 ];
 

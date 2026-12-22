@@ -133,6 +133,7 @@ export interface SessionChat {
   readonly sessionId: string;
   readonly cwd: string;
   readonly mode: PermissionMode;
+  readonly model: ModelChoice;
 }
 
 export interface SessionManager {
@@ -149,4 +150,7 @@ export interface SettingsStore {
   /** `auto` until the user chooses; `manual`, which asks most, if unreadable. */
   getMode(): Promise<PermissionMode>;
   setMode(mode: PermissionMode): Promise<Result<void>>;
+  /** `default`, meaning Claude Code's own choice, until the user picks one. */
+  getModel(): Promise<ModelChoice>;
+  setModel(model: ModelChoice): Promise<Result<void>>;
 }

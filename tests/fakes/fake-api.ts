@@ -1,6 +1,7 @@
 import type {
   ApprovalDecision,
   ChatEvent,
+  ModelChoice,
   PermissionMode,
 } from "../../src/shared/chat";
 import { err, ok, type Result } from "../../src/shared/errors";
@@ -72,6 +73,12 @@ export class FakeApi implements Api {
     get: () => this.record("mode.get", ok(this.currentMode)),
     set: (mode: PermissionMode) =>
       this.record(`mode.set ${mode}`, ok(undefined)),
+  };
+  currentModel: ModelChoice = "default";
+  readonly model = {
+    get: () => this.record("model.get", ok(this.currentModel)),
+    set: (model: ModelChoice, chatId: string | null) =>
+      this.record(`model.set ${model} ${chatId ?? "none"}`, ok(undefined)),
   };
   readonly shell = {
     copyText: (text: string) =>

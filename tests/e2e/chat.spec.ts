@@ -183,3 +183,13 @@ test("a missing Claude Code is explained on start (F12)", async ({
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   await app.close();
 });
+
+test("the model menu stays inside the window (05 §6)", async ({
+  appPage: page,
+}) => {
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "Default", exact: true }).click();
+
+  await expect(page.getByRole("menu")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+});

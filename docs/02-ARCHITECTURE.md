@@ -132,7 +132,7 @@ Requests (renderer → main):
 | `chats.rename(chatId, title)` / `chats.delete(chatId)` | |
 | `chats.send(chatId, {text, attachmentIds})` | Sends a message |
 | `chats.stop(chatId)` | Interrupt |
-| `chats.setMode(chatId, mode)` / `chats.setModel(chatId, model)` | |
+| `model.get()` / `model.set(model, chatId)` | The model (F10): the shown chat and new chats, kept in `settings.json` |
 | `approvals.answer(chatId, requestId, decision)` | `allow`, `allowAlways` or `deny` + reason |
 | `attachments.add(chatId, source)` | `source` is a dialog pick, a dropped file handle or pasted image bytes; returns `{attachmentId, name, kind, size, thumbnailDataUrl?}` |
 | `attachments.remove(chatId, attachmentId)` | |

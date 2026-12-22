@@ -784,3 +784,18 @@ describe("following the newest text (05 §6)", () => {
     expect(jump()).not.toBeNull();
   });
 });
+
+describe("model picker (F10)", () => {
+  it("shows the remembered model and changes it for the shown chat", async () => {
+    const api = new FakeApi();
+    api.currentModel = "opus";
+    const { user } = await open(api);
+    await user.type(box(), "hello{Enter}");
+
+    await user.click(button("Opus"));
+    await user.click(screen.getByRole("menuitemradio", { name: /^Haiku/ }));
+
+    expect(api.calls).toContain(`model.set haiku ${CHAT_ID}`);
+    expect(button("Haiku")).toBeDefined();
+  });
+});
