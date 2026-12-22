@@ -130,15 +130,16 @@ Requests (renderer → main):
 | `chats.create({folderId})` | New chat; returns the chat. `folderId` null means the app's workspace (F1) |
 | `chats.open(chatId)` | Stored events, status, mode, folder id and whether it is read-only; work cut off by a quit is closed. The mode is the stricter of the saved and the current one |
 | `chats.rename(chatId, title)` / `chats.delete(chatId)` | |
-| `chats.send(chatId, {text, attachmentIds})` | Sends a message |
+| `chats.send(chatId, text, attachmentIds)` | Sends a message |
 | `chats.stop(chatId)` | Interrupt |
 | `model.list()` | Model names with versions and effort levels, from the started process |
 | `effort.get()` / `effort.set(effort, chatId)` | As the model (F10) |
 | `model.get()` / `model.set(model, chatId)` | The model (F10): the shown chat and new chats, kept in `settings.json` |
 | `approvals.currentFile(chatId, requestId)` | The file of a pending Write or Edit, for the diff; main picks the path |
 | `approvals.answer(chatId, requestId, decision)` | `allow`, `allowAlways` or `deny` + reason |
-| `attachments.add(chatId, source)` | `source` is a dialog pick, a dropped file handle or pasted image bytes; returns `{attachmentId, name, kind, size, thumbnailDataUrl?}` |
-| `attachments.remove(chatId, attachmentId)` | |
+| `attachments.pick()` | Native multi-file dialog; adds each file |
+| `attachments.addFile(file)` | A dropped or pasted file; the preload sends its path, or its bytes when it has none |
+| `attachments.remove(attachmentId)` | Chosen files wait in main until sent, ten at most; they are copied into the chat's folder on send |
 | `settings.get()` / `settings.set(patch)` | |
 | `shell.openDataFolder()` / `shell.openExternal(url)` | Fixed target; scheme-checked URL |
 | `shell.copyText(text)` | Copy buttons (F2). S5 denies the renderer's clipboard permission, so main writes it, only on a click |

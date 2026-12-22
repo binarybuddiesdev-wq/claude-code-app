@@ -1,5 +1,5 @@
-import { contextBridge, ipcRenderer } from "electron";
-import type { Result } from "../shared/errors";
+import { contextBridge, ipcRenderer, webUtils } from "electron";
+import { err, type Result } from "../shared/errors";
 import { CHANNELS, ChatEventMessageSchema, type Api } from "../shared/ipc";
 
 // S14: only the typed functions are exposed; never ipcRenderer or a generic invoke.
@@ -16,7 +16,8 @@ const api: Api = {
   },
   chats: {
     create: (folderId) => call(CHANNELS.chatsCreate, { folderId }),
-    send: (chatId, text) => call(CHANNELS.chatsSend, { chatId, text }),
+    send: (chatId, text, attachmentIds) =>
+      call(CHANNELS.chatsSend, { chatId, text, attachmentIds }),
     list: () => call(CHANNELS.chatsList),
     search: (query) => call(CHANNELS.chatsSearch, { query }),
     open: (chatId) => call(CHANNELS.chatsOpen, { chatId }),
@@ -33,6 +34,24 @@ const api: Api = {
         ipcRenderer.removeListener(CHANNELS.chatEvent, forward);
       };
     },
+  },
+  attachments: {
+    pick: () => call(CHANNELS.attachmentsPick),
+    addFile: async (file) => {
+      if (!(file instanceof File)) {
+        return err("INVALID_REQUEST", "Not a file");
+      }
+      // Empty for a file that exists only in memory, such as a pasted picture.
+      const path = webUtils.getPathForFile(file);
+      return path === ""
+        ? call(CHANNELS.attachmentsAddBytes, {
+            name: file.name,
+            bytes: new Uint8Array(await file.arrayBuffer()),
+          })
+        : call(CHANNELS.attachmentsAddPath, { path });
+    },
+    remove: (attachmentId) =>
+      call(CHANNELS.attachmentsRemove, { attachmentId }),
   },
   approvals: {
     currentFile: (chatId, requestId) =>

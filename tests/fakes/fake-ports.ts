@@ -69,6 +69,10 @@ export class FakeFolderStore implements FolderStore {
 
 export class FakeDialogs implements Dialogs {
   folder: string | null = null;
+  files: readonly string[] = [];
+  pickFiles(): Promise<readonly string[]> {
+    return Promise.resolve(this.files);
+  }
   pickFolder(): Promise<string | null> {
     return Promise.resolve(this.folder);
   }

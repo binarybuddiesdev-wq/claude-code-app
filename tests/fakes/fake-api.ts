@@ -1,3 +1,4 @@
+import type { Attachment } from "../../src/shared/chat";
 import type {
   ApprovalDecision,
   Catalog,
@@ -55,6 +56,14 @@ export class FakeApi implements Api {
   };
   saved: ChatSummary[] = [];
   readonly sentTo: string[] = [];
+  readonly attached: string[] = [];
+  /** What the next add or pick gives. */
+  attachment: Result<Attachment> = ok({
+    attachmentId: "33333333-3333-4333-8333-333333333333",
+    name: "notes.txt",
+    kind: "file",
+    size: 2,
+  });
   opened: OpenedChat = {
     title: "",
     folderId: null,
@@ -62,6 +71,24 @@ export class FakeApi implements Api {
     status: "idle",
     mode: "auto",
     isReadOnly: false,
+  };
+  readonly attachments = {
+    pick: () =>
+      this.record(
+        "attachments.pick",
+        ok(
+          this.attachment.ok
+            ? { added: [this.attachment.value], errors: [] }
+            : { added: [], errors: [this.attachment.error] },
+        ),
+      ),
+    addFile: (file: object) =>
+      this.record(
+        `attachments.addFile ${file instanceof File ? file.name : "?"}`,
+        this.attachment,
+      ),
+    remove: (attachmentId: string) =>
+      this.record(`attachments.remove ${attachmentId}`, ok(undefined)),
   };
   readonly chats = {
     list: () => this.record("chats.list", ok(this.saved)),
@@ -78,7 +105,8 @@ export class FakeApi implements Api {
       this.record(`chats.delete ${chatId}`, ok(undefined)),
     create: (id: string | null) =>
       this.record(`chats.create ${String(id)}`, this.createResult),
-    send: (chatId: string, text: string) => {
+    send: (chatId: string, text: string, ids: readonly string[] = []) => {
+      this.attached.push(...ids);
       this.sentTo.push(chatId);
       // As main does: a chat is in the history from its first message.
       if (this.sendResult.ok && !this.saved.some((c) => c.chatId === chatId)) {

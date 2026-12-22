@@ -824,3 +824,34 @@ describe("approving a plan (F5, S28)", () => {
     );
   });
 });
+
+describe("attachments in a message (F7)", () => {
+  it("sends images as blocks, lists files, and reports what was attached", () => {
+    const { session, cli, events } = running();
+    cli().say({ type: "result", subtype: "success", is_error: false });
+    const attachments = [
+      { attachmentId: "a", name: "a.txt", kind: "file", size: 2 },
+    ] as const;
+
+    session.send({
+      text: "look",
+      images: [{ mediaType: "image/png", data: "AAAA" }],
+      files: ["C:\\data\\a.txt"],
+      attachments,
+    });
+
+    expect(cli().messages.at(-1)).toMatchObject({
+      message: {
+        content: [
+          { type: "image" },
+          { type: "text", text: "look\n\nAttached files:\nC:\\data\\a.txt" },
+        ],
+      },
+    });
+    expect(events).toContainEqual({
+      kind: "user_message",
+      text: "look",
+      attachments,
+    });
+  });
+});

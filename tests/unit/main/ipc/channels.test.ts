@@ -8,7 +8,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ChatHistory } from "../../../../src/main/services/chat-history";
+import { FileAttachments } from "../../../../src/main/attachments/files";
 import { FileChatStore } from "../../../../src/main/store/chat-store";
+import { registerAttachmentChannels } from "../../../../src/main/ipc/attachments";
 import { DefaultSessionManager } from "../../../../src/main/claude/manager";
 import { ChatService } from "../../../../src/main/services/chat-service";
 import { FolderService } from "../../../../src/main/services/folder-service";
@@ -56,9 +58,15 @@ function setup() {
     new FakeClock(),
     sink,
   );
+  const attachments = new FileAttachments(
+    mkdtempSync(join(tmpdir(), "attached-")),
+    () => "",
+  );
+  registerAttachmentChannels(handle, attachments, new FakeDialogs());
   registerChatChannels(
     handle,
     new ChatService({
+      attachments,
       history,
       folders,
       workspace: new FakeWorkspace(),
@@ -82,7 +90,19 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.foldersListRecent, undefined, 1],
   [CHANNELS.foldersTrust, { folderId: ID }, { folderId: "C:\\x" }],
   [CHANNELS.chatsCreate, { folderId: ID }, { folderId: ID, cwd: "C:\\x" }],
-  [CHANNELS.chatsSend, { chatId: ID, text: "hi" }, { chatId: ID, text: "  " }],
+  [
+    CHANNELS.chatsSend,
+    { chatId: ID, text: "hi", attachmentIds: [] },
+    { chatId: ID, text: "  ", attachmentIds: [] },
+  ],
+  [CHANNELS.attachmentsPick, undefined, { path: "C:\\x" }],
+  [CHANNELS.attachmentsAddPath, { path: "C:\\x" }, { path: "" }],
+  [
+    CHANNELS.attachmentsAddBytes,
+    { name: "a", bytes: new Uint8Array(1) },
+    { name: "a", bytes: "text" },
+  ],
+  [CHANNELS.attachmentsRemove, { attachmentId: ID }, { attachmentId: "x" }],
   [CHANNELS.chatsStop, { chatId: ID }, {}],
   [CHANNELS.chatsList, undefined, { folder: "C:\\x" }],
   [CHANNELS.chatsSearch, { query: "a" }, { query: 1 }],

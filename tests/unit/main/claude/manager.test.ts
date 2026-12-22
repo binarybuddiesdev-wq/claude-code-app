@@ -19,6 +19,7 @@ function setup() {
     sessionId: chatId,
     cwd: "C:\\dev",
     isResume: false,
+    addDir: undefined,
     mode: "auto",
     model: "default",
     effort: "default",

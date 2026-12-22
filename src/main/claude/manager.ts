@@ -44,7 +44,7 @@ export class DefaultSessionManager implements SessionManager {
         mode: chat.mode,
         model: chat.model,
         effort: chat.effort,
-        addDir: undefined,
+        addDir: chat.addDir,
       },
       this.logger,
     );

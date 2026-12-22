@@ -337,6 +337,13 @@ function parseResult(json: unknown): CliMessage | undefined {
   };
 }
 
+/** Claude reads copied files with its own tools, from these paths (F7). */
+function withFiles({ text, files = [] }: OutgoingMessage): string {
+  if (files.length === 0) return text;
+  const list = ["Attached files:", ...files].join("\n");
+  return text === "" ? list : `${text}\n\n${list}`;
+}
+
 export function userMessageLine(message: OutgoingMessage): string {
   const images = message.images.map(({ mediaType, data }) => ({
     type: "image",
@@ -346,7 +353,7 @@ export function userMessageLine(message: OutgoingMessage): string {
     type: "user",
     message: {
       role: "user",
-      content: [...images, { type: "text", text: message.text }],
+      content: [...images, { type: "text", text: withFiles(message) }],
     },
   });
 }

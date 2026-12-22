@@ -84,7 +84,12 @@ export class Session implements ChatSession {
     const transport = this.transport ?? this.open();
     this.state = "starting";
     this.isStopRequested = false;
-    this.emit({ kind: "user_message", text: message.text });
+    const { text, attachments = [] } = message;
+    this.emit({
+      kind: "user_message",
+      text,
+      ...(attachments.length === 0 ? {} : { attachments }),
+    });
     this.setStatus("starting");
     transport.write(userMessageLine(message));
     return ok(undefined);

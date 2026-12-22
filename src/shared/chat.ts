@@ -52,11 +52,26 @@ export const ApprovalDecisionSchema = z.discriminatedUnion("behavior", [
 ]);
 export type ApprovalDecision = z.infer<typeof ApprovalDecisionSchema>;
 
+/** One attached file, as the window shows it (F7). */
+export const AttachmentSchema = z.object({
+  attachmentId: z.string(),
+  name: z.string(),
+  kind: z.enum(["image", "file"]),
+  size: z.number(),
+  /** A data URL, for images. */
+  thumbnail: z.string().optional(),
+});
+export type Attachment = z.infer<typeof AttachmentSchema>;
+
 const ToolInputSchema = z.record(z.string(), z.unknown());
 
 /** The app's own events (02-ARCHITECTURE §6): what the UI renders and the store keeps. */
 export const ChatEventSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("user_message"), text: z.string() }),
+  z.object({
+    kind: z.literal("user_message"),
+    text: z.string(),
+    attachments: z.array(AttachmentSchema).readonly().optional(),
+  }),
   z.object({
     kind: z.literal("assistant_text"),
     messageId: z.string(),

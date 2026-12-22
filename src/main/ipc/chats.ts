@@ -37,8 +37,11 @@ export function registerChatChannels(
   handle(CHANNELS.chatsCreate, ChatCreateRequestSchema, ({ folderId }) =>
     chats.create(folderId),
   );
-  handle(CHANNELS.chatsSend, SendRequestSchema, ({ chatId, text }) =>
-    Promise.resolve(chats.send(chatId, text)),
+  handle(
+    CHANNELS.chatsSend,
+    SendRequestSchema,
+    ({ chatId, text, attachmentIds }) =>
+      chats.send(chatId, text, attachmentIds),
   );
   handle(
     CHANNELS.approvalsAnswer,

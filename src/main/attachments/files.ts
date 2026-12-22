@@ -1,0 +1,151 @@
+import { access, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { z } from "zod";
+import type { Attachment } from "../../shared/chat";
+import { err, ok, type Result } from "../../shared/errors";
+import type {
+  Attachments,
+  AttachmentSource,
+  ImageType,
+  PlacedAttachments,
+  Thumbnail,
+} from "../ports";
+import { imageType } from "./image-type";
+import { safeName } from "./safe-name";
+
+// S31. main enforces these; the window only repeats them in words.
+const MAX_COUNT = 10;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const IMAGE_NAME = /\.(?:png|jpe?g|gif|webp)$/i;
+
+interface Staged {
+  readonly info: Attachment;
+  readonly bytes: Uint8Array;
+  readonly mediaType: ImageType | undefined;
+}
+
+const tooLarge = () =>
+  err("ATTACHMENT_TOO_LARGE", "The file is over the limit");
+const badType = () => err("ATTACHMENT_BAD_TYPE", "The file cannot be attached");
+
+/**
+ * shortcut: chosen files wait in memory (at most ten, 20 MB each) until sent;
+ * stage them on disk if that weighs too much.
+ */
+export class FileAttachments implements Attachments {
+  private readonly staged = new Map<string, Staged>();
+
+  constructor(
+    private readonly root: string,
+    private readonly thumbnail: Thumbnail,
+  ) {}
+
+  async add(source: AttachmentSource): Promise<Result<Attachment>> {
+    if (this.staged.size >= MAX_COUNT) {
+      return err("ATTACHMENT_LIMIT", "Ten attachments per message at most");
+    }
+    const name = "path" in source ? basename(source.path) : source.name;
+    // Never read, whatever it is chosen for (project rule 4).
+    if (name.toLowerCase().startsWith(".credentials.json")) return badType();
+    const read = await this.read(source);
+    if (!read.ok) return read;
+    const bytes = read.value;
+    const mediaType = imageType(bytes);
+    if (mediaType === undefined && IMAGE_NAME.test(name)) return badType();
+    if (mediaType !== undefined && bytes.length > MAX_IMAGE_BYTES) {
+      return tooLarge();
+    }
+    const info: Attachment = {
+      attachmentId: crypto.randomUUID(),
+      name,
+      size: bytes.length,
+      ...(mediaType === undefined
+        ? { kind: "file" }
+        : { kind: "image", thumbnail: this.thumbnail(bytes, mediaType) }),
+    };
+    this.staged.set(info.attachmentId, { info, bytes, mediaType });
+    return ok(info);
+  }
+
+  remove(attachmentId: string): void {
+    this.staged.delete(attachmentId);
+  }
+
+  async folder(chatId: string): Promise<Result<string>> {
+    // The id names a folder that can be removed, so only a UUID is accepted.
+    if (!z.uuid().safeParse(chatId).success) {
+      return err("NOT_FOUND", "No such chat");
+    }
+    const path = join(this.root, chatId, "attachments");
+    try {
+      await mkdir(path, { recursive: true });
+      return ok(path);
+    } catch {
+      return err("IO_ERROR", "The attachment folder could not be made");
+    }
+  }
+
+  async place(
+    chatId: string,
+    attachmentIds: readonly string[],
+  ): Promise<Result<PlacedAttachments>> {
+    const chosen = attachmentIds.flatMap((id) => this.staged.get(id) ?? []);
+    if (chosen.length !== attachmentIds.length) {
+      return err("NOT_FOUND", "An attachment is no longer there");
+    }
+    const folder = await this.folder(chatId);
+    if (!folder.ok) return folder;
+    const placed: PlacedAttachments = { images: [], files: [], summaries: [] };
+    try {
+      for (const { info, bytes, mediaType } of chosen) {
+        // Safe by construction: a UUID, a dash and a name with no separators.
+        const path = join(
+          folder.value,
+          `${info.attachmentId}-${safeName(info.name)}`,
+        );
+        await writeFile(path, bytes, { flag: "wx" });
+        placed.summaries.push(info);
+        if (mediaType === undefined) placed.files.push(path);
+        else {
+          const data = Buffer.from(bytes).toString("base64");
+          placed.images.push({ mediaType, data });
+        }
+      }
+    } catch {
+      return err("IO_ERROR", "An attachment could not be copied");
+    }
+    for (const id of attachmentIds) this.staged.delete(id);
+    return ok(placed);
+  }
+
+  async discard(chatId: string): Promise<void> {
+    if (!z.uuid().safeParse(chatId).success) return;
+    const folder = join(this.root, chatId);
+    try {
+      // A chat with a history is only removed by deleting it.
+      await access(join(folder, "events.ndjson"));
+    } catch {
+      await rm(folder, { recursive: true, force: true }).catch(() => {
+        // Left behind it is an empty folder; nothing depends on it.
+      });
+    }
+  }
+
+  private async read(source: AttachmentSource): Promise<Result<Uint8Array>> {
+    if ("bytes" in source) {
+      return source.bytes.length > MAX_FILE_BYTES
+        ? tooLarge()
+        : ok(source.bytes);
+    }
+    try {
+      const found = await stat(source.path);
+      if (!found.isFile()) return badType();
+      // Before reading it, so a huge file is never loaded (S31).
+      if (found.size > MAX_FILE_BYTES) return tooLarge();
+      return ok(await readFile(source.path));
+    } catch {
+      return err("IO_ERROR", "The file could not be read");
+    }
+  }
+}

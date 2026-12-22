@@ -5,6 +5,7 @@ import {
   clipboard,
   dialog,
   ipcMain,
+  nativeImage,
   nativeTheme,
   net,
   protocol,
@@ -22,6 +23,9 @@ import { registerFolderChannels } from "./ipc/folders";
 import { registerHealthChannels } from "./ipc/health";
 import { createHandle } from "./ipc/register";
 import { registerShellChannels } from "./ipc/shell";
+import { FileAttachments } from "./attachments/files";
+import { registerAttachmentChannels } from "./ipc/attachments";
+import { createThumbnail } from "./platform/thumbnail";
 import { systemClock, systemTimers } from "./platform/clock";
 import { createDialogs } from "./platform/dialogs";
 import { ConsoleLogger } from "./platform/logger";
@@ -116,7 +120,13 @@ function main(): void {
   };
   const chatStore = new FileChatStore(join(app.getPath("userData"), "chats"));
   const history = new ChatHistory(chatStore, systemClock, sink);
+  const attachments = new FileAttachments(
+    join(app.getPath("userData"), "chats"),
+    createThumbnail(nativeImage),
+  );
+  const dialogs = createDialogs(dialog);
   const chats = new ChatService({
+    attachments,
     history,
     folders,
     files: createTextFiles(),
@@ -147,11 +157,9 @@ function main(): void {
       ),
   });
   registerHealthChannels(handle, new HealthService(locator));
-  registerFolderChannels(
-    handle,
-    new FolderService(folders, createDialogs(dialog)),
-  );
+  registerFolderChannels(handle, new FolderService(folders, dialogs));
   registerChatChannels(handle, chats, history);
+  registerAttachmentChannels(handle, attachments, dialogs);
   registerShellChannels(handle, createShell(shell, clipboard));
 
   // S22: no claude.exe outlives the app.

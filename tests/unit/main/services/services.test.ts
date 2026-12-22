@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ChatHistory } from "../../../../src/main/services/chat-history";
+import { FileAttachments } from "../../../../src/main/attachments/files";
 import { FileChatStore } from "../../../../src/main/store/chat-store";
 import { DefaultSessionManager } from "../../../../src/main/claude/manager";
 import { ChatService } from "../../../../src/main/services/chat-service";
@@ -141,8 +142,13 @@ describe("ChatService with the real session manager", () => {
     );
     const history = new ChatHistory(chatStore, new FakeClock(), sink);
     const settings = new FakeSettingsStore();
+    const attachments = new FileAttachments(
+      mkdtempSync(join(tmpdir(), "attached-")),
+      () => "data:thumb",
+    );
     const restart = () =>
       new ChatService({
+        attachments,
         folders: store,
         workspace,
         settings,
@@ -177,6 +183,7 @@ describe("ChatService with the real session manager", () => {
       chatStore,
       create,
       restart,
+      attachments,
     };
   }
 
@@ -194,7 +201,7 @@ describe("ChatService with the real session manager", () => {
 
     for (const result of [
       await service.create("nope"),
-      service.send("nope", "hi"),
+      await service.send("nope", "hi"),
       service.stop("nope"),
     ]) {
       expect(result).toMatchObject({ error: { code: "NOT_FOUND" } });
@@ -206,7 +213,7 @@ describe("ChatService with the real session manager", () => {
 
     const chat = await context.service.create(null);
     if (!chat.ok) throw new Error(chat.error.message);
-    context.service.send(chat.value.chatId, "hi");
+    await context.service.send(chat.value.chatId, "hi");
 
     expect(context.locator.asked).toEqual(["C:\\workspace"]);
     expect(context.started[0]?.start).toMatchObject({ cwd: "C:\\workspace" });
@@ -235,7 +242,7 @@ describe("ChatService with the real session manager", () => {
     await context.create();
 
     expect(context.started.map((t) => t.isKilled)).toEqual([true, false]);
-    expect(context.service.send(first, "hi")).toMatchObject({
+    expect(await context.service.send(first, "hi")).toMatchObject({
       error: { code: "NOT_FOUND" },
     });
   });
@@ -243,7 +250,7 @@ describe("ChatService with the real session manager", () => {
   it("never stops a chat that has had a message", async () => {
     const context = await setup();
     const used = await context.create();
-    context.service.send(used, "hi");
+    await context.service.send(used, "hi");
 
     await context.create();
 
@@ -261,14 +268,14 @@ describe("ChatService with the real session manager", () => {
     expect(context.started).toHaveLength(1);
     expect(older.ok && newer.ok).toBe(true);
     if (!newer.ok) return;
-    context.service.send(newer.value.chatId, "hi");
+    await context.service.send(newer.value.chatId, "hi");
     expect(context.started).toHaveLength(1);
   });
 
   it("sends an answer to the chat's pending request, once (S24)", async () => {
     const context = await setup();
     const chatId = await context.create();
-    context.service.send(chatId, "hi");
+    await context.service.send(chatId, "hi");
     context.started[0]?.say({
       type: "control_request",
       request_id: "r1",
@@ -322,9 +329,9 @@ describe("ChatService with the real session manager", () => {
   it("changes the model of the shown chat and the waiting one only (F10)", async () => {
     const context = await setup();
     const older = await context.create();
-    context.service.send(older, "hi");
+    await context.service.send(older, "hi");
     const shown = await context.create();
-    context.service.send(shown, "hi");
+    await context.service.send(shown, "hi");
     await context.create();
 
     expect((await context.service.setModel("opus", shown)).ok).toBe(true);
@@ -365,7 +372,7 @@ describe("ChatService with the real session manager", () => {
 
     const expected = { value: { models: [{ name: "Opus 9" }] } };
     expect(await listed).toMatchObject(expected);
-    context.service.send(await context.create(), "hi");
+    await context.service.send(await context.create(), "hi");
     expect(await context.service.listModels()).toBeDefined();
   });
 
@@ -373,7 +380,7 @@ describe("ChatService with the real session manager", () => {
     const context = await setup();
     context.files.content = "old";
     const chatId = await context.create();
-    context.service.send(chatId, "hi");
+    await context.service.send(chatId, "hi");
     context.started[0]?.say({
       type: "control_request",
       request_id: "r1",
@@ -408,7 +415,10 @@ describe("ChatService with the real session manager", () => {
       const chatId = await context.create();
       expect(await saved(context)).toEqual([]);
 
-      context.service.send(chatId, `  Fix   the build\n${"x".repeat(80)}`);
+      await context.service.send(
+        chatId,
+        `  Fix   the build\n${"x".repeat(80)}`,
+      );
 
       expect((await saved(context))[0]).toMatchObject({ chatId });
       expect((await saved(context))[0]?.title).toBe(
@@ -419,7 +429,7 @@ describe("ChatService with the real session manager", () => {
     it("opens a stopped chat with its events and resumes it", async () => {
       const context = await setup();
       const chatId = await context.create();
-      context.service.send(chatId, "hi");
+      await context.service.send(chatId, "hi");
       context.started[0]?.say(said);
       await context.manager.release(chatId);
 
@@ -432,14 +442,14 @@ describe("ChatService with the real session manager", () => {
         opened.ok && opened.value.events.map((event) => event.kind),
       ).toContain("assistant_text");
 
-      context.service.send(chatId, "more");
+      await context.service.send(chatId, "more");
       expect(context.started.at(-1)?.start).toMatchObject({ isResume: true });
     });
 
     it("starts resuming as soon as a chat is opened, to learn if it is lost", async () => {
       const context = await setup();
       const chatId = await context.create();
-      context.service.send(chatId, "hi");
+      await context.service.send(chatId, "hi");
       context.started[0]?.say(said);
       await context.manager.release(chatId);
 
@@ -453,7 +463,7 @@ describe("ChatService with the real session manager", () => {
     it("closes what was left open when the app stopped", async () => {
       const context = await setup();
       const chatId = await context.create();
-      context.service.send(chatId, "hi");
+      await context.service.send(chatId, "hi");
       await context.chatStore.append(chatId, {
         kind: "tool_call",
         toolUseId: "t1",
@@ -489,14 +499,14 @@ describe("ChatService with the real session manager", () => {
     it("opens read-only once Claude Code lost the session", async () => {
       const context = await setup();
       const chatId = await context.create();
-      context.service.send(chatId, "hi");
+      await context.service.send(chatId, "hi");
       await context.chatStore.update(chatId, { sessionLost: true });
       await context.manager.release(chatId);
 
       expect(await context.service.open(chatId)).toMatchObject({
         value: { isReadOnly: true },
       });
-      expect(context.service.send(chatId, "again").ok).toBe(false);
+      expect((await context.service.send(chatId, "again")).ok).toBe(false);
     });
 
     it.each([
@@ -509,7 +519,7 @@ describe("ChatService with the real session manager", () => {
         const context = await setup();
         context.settings.mode = savedMode;
         const chatId = await context.create();
-        context.service.send(chatId, "hi");
+        await context.service.send(chatId, "hi");
         await context.manager.release(chatId);
         const restarted = context.restart();
         context.settings.mode = chosen;
@@ -517,7 +527,7 @@ describe("ChatService with the real session manager", () => {
         expect(await restarted.open(chatId)).toMatchObject({
           value: { mode: expected },
         });
-        restarted.send(chatId, "more");
+        await restarted.send(chatId, "more");
         expect(context.started.at(-1)?.start.mode).toBe(expected);
       },
     );
@@ -525,14 +535,14 @@ describe("ChatService with the real session manager", () => {
     it("starts nothing for a chat that is being deleted", async () => {
       const context = await setup();
       const chatId = await context.create();
-      context.service.send(chatId, "hi");
+      await context.service.send(chatId, "hi");
 
       const deleting = context.service.delete(chatId);
       const sent = context.service.send(chatId, "again");
       const opened = context.service.open(chatId);
       await deleting;
 
-      expect(sent.ok).toBe(false);
+      expect((await sent).ok).toBe(false);
       expect((await opened).ok).toBe(false);
       expect(context.started).toHaveLength(1);
     });
@@ -540,7 +550,7 @@ describe("ChatService with the real session manager", () => {
     it("deletes a running chat and its process", async () => {
       const context = await setup();
       const chatId = await context.create();
-      context.service.send(chatId, "hi");
+      await context.service.send(chatId, "hi");
 
       expect((await context.service.delete(chatId)).ok).toBe(true);
 
@@ -549,6 +559,24 @@ describe("ChatService with the real session manager", () => {
       expect(context.sink.events.map(({ event }) => event.kind)).not.toContain(
         "notice",
       );
+    });
+  });
+
+  it("sends what was attached and lets Claude read the folder (F7)", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+    const added = await context.attachments.add({
+      name: "notes.txt",
+      bytes: new Uint8Array([104, 105]),
+    });
+    const id = added.ok ? added.value.attachmentId : "";
+
+    expect((await context.service.send(chatId, "", [id])).ok).toBe(true);
+
+    expect(context.started[0]?.start.addDir).toContain(chatId);
+    expect(context.started[0]?.written.at(-1)).toContain("Attached files:");
+    expect(await context.history.list()).toMatchObject({
+      value: [{ title: "notes.txt" }],
     });
   });
 
@@ -574,7 +602,7 @@ describe("ChatService with the real session manager", () => {
     const { service, create, started, sink, executables } = await setup();
     const chatId = await create();
 
-    expect(service.send(chatId, "hi").ok).toBe(true);
+    expect((await service.send(chatId, "hi")).ok).toBe(true);
 
     expect(executables).toEqual(["C:\\tools\\claude.exe"]);
     expect(started[0]?.start).toMatchObject({
@@ -592,10 +620,10 @@ describe("ChatService with the real session manager", () => {
   it("reuses the session and forwards each event once", async () => {
     const { service, create, started, sink } = await setup();
     const chatId = await create();
-    service.send(chatId, "one");
+    await service.send(chatId, "one");
     started[0]?.say({ type: "result", is_error: false, result: "" });
 
-    service.send(chatId, "two");
+    await service.send(chatId, "two");
 
     expect(started).toHaveLength(1);
     expect(
@@ -607,7 +635,7 @@ describe("ChatService with the real session manager", () => {
     const { service, create, started } = await setup();
     const chatId = await create();
     expect(service.stop(chatId).ok).toBe(true);
-    service.send(chatId, "hi");
+    await service.send(chatId, "hi");
 
     service.stop(chatId);
 
@@ -616,8 +644,8 @@ describe("ChatService with the real session manager", () => {
 
   it("disposes every session (S22)", async () => {
     const { service, create, started, manager } = await setup();
-    service.send(await create(), "a");
-    service.send(await create(), "b");
+    await service.send(await create(), "a");
+    await service.send(await create(), "b");
 
     await manager.disposeAll();
 

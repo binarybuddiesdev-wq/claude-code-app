@@ -11,6 +11,7 @@ import { err, ok, type Result } from "../../shared/errors";
 import type { OpenedChat } from "../../shared/ipc";
 import type { ChatHistory } from "./chat-history";
 import type {
+  Attachments,
   ChatSession,
   ClaudeLocator,
   EventSink,
@@ -32,6 +33,7 @@ export interface ChatServiceDependencies {
   readonly manager: SessionManager;
   readonly sink: EventSink;
   readonly history: ChatHistory;
+  readonly attachments: Attachments;
 }
 
 const hasTranscript = (event: ChatEvent) =>
@@ -73,6 +75,8 @@ export class ChatService {
   private catalog: Catalog = { models: [] };
   /** Nothing may start or reopen these; ids are never used again. */
   private readonly deleting = new Set<string>();
+  /** Copying attachments takes a moment; a second send must not slip in. */
+  private readonly sending = new Set<string>();
 
   constructor(private readonly deps: ChatServiceDependencies) {}
 
@@ -83,6 +87,8 @@ export class ChatService {
     if (!found.ok) return found;
     const chatId = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
+    const addDir = await this.deps.attachments.folder(chatId);
+    if (!addDir.ok) return addDir;
     // Last wait before the chat is registered, so a later mode change reaches it.
     const settings = await this.deps.settings.get();
     const chat = {
@@ -90,6 +96,7 @@ export class ChatService {
       sessionId,
       folderId,
       ...found.value,
+      addDir: addDir.value,
       isResume: false,
       isSaved: false,
       ...settings,
@@ -216,13 +223,15 @@ export class ChatService {
     let chat = this.chats.get(chatId);
     if (chat === undefined && !record.sessionLost) {
       const found = await this.place(record.folderId);
-      if (found.ok) {
+      const addDir = await this.deps.attachments.folder(chatId);
+      if (found.ok && addDir.ok) {
         const { sessionId, folderId, mode, model, effort } = record;
         chat = {
           chatId,
           sessionId,
           folderId,
           ...found.value,
+          addDir: addDir.value,
           mode,
           model,
           effort,
@@ -293,25 +302,51 @@ export class ChatService {
       : err("NOT_FOUND", "The folder is gone");
   }
 
-  send(chatId: string, text: string): Result<void> {
+  async send(
+    chatId: string,
+    text: string,
+    attachmentIds: readonly string[] = [],
+  ): Promise<Result<void>> {
     const chat = this.chats.get(chatId);
     if (chat === undefined || this.deleting.has(chatId)) {
       return err("NOT_FOUND", "No such chat");
     }
     if (this.unused === chatId) this.unused = undefined;
     const session = this.sessionFor(chat);
-    if (session.state !== "idle" && session.state !== "stopped") {
+    const isBusy = session.state !== "idle" && session.state !== "stopped";
+    if (isBusy || this.sending.has(chatId)) {
       return err("SESSION_BUSY", "A reply is still in progress");
     }
-    if (!chat.isSaved) {
-      this.chats.set(chatId, { ...chat, isSaved: true });
-      const { sessionId, folderId, mode, model, effort } = chat;
-      this.deps.history.begin(
-        { chatId, sessionId, folderId, mode, model, effort },
-        text,
-      );
+    if (attachmentIds.length === 0) {
+      this.save(chat, text);
+      return session.send({ text, images: [] });
     }
-    return session.send({ text, images: [] });
+    this.sending.add(chatId);
+    const placed = await this.deps.attachments.place(chatId, attachmentIds);
+    this.sending.delete(chatId);
+    if (!placed.ok) return placed;
+    // It may have been deleted while the files were copied.
+    if (this.deleting.has(chatId)) return err("NOT_FOUND", "No such chat");
+    const { images, files, summaries } = placed.value;
+    this.save(chat, text.trim() === "" ? (summaries[0]?.name ?? "") : text);
+    return this.sessionFor(chat).send({
+      text,
+      images,
+      files,
+      attachments: summaries,
+    });
+  }
+
+  /** Puts the chat in the history with its first message. */
+  private save(chat: OpenChat, title: string): void {
+    const current = this.chats.get(chat.chatId) ?? chat;
+    if (current.isSaved) return;
+    this.chats.set(chat.chatId, { ...current, isSaved: true });
+    const { chatId, sessionId, folderId, mode, model, effort } = current;
+    this.deps.history.begin(
+      { chatId, sessionId, folderId, mode, model, effort },
+      title,
+    );
   }
 
   stop(chatId: string): Result<void> {
@@ -327,6 +362,7 @@ export class ChatService {
     if (previous === undefined) return;
     this.chats.delete(previous);
     await this.deps.manager.release(previous);
+    await this.deps.attachments.discard(previous);
   }
 
   private sessionFor(chat: OpenChat): ChatSession {

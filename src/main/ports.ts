@@ -1,5 +1,6 @@
 import type {
   ApprovalDecision,
+  Attachment,
   Catalog,
   EffortChoice,
   ChatEvent,
@@ -65,10 +66,16 @@ export type TransportFactory = (start: SessionStart) => ProcessTransport;
 export type SessionState =
   "idle" | "starting" | "running" | "waiting_approval" | "stopped";
 
+export type ImageType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
+
 export interface OutgoingMessage {
   readonly text: string;
+  /** Absolute paths of copied files, listed for Claude after the text. */
+  readonly files?: readonly string[];
+  /** What the chat shows as attached. */
+  readonly attachments?: readonly Attachment[];
   readonly images: readonly {
-    readonly mediaType: "image/png" | "image/jpeg" | "image/gif" | "image/webp";
+    readonly mediaType: ImageType;
     readonly data: string;
   }[];
 }
@@ -121,6 +128,8 @@ export interface FolderStore {
 }
 
 export interface Dialogs {
+  /** Empty when cancelled. */
+  pickFiles(): Promise<readonly string[]>;
   /** Null when cancelled. */
   pickFolder(): Promise<string | null>;
 }
@@ -152,6 +161,8 @@ export interface SessionChat {
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
   readonly effort: EffortChoice;
+  /** The chat's attachment folder, which Claude may read. */
+  readonly addDir: string | undefined;
 }
 
 export interface SessionManager {
@@ -214,4 +225,33 @@ export interface ChatStore {
   events(chatId: string): Promise<Result<readonly ChatEvent[]>>;
   /** Chats whose title or message text holds `query`, newest first. */
   search(query: string): Promise<Result<readonly ChatRecord[]>>;
+}
+
+/** A file the user chose, by its path or by its pasted bytes. */
+export type AttachmentSource =
+  | { readonly path: string }
+  | { readonly name: string; readonly bytes: Uint8Array };
+
+export interface PlacedAttachments {
+  readonly images: OutgoingMessage["images"][number][];
+  readonly files: string[];
+  readonly summaries: Attachment[];
+}
+
+/** A small data URL of an image. */
+export type Thumbnail = (bytes: Uint8Array, mediaType: ImageType) => string;
+
+/** The files of the message being written (F7, S31 to S34). Never opens one. */
+export interface Attachments {
+  add(source: AttachmentSource): Promise<Result<Attachment>>;
+  remove(attachmentId: string): void;
+  /** The chat's attachment folder, made when missing. */
+  folder(chatId: string): Promise<Result<string>>;
+  /** Copies the chosen ones into the chat's folder, once. */
+  place(
+    chatId: string,
+    attachmentIds: readonly string[],
+  ): Promise<Result<PlacedAttachments>>;
+  /** Removes the folder of a chat that never had a message. */
+  discard(chatId: string): Promise<void>;
 }

@@ -4,6 +4,7 @@ import {
   ChatEventSchema,
   ApprovalDecisionSchema,
   type ApprovalDecision,
+  type Attachment,
   type ChatEvent,
   type ChatStatus,
   PermissionModeSchema,
@@ -14,7 +15,7 @@ import {
   type EffortChoice,
   type Catalog,
 } from "./chat";
-import type { Result } from "./errors";
+import type { AppError, Result } from "./errors";
 
 export const CHANNELS = {
   healthCheck: "health:check",
@@ -29,6 +30,10 @@ export const CHANNELS = {
   chatsOpen: "chats:open",
   chatsRename: "chats:rename",
   chatsDelete: "chats:delete",
+  attachmentsPick: "attachments:pick",
+  attachmentsAddPath: "attachments:add-path",
+  attachmentsAddBytes: "attachments:add-bytes",
+  attachmentsRemove: "attachments:remove",
   approvalsAnswer: "approvals:answer",
   approvalsFile: "approvals:current-file",
   modeGet: "mode:get",
@@ -50,13 +55,32 @@ export const ChatCreateRequestSchema = z.strictObject({
   folderId: z.uuid().nullable(),
 });
 export const ChatIdRequestSchema = z.strictObject({ chatId: z.uuid() });
-export const SendRequestSchema = z.strictObject({
-  chatId: z.uuid(),
-  text: z
-    .string()
-    .max(1_000_000)
-    .refine((text) => text.trim() !== ""),
+export const SendRequestSchema = z
+  .strictObject({
+    chatId: z.uuid(),
+    text: z.string().max(1_000_000),
+    attachmentIds: z.array(z.uuid()).max(10),
+  })
+  .refine((send) => send.text.trim() !== "" || send.attachmentIds.length > 0);
+/** The preload fills the path from a real dropped or picked file. */
+export const AttachmentPathRequestSchema = z.strictObject({
+  path: z.string().min(1).max(32_767),
 });
+export const AttachmentBytesRequestSchema = z.strictObject({
+  name: z.string().min(1).max(255),
+  bytes: z
+    .instanceof(Uint8Array)
+    .refine((bytes) => bytes.length <= 20 * 1024 * 1024),
+});
+export const AttachmentIdRequestSchema = z.strictObject({
+  attachmentId: z.uuid(),
+});
+
+/** What a choice of several files gave. */
+export interface PickedAttachments {
+  readonly added: readonly Attachment[];
+  readonly errors: readonly AppError[];
+}
 export const ApprovalAnswerRequestSchema = z.strictObject({
   chatId: z.uuid(),
   requestId: z.string().min(1).max(200),
@@ -146,7 +170,11 @@ export interface Api {
     create(
       folderId: string | null,
     ): Promise<Result<{ readonly chatId: string }>>;
-    send(chatId: string, text: string): Promise<Result<void>>;
+    send(
+      chatId: string,
+      text: string,
+      attachmentIds: readonly string[],
+    ): Promise<Result<void>>;
     stop(chatId: string): Promise<Result<void>>;
     /** Newest first. */
     list(): Promise<Result<readonly ChatSummary[]>>;
@@ -156,6 +184,13 @@ export interface Api {
     delete(chatId: string): Promise<Result<void>>;
     /** Returns the function that stops listening. */
     onEvent(listener: (message: ChatEventMessage) => void): () => void;
+  };
+  readonly attachments: {
+    pick(): Promise<Result<PickedAttachments>>;
+    /** A dropped or pasted file from disk. */
+    /** Takes a DOM `File`; `shared/` has no DOM types, so the preload checks it. */
+    addFile(file: object): Promise<Result<Attachment>>;
+    remove(attachmentId: string): Promise<Result<void>>;
   };
   readonly approvals: {
     currentFile(

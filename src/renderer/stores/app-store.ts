@@ -228,7 +228,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
       chatId = created.value.chatId;
       if (at === view) setState({ chatId });
     }
-    const sent = await api.chats.send(chatId, text);
+    const sent = await api.chats.send(chatId, text, []);
     if (!sent.ok) fail(sent.error);
     else await loadChats();
   }
