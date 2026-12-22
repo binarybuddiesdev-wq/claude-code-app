@@ -52,12 +52,14 @@ describe("pnpm-workspace.yaml", () => {
   it("lets only electron run install scripts and fails on any other (S42)", () => {
     const settings = readFileSync("pnpm-workspace.yaml", "utf8")
       .split(/\r?\n/)
-      .filter((line) => line !== "" && !line.startsWith("#"));
+      .filter((line) => line !== "" && !line.trim().startsWith("#"));
 
     expect(settings).toEqual([
       "strictDepBuilds: true",
       "allowBuilds:",
       "  electron: true",
+      // Named so that the install does not ask about it; its script never runs.
+      "  electron-winstaller: false",
     ]);
   });
 });
