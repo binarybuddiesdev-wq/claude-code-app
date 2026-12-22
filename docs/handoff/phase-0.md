@@ -16,7 +16,7 @@ Commit range for review: `8a21b06..HEAD`.
 | `pnpm gate` | format ok, lint ok, types ok, unit 143 passed, 0 failed (9 files) |
 | `pnpm test:e2e` | 11 passed, 0 failed |
 | `pnpm dev` | page loads from the dev server; `require` and `process` undefined; `window.open` opens nothing; setting `location.href` does not navigate; no console errors or warnings |
-| No console window | **not verified**: needs a look by eye |
+| No console window | ok: checked by eye by the owner, `pnpm dev` started from a background shell |
 
 The `pnpm dev` checks were run by a script over a remote-debugging port, not typed into
 DevTools.
