@@ -13,6 +13,7 @@ import {
   type PermissionMode,
 } from "../../shared/chat";
 import type { OutgoingMessage } from "../ports";
+import type { PermissionUpdate } from "./always-allow";
 
 export type CliMessage =
   | { readonly kind: "init" }
@@ -27,6 +28,7 @@ export type CliMessage =
       readonly toolUseId: string;
       readonly toolName: string;
       readonly input: Readonly<Record<string, unknown>>;
+      readonly suggestions: readonly unknown[];
     }
   | { readonly kind: "unsupported_request"; readonly requestId: string }
   | { readonly kind: "control_error"; readonly text: string }
@@ -98,6 +100,7 @@ const CanUseTool = z.object({
   tool_name: z.string(),
   tool_use_id: z.string(),
   input: z.record(z.string(), z.unknown()),
+  permission_suggestions: z.array(z.unknown()).optional(),
 });
 const ControlResponse = z.object({
   response: z.object({
@@ -273,6 +276,7 @@ function parseControlRequest(json: unknown): CliMessage | undefined {
     toolUseId: ask.data.tool_use_id,
     toolName: ask.data.tool_name,
     input: ask.data.input,
+    suggestions: ask.data.permission_suggestions ?? [],
   };
 }
 
@@ -343,11 +347,16 @@ function responseLine(response: Readonly<Record<string, unknown>>): string {
 export function allowLine(
   requestId: string,
   input: Readonly<Record<string, unknown>>,
+  updatedPermissions: readonly PermissionUpdate[] = [],
 ): string {
   return responseLine({
     subtype: "success",
     request_id: requestId,
-    response: { behavior: "allow", updatedInput: input },
+    response: {
+      behavior: "allow",
+      updatedInput: input,
+      ...(updatedPermissions.length === 0 ? {} : { updatedPermissions }),
+    },
   });
 }
 

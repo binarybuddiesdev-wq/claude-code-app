@@ -18,6 +18,7 @@ import type {
   SessionState,
   TransportFactory,
 } from "../ports";
+import { sessionUpdates } from "./always-allow";
 import { CatalogRequest } from "./catalog-request";
 import {
   allowLine,
@@ -130,6 +131,12 @@ export class Session implements ChatSession {
     if (ask === undefined) {
       return err("NOT_FOUND", "No pending approval with that id");
     }
+    if (
+      decision.behavior === "allowAlways" &&
+      sessionUpdates(ask.toolName, ask.suggestions).length === 0
+    ) {
+      return err("NOT_FOUND", "Always allow is not offered for this request");
+    }
     this.answer(ask, decision);
     if (this.pending.size === 0) {
       this.state = "running";
@@ -240,17 +247,25 @@ export class Session implements ChatSession {
       toolUseId,
       toolName,
       input,
-      // "Always allow" is verified and added in Phase 3 (plan, task 4).
-      canAlwaysAllow: false,
+      canAlwaysAllow: sessionUpdates(toolName, request.suggestions).length > 0,
     });
   }
 
   private answer(ask: Ask, decision: ApprovalDecision): void {
     const { requestId, toolUseId, input } = ask;
     this.pending.delete(requestId);
-    if (decision.behavior === "allow") {
-      this.transport?.write(allowLine(requestId, input));
+    if (decision.behavior !== "deny") {
+      const updates =
+        decision.behavior === "allowAlways"
+          ? sessionUpdates(ask.toolName, ask.suggestions)
+          : [];
+      this.transport?.write(allowLine(requestId, input, updates));
       this.emit({ kind: "approval_answer", requestId, decision: "allow" });
+      if (updates.some((update) => update.type === "setMode")) {
+        // Kept, so a restarted process is in the mode the chat now shows.
+        this.start = { ...this.start, mode: "acceptEdits" };
+        this.emit({ kind: "mode_changed", mode: "acceptEdits" });
+      }
       return;
     }
     const { reason } = decision;

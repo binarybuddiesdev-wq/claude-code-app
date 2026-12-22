@@ -179,6 +179,7 @@ describe("parseLine", () => {
       toolUseId: "t1",
       toolName: "Write",
       input: { file_path: "a" },
+      suggestions: [],
     });
   });
 

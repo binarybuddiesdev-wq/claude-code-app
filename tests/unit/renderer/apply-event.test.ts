@@ -125,6 +125,7 @@ describe("applyEvent", () => {
         requestId: "r",
         toolName: "Bash",
         input: { command: "ls" },
+        canAlwaysAllow: false,
       },
     ]);
     expect(

@@ -1,3 +1,4 @@
+import type { ApprovalDecision } from "../../../shared/chat";
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "../../stores/apply-event";
 import styles from "./approvals.module.css";
@@ -28,6 +29,8 @@ const BLOCK_STYLE: Readonly<Record<string, string>> = {
   new_string: "added",
 };
 
+const EDIT_TOOLS = new Set(["Edit", "Write", "NotebookEdit"]);
+
 const asText = (value: unknown) =>
   visible(typeof value === "string" ? value : JSON.stringify(value, null, 2));
 
@@ -35,13 +38,14 @@ export function ApprovalCard(props: {
   readonly item: Approval;
   /** Only the oldest open card can be answered, so none slides under the pointer. */
   readonly isActive: boolean;
-  readonly onAnswer: (requestId: string, behavior: "allow" | "deny") => void;
+  readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
 }) {
   const { requestId, toolName, input, decision } = props.item;
   const { isActive } = props;
   const name = visible(toolName);
   const [isReady, setReady] = useState(false);
   const card = useRef<HTMLDivElement>(null);
+  const [reason, setReason] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isActive || decision !== undefined) return;
@@ -67,6 +71,14 @@ export function ApprovalCard(props: {
     ? (MAIN_FIELDS[toolName] ?? [])
     : [];
   const rest = Object.entries(input).filter(([key]) => !main.includes(key));
+  const isOpen = isActive && isReady;
+  const deny = () => {
+    const text = (reason ?? "").trim();
+    props.onAnswer(requestId, {
+      behavior: "deny",
+      ...(text === "" ? {} : { reason: text }),
+    });
+  };
   const title = Object.hasOwn(TITLES, toolName)
     ? TITLES[toolName]
     : `Allow Claude to use ${name}?`;
@@ -93,23 +105,64 @@ export function ApprovalCard(props: {
           {asText(Object.fromEntries(rest))}
         </pre>
       )}
+      {reason !== null && (
+        <input
+          type="text"
+          aria-label="Reason (optional)"
+          placeholder="Tell Claude why (optional)"
+          className={styles["reason"]}
+          maxLength={2000}
+          autoFocus
+          value={reason}
+          onChange={(event) => {
+            setReason(event.target.value);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            deny();
+          }}
+        />
+      )}
+      {props.item.canAlwaysAllow && EDIT_TOOLS.has(toolName) && (
+        <p className={styles["note"]}>
+          Always allow switches this chat to Accept edits: file edits in the
+          folder stop asking.
+        </p>
+      )}
       <div className={styles["buttons"]}>
         <button
           type="button"
-          disabled={!isActive || !isReady}
+          disabled={!isOpen}
           onClick={() => {
-            props.onAnswer(requestId, "deny");
+            if (reason === null) setReason("");
+            else deny();
           }}
         >
           Deny
         </button>
+        {props.item.canAlwaysAllow && (
+          <button
+            type="button"
+            disabled={!isOpen}
+            onClick={(event) => {
+              if (event.detail === 1) {
+                props.onAnswer(requestId, { behavior: "allowAlways" });
+              }
+            }}
+          >
+            Always allow in this chat
+          </button>
+        )}
         <button
           type="button"
           className={styles["allow"]}
-          disabled={!isActive || !isReady}
+          disabled={!isOpen}
           onClick={(event) => {
             // S26: Enter and Space click with no count; a double click counts past 1.
-            if (event.detail === 1) props.onAnswer(requestId, "allow");
+            if (event.detail === 1) {
+              props.onAnswer(requestId, { behavior: "allow" });
+            }
           }}
         >
           Allow once

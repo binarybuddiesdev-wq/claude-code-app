@@ -70,7 +70,7 @@ const CASES: [string, unknown, unknown][] = [
   [
     CHANNELS.approvalsAnswer,
     { chatId: ID, requestId: "r1", decision: { behavior: "deny" } },
-    { chatId: ID, requestId: "r1", decision: { behavior: "allowAlways" } },
+    { chatId: ID, requestId: "r1", decision: { behavior: "allowForever" } },
   ],
   [CHANNELS.modeGet, undefined, "auto"],
   [CHANNELS.modeSet, { mode: "manual" }, { mode: "bypassPermissions" }],

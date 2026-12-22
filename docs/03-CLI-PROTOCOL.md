@@ -104,12 +104,18 @@ Deny:
   "response":{"behavior":"deny","message":"User denied this action."}}}
 ```
 
-"Always allow in this chat" (**not tested, verify in Phase 3**): allow as above and add
-`"updatedPermissions": [ ...the request's permission_suggestions... ]` inside the inner
-`response`, using only suggestions whose `destination` is `"session"`. If this does not
-work as expected, implement "always allow" inside the app by remembering the tool name
-for the chat and answering matching requests automatically for Edit and Write only,
-never for Bash or PowerShell.
+"Always allow in this chat" (**Tested, 2.1.355**): allow as above and add
+`"updatedPermissions"` inside the inner `response`, taken from the request's
+`permission_suggestions` with `destination` forced to `"session"`, so nothing is written
+to a settings file. The app keeps only:
+
+- `{"type":"setMode","mode":"acceptEdits"}`, suggested for `Edit`: the session stops
+  asking for file edits in the folder, and the app shows "Accept edits" for that chat;
+- `{"type":"addRules","behavior":"allow",...}` whose rules name the asking tool, such as a
+  `WebFetch` domain (suggested for `localSettings`; sent as `session`).
+
+`addDirectories` (suggested for Bash and PowerShell) and everything else is dropped. The
+app never answers a request by itself.
 
 ### Interrupt (Tested)
 
@@ -220,6 +226,11 @@ Building the diff for the approval card:
 The main process reads the current file for the Write diff; the renderer never reads
 files. Field names for other tools must be confirmed in Phase 3 by observing real
 requests.
+
+Observed 2.1.355 input fields: `Read` `file_path`; `Edit` `file_path`, `old_string`,
+`new_string`, `replace_all`; `Write` `file_path`, `content`; `Bash` and `PowerShell`
+`command`, `description`; `WebFetch` `url`, `prompt`. A working directory given as a
+short (8.3) path makes every file look outside it, so the app must pass long paths.
 
 ## 8. Errors and exits
 

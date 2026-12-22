@@ -34,6 +34,7 @@ export type Item = { readonly id: number } & (
       readonly requestId: string;
       readonly toolName: string;
       readonly input: Readonly<Record<string, unknown>>;
+      readonly canAlwaysAllow: boolean;
       readonly decision?: "allow" | "deny";
     }
 );
@@ -137,6 +138,7 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
         requestId: event.requestId,
         toolName: event.toolName,
         input: event.input,
+        canAlwaysAllow: event.canAlwaysAllow,
       });
     case "approval_answer":
       return {
@@ -165,6 +167,9 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
         ),
       };
     }
+    case "mode_changed":
+      // Not part of the transcript; the store shows it on the mode button.
+      return view;
     case "thinking":
       // Shown with the activity details in Phase 3.
       return view;

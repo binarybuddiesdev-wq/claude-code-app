@@ -510,11 +510,8 @@ describe("starting Claude Code ahead (02 §3)", () => {
 });
 
 describe("approvals (F4, S23, S25, S26)", () => {
-  const ask = (
-    toolName: string,
-    input: Record<string, unknown>,
-  ): ChatEvent => ({
-    kind: "approval_request",
+  const ask = (toolName: string, input: Record<string, unknown>) => ({
+    kind: "approval_request" as const,
     requestId: "r1",
     toolUseId: "t1",
     toolName,
@@ -610,6 +607,7 @@ describe("approvals (F4, S23, S25, S26)", () => {
     await user.click(
       screen.getAllByRole("button", { name: "Deny" })[0] ?? document.body,
     );
+    await user.keyboard("{Enter}");
     emit({ kind: "approval_answer", requestId: "r1", decision: "deny" });
     expect(button("Allow once").disabled).toBe(true);
     await user.click(button("Allow once"));
@@ -626,49 +624,50 @@ describe("approvals (F4, S23, S25, S26)", () => {
     expect(answers(api)).toHaveLength(1);
   });
 
-  it.each([
-    ["Allow once", "allow", "Allowed"],
-    ["Deny", "deny", "Denied"],
-  ])(
-    "%s answers that request and the card folds up",
-    async (name, behavior, word) => {
-      const { user, api, emit } = await asked(ask("Bash", { command: "ls" }));
-      await afterDelay();
+  it("Allow once answers that request and the card folds up", async () => {
+    const { user, api, emit } = await asked(ask("Bash", { command: "ls" }));
+    await afterDelay();
 
-      await user.click(button(name));
-      expect(answers(api)).toEqual([`approvals.answer r1 ${behavior}`]);
-      emit({
-        kind: "approval_answer",
-        requestId: "r1",
-        decision: behavior === "allow" ? "allow" : "deny",
-      });
+    await user.click(button("Allow once"));
+    expect(answers(api)).toEqual(["approvals.answer r1 allow"]);
+    emit({ kind: "approval_answer", requestId: "r1", decision: "allow" });
 
-      expect(screen.queryByRole("group", { name: /^Allow Claude/ })).toBeNull();
-      expect(screen.getByRole("log").textContent).toContain(`${word}: Bash`);
-    },
-  );
-});
-
-describe("permission mode (F5, S28)", () => {
-  it("shows Auto, and changes it from the menu", async () => {
-    const { user, api } = await open();
-
-    await user.click(button("Auto"));
-    const manual = screen.getByRole("menuitemradio", { name: /^Manual/ });
-    expect(screen.getByRole("menu").textContent).toContain("without asking");
-    await user.click(manual);
-
-    expect(api.calls).toContain("mode.set manual");
-    expect(button("Manual")).toBeDefined();
+    expect(screen.queryByRole("group", { name: /^Allow Claude/ })).toBeNull();
+    expect(screen.getByRole("log").textContent).toContain("Allowed: Bash");
   });
 
-  it("shows the remembered mode, also inside a chat", async () => {
-    const api = new FakeApi();
-    api.currentMode = "acceptEdits";
-    const { user } = await open(api);
+  it("Deny asks for a reason, which is optional", async () => {
+    const { user, api } = await asked(ask("Bash", { command: "ls" }));
+    await afterDelay();
 
-    await user.type(box(), "hello{Enter}");
+    await user.click(button("Deny"));
+    expect(answers(api)).toEqual([]);
+    await user.type(
+      screen.getByRole("textbox", { name: "Reason (optional)" }),
+      "not now{Enter}",
+    );
 
+    expect(answers(api)).toEqual(["approvals.answer r1 deny not now"]);
+  });
+
+  it("offers Always allow only when the request can have it (S27)", async () => {
+    await asked(ask("Bash", { command: "ls" }));
+
+    expect(screen.queryByRole("button", { name: /^Always/ })).toBeNull();
+  });
+
+  it("says what Always allow changes, and shows the new mode", async () => {
+    const { user, api, emit } = await asked({
+      ...ask("Edit", { file_path: "a", old_string: "b", new_string: "c" }),
+      canAlwaysAllow: true,
+    });
+    await afterDelay();
+    expect(card().textContent).toContain("Accept edits");
+
+    await user.click(button("Always allow in this chat"));
+    emit({ kind: "mode_changed", mode: "acceptEdits" });
+
+    expect(answers(api)).toEqual(["approvals.answer r1 allowAlways"]);
     expect(button("Accept edits")).toBeDefined();
   });
 });

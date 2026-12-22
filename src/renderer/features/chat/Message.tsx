@@ -1,3 +1,4 @@
+import type { ApprovalDecision } from "../../../shared/chat";
 import { memo, useDeferredValue } from "react";
 import type { Item } from "../../stores/apply-event";
 import { CopyButton, type Copy } from "../../ui/CopyButton";
@@ -15,7 +16,7 @@ export const Message = memo(function Message(props: {
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   readonly onCopy: Copy;
-  readonly onAnswer: (requestId: string, behavior: "allow" | "deny") => void;
+  readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
 }) {
   const { item } = props;
   switch (item.kind) {

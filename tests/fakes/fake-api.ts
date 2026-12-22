@@ -66,7 +66,12 @@ export class FakeApi implements Api {
   readonly approvals = {
     answer: (_chatId: string, requestId: string, decision: ApprovalDecision) =>
       this.record(
-        `approvals.answer ${requestId} ${decision.behavior}`,
+        [
+          "approvals.answer",
+          requestId,
+          decision.behavior,
+          ...("reason" in decision ? [decision.reason] : []),
+        ].join(" "),
         ok(undefined),
       ),
   };

@@ -1,3 +1,4 @@
+import type { ApprovalDecision } from "../../../shared/chat";
 import { useEffect, useRef, useState } from "react";
 import type { ChatStatus } from "../../../shared/chat";
 import type { Item } from "../../stores/apply-event";
@@ -16,7 +17,7 @@ export function MessageList(props: {
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   readonly onCopy: Copy;
-  readonly onAnswer: (requestId: string, behavior: "allow" | "deny") => void;
+  readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);

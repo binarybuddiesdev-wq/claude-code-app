@@ -42,8 +42,12 @@ export interface Catalog {
 
 export const ApprovalDecisionSchema = z.discriminatedUnion("behavior", [
   z.object({ behavior: z.literal("allow") }).readonly(),
+  z.object({ behavior: z.literal("allowAlways") }).readonly(),
   z
-    .object({ behavior: z.literal("deny"), reason: z.string().optional() })
+    .object({
+      behavior: z.literal("deny"),
+      reason: z.string().max(2000).optional(),
+    })
     .readonly(),
 ]);
 export type ApprovalDecision = z.infer<typeof ApprovalDecisionSchema>;
@@ -91,6 +95,7 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
     decision: z.enum(["allow", "deny"]),
     reason: z.string().optional(),
   }),
+  z.object({ kind: z.literal("mode_changed"), mode: PermissionModeSchema }),
   z.object({
     kind: z.literal("turn_end"),
     outcome: z.enum(["done", "stopped", "error"]),

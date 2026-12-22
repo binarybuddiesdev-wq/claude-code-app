@@ -1,4 +1,5 @@
 import type {
+  ApprovalDecision,
   Catalog,
   ChatEvent,
   EffortChoice,
@@ -82,6 +83,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   function apply(events: readonly ChatEvent[]): void {
+    for (const event of events) {
+      if (event.kind === "mode_changed") setState({ mode: event.mode });
+    }
     setState({ chat: events.reduce(applyEvent, getState().chat) });
   }
 
@@ -178,13 +182,11 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   async function answer(
     requestId: string,
-    behavior: "allow" | "deny",
+    decision: ApprovalDecision,
   ): Promise<void> {
     const { chatId } = getState();
     if (chatId === null) return;
-    const answered = await api.approvals.answer(chatId, requestId, {
-      behavior,
-    });
+    const answered = await api.approvals.answer(chatId, requestId, decision);
     if (!answered.ok) fail(answered.error);
   }
 
@@ -217,6 +219,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
     await stop();
     waiting = [];
     setState({ chatId: null, chat: emptyChat });
+    // A mode that only one chat moved to ends with it.
+    const mode = await api.mode.get();
+    if (mode.ok) setState({ mode: mode.value });
     prepare();
     await loadRecent();
   }
@@ -247,8 +252,8 @@ export function createAppStore(api: Api, schedule: Schedule) {
     declineTrust: () => {
       setState({ pendingTrust: null });
     },
-    answer: (requestId: string, behavior: "allow" | "deny") =>
-      void answer(requestId, behavior),
+    answer: (requestId: string, decision: ApprovalDecision) =>
+      void answer(requestId, decision),
     retry: () => void send(getState().chat.lastUserText),
     openLink: (url: string) => void openLink(url),
     dismissWarning: () => {

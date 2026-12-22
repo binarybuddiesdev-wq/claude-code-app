@@ -688,3 +688,73 @@ describe("models and effort (F10)", () => {
     expect(cli().written.at(-1)).toContain('"effortLevel":null');
   });
 });
+
+describe("always allow (F4, S27)", () => {
+  const ask = (toolName: string, suggestions: readonly unknown[]) => {
+    const context = running();
+    context.cli().say({
+      ...ASK,
+      request: {
+        ...ASK.request,
+        tool_name: toolName,
+        permission_suggestions: suggestions,
+      },
+    });
+    const offered = () =>
+      context.events.flatMap((event) =>
+        event.kind === "approval_request" ? [event.canAlwaysAllow] : [],
+      );
+    return { ...context, offered };
+  };
+  const rule = (toolName: string) => ({
+    type: "addRules",
+    behavior: "allow",
+    destination: "localSettings",
+    rules: [{ toolName, ruleContent: "domain:example.com" }],
+  });
+  const acceptEdits = {
+    type: "setMode",
+    mode: "acceptEdits",
+    destination: "session",
+  };
+  const always = { behavior: "allowAlways" } as const;
+
+  it("sends the suggested rule for this session only", () => {
+    const { session, cli, offered } = ask("WebFetch", [rule("WebFetch")]);
+
+    expect(offered()).toEqual([true]);
+    expect(session.answerApproval("r1", always).ok).toBe(true);
+
+    const sent = cli().written.at(-1) ?? "";
+    expect(sent).toContain('"destination":"session"');
+    expect(sent).not.toContain("localSettings");
+  });
+
+  it("moves the chat to accept edits when that is the suggestion", () => {
+    const { session, events } = ask("Edit", [acceptEdits]);
+
+    session.answerApproval("r1", always);
+
+    expect(events).toContainEqual({
+      kind: "mode_changed",
+      mode: "acceptEdits",
+    });
+  });
+
+  it.each([
+    ["Bash", [rule("Bash")]],
+    ["PowerShell", [acceptEdits]],
+    ["mcp__shell__run", [rule("mcp__shell__run")]],
+    ["WebFetch", [rule("Bash")]],
+    ["Edit", [{ ...acceptEdits, mode: "bypassPermissions" }]],
+    ["Edit", [{ type: "addDirectories", directories: ["C:\\"] }]],
+    ["Edit", []],
+  ])("is not offered for %s with %j", (toolName, suggestions) => {
+    const { session, offered } = ask(toolName, suggestions);
+
+    expect(offered()).toEqual([false]);
+    expect(session.answerApproval("r1", always).ok).toBe(false);
+    // Still pending, so it can be answered properly.
+    expect(session.answerApproval("r1", { behavior: "deny" }).ok).toBe(true);
+  });
+});

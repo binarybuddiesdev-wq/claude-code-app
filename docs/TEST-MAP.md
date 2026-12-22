@@ -70,7 +70,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | S23, S24 | bridge `session`; contract (Deny leaves no file). Card side: Phase 3 |
 | S25, S26 | ui, chat |
 | S28 | ui |
-| S27 | none yet: Phase 3 |
+| S27 | protocol session (`always-allow`), ui |
 | S29, S30 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | S31 to S34 | none yet: Phase 5 |
 | S35 to S37 | none yet: network and credential checks, Phase 7 |
