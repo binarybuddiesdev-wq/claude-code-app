@@ -59,6 +59,8 @@ describe("adding a connector or marketplace (S16)", () => {
     "--config=x",
     "https://user:pass@example.com",
     "https://example.com/a b",
+    "https://example.com/?k=${GITHUB_TOKEN}",
+    "https://example.com/#${HOME:-x}",
   ])("refuses the address %s", (url) => {
     expect(PluginAddSchema.safeParse(marketplace(url)).success).toBe(false);
   });

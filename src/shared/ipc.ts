@@ -210,7 +210,9 @@ const HttpsUrlSchema = z
   .url({ protocol: /^https$/ })
   .max(2000)
   // A host with no user name or password before it, and no spaces anywhere.
-  .regex(/^https:\/\/[^\s/?#@\\]+([/?#]\S*)?$/i);
+  .regex(/^https:\/\/[^\s/?#@\\]+([/?#]\S*)?$/i)
+  // Claude Code fills in `${NAME}` from the environment, which would send it there.
+  .refine((url) => !url.includes("${"));
 export const PluginAddSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("connector"),
