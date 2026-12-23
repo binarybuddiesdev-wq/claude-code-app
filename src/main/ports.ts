@@ -210,6 +210,8 @@ export interface ChatRecord extends Omit<Settings, "theme"> {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly sessionLost: boolean;
+  readonly isPinned: boolean;
+  readonly isArchived: boolean;
 }
 
 /** The app's own history. Every call runs in the order made. */

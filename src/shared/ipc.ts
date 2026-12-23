@@ -32,6 +32,7 @@ export const CHANNELS = {
   chatsOpen: "chats:open",
   chatsRename: "chats:rename",
   chatsDelete: "chats:delete",
+  chatsSetFlag: "chats:set-flag",
   attachmentsPick: "attachments:pick",
   attachmentsAddPath: "attachments:add-path",
   attachmentsAddBytes: "attachments:add-bytes",
@@ -115,7 +116,16 @@ export const CopyTextRequestSchema = z.strictObject({
   text: z.string().max(10_000_000),
 });
 
-export interface ChatSummary {
+/** F15. */
+export const CHAT_FLAGS = ["isPinned", "isArchived"] as const;
+export type ChatFlag = (typeof CHAT_FLAGS)[number];
+export const ChatFlagRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  flag: z.enum(CHAT_FLAGS),
+  value: z.boolean(),
+});
+
+export interface ChatSummary extends Readonly<Record<ChatFlag, boolean>> {
   readonly chatId: string;
   readonly title: string;
   readonly updatedAt: string;
@@ -190,6 +200,11 @@ export interface Api {
     open(chatId: string): Promise<Result<OpenedChat>>;
     rename(chatId: string, title: string): Promise<Result<void>>;
     delete(chatId: string): Promise<Result<void>>;
+    setFlag(
+      chatId: string,
+      flag: ChatFlag,
+      value: boolean,
+    ): Promise<Result<void>>;
     /** Returns the function that stops listening. */
     onEvent(listener: (message: ChatEventMessage) => void): () => void;
   };

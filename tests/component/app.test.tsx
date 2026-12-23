@@ -1050,6 +1050,8 @@ describe("history (F8, F9)", () => {
         chatId: OTHER,
         title: "Fix the build",
         updatedAt: new Date().toISOString(),
+        isPinned: false,
+        isArchived: false,
       },
     ];
     api.opened = { ...api.opened, title: "Fix the build", ...opened };
@@ -1060,10 +1062,10 @@ describe("history (F8, F9)", () => {
     { kind: "assistant_text", messageId: "m", text: "It is fixed." },
   ];
 
-  it("lists saved chats by date and opens one", async () => {
+  it("lists saved chats and opens one", async () => {
     const { user, api } = await withSaved({ events: said });
 
-    expect(screen.getByRole("heading", { name: "Today" })).toBeDefined();
+    expect(button("Recents")).toBeDefined();
     await user.click(button("Fix the build"));
 
     expect(api.calls).toContain(`chats.open ${OTHER}`);
@@ -1225,7 +1227,10 @@ describe("attachments (F7)", () => {
 describe("settings (F11, F13)", () => {
   const openSettings = async () => {
     const context = await open();
-    await context.user.click(button("Settings"));
+    await context.user.click(button("Claude Code App"));
+    await context.user.click(
+      screen.getByRole("menuitem", { name: "Settings" }),
+    );
     return context;
   };
   const choose = (name: string) =>
@@ -1315,7 +1320,7 @@ describe("hostile text from a tool (S10)", () => {
 describe("what a mode will no longer ask (S28)", () => {
   it("is said under the choice in Settings", async () => {
     const { user } = await open();
-    await user.click(button("Settings"));
+    await user.keyboard("{Control>},{/Control}");
 
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Default permission mode" }),
@@ -1325,5 +1330,108 @@ describe("what a mode will no longer ask (S28)", () => {
     expect(screen.getByRole("dialog").textContent).toContain(
       "File edits in the folder apply without asking. Commands still ask.",
     );
+  });
+});
+
+describe("desktop parity (F14 to F17)", () => {
+  const ID = "99999999-9999-4999-8999-999999999999";
+  const saved = (title: string, chatId = ID) => ({
+    chatId,
+    title,
+    updatedAt: new Date().toISOString(),
+    isPinned: false,
+    isArchived: false,
+  });
+  const withChats = async (...chats: ReturnType<typeof saved>[]) => {
+    const api = new FakeApi();
+    api.saved = chats;
+    return open(api);
+  };
+  const menuItem = (name: string) => screen.getByRole("menuitem", { name });
+
+  it("goes back to the chat that was shown and forward again", async () => {
+    const { user, api } = await withChats(saved("One"));
+    expect(button("Back").disabled).toBe(true);
+    await user.click(button("One"));
+    await user.click(button("View all"));
+
+    await user.click(button("Back"));
+    expect(button("One").getAttribute("aria-current")).toBe("page");
+    await user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+    expect(box()).toBeDefined();
+    await user.click(button("Forward"));
+    await user.click(button("Forward"));
+
+    expect(
+      screen.getByRole("heading", { name: "Recents", level: 1 }),
+    ).toBeDefined();
+    expect(api.calls).toContain(`chats.open ${ID}`);
+  });
+
+  it("pins a chat under Pinned", async () => {
+    const { user, api } = await withChats(saved("One"));
+
+    await user.click(button("Options for One"));
+    await user.click(menuItem("Pin"));
+
+    expect(api.calls).toContain(`chats.setFlag ${ID} isPinned true`);
+    expect(button("Pinned")).toBeDefined();
+  });
+
+  it("takes an archived chat out of the sidebar, onto the Archived tab", async () => {
+    const { user } = await withChats(saved("One"));
+
+    await user.click(button("Options for One"));
+    await user.click(menuItem("Archive"));
+
+    expect(screen.queryByRole("button", { name: "One" })).toBeNull();
+    await user.click(button("View all"));
+    await user.click(screen.getByRole("tab", { name: "Archived" }));
+    expect(screen.getByRole("main").textContent).toContain("One");
+  });
+
+  it("folds a list away", async () => {
+    const { user } = await withChats(saved("One"));
+
+    await user.click(button("Recents"));
+
+    expect(screen.queryByRole("button", { name: "One" })).toBeNull();
+    expect(button("Recents").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("deletes the selected chats after asking", async () => {
+    const other = "88888888-8888-4888-8888-888888888888";
+    const { user, api } = await withChats(saved("One"), saved("Two", other));
+    await user.click(button("View all"));
+    await user.click(button("Select"));
+    await user.click(screen.getByRole("checkbox", { name: "One" }));
+    await user.click(screen.getByRole("checkbox", { name: "Two" }));
+
+    await user.click(button("Delete"));
+    await user.click(button("Delete chats"));
+
+    expect(api.calls).toContain(`chats.delete ${ID}`);
+    expect(api.calls).toContain(`chats.delete ${other}`);
+  });
+
+  it("opens a chat from the search panel with the keyboard", async () => {
+    const other = "88888888-8888-4888-8888-888888888888";
+    const { user, api } = await withChats(saved("One"), saved("Two", other));
+
+    await user.keyboard("{Control>}k{/Control}");
+    expect(screen.getByRole("dialog", { name: "Search" })).toBeDefined();
+    await user.keyboard("{ArrowDown}{Enter}");
+
+    expect(api.calls).toContain(`chats.open ${other}`);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("has an app menu at the top", async () => {
+    const { user } = await withChats();
+
+    await user.click(button("App menu"));
+    await user.click(screen.getByRole("menuitem", { name: /Settings/ }));
+
+    expect(screen.getByRole("dialog", { name: "Settings" })).toBeDefined();
   });
 });

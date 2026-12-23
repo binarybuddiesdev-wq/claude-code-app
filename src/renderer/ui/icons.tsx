@@ -1,6 +1,12 @@
 /** Own line icons on a 16px grid; drawn here so no icon package is needed. */
 const PATHS = {
   plus: "M8 3v10M3 8h10",
+  menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h8",
+  back: "M10 3.5 5.5 8l4.5 4.5",
+  forward: "M6 3.5 10.5 8 6 12.5",
+  chats:
+    "M3 3.5h10a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H8L4.5 13v-2.5H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z",
+  close: "M4 4l8 8M12 4l-8 8",
   sidebar: "M2.5 3.5h11v9h-11zM6 3.5v9",
   folder:
     "M2.5 4.5a1 1 0 0 1 1-1h2.8l1.4 1.5h4.8a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z",

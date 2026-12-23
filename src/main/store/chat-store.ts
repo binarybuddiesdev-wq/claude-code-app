@@ -25,6 +25,9 @@ const RecordSchema = z.object({
   model: ModelChoiceSchema,
   effort: EffortChoiceSchema,
   sessionLost: z.boolean(),
+  // Absent from chats saved before F15.
+  isPinned: z.boolean().default(false),
+  isArchived: z.boolean().default(false),
 });
 const IndexSchema = z.array(RecordSchema);
 

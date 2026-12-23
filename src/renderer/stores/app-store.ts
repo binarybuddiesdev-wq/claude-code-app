@@ -9,9 +9,24 @@ import type {
   Theme,
 } from "../../shared/chat";
 import type { AppError, AppErrorCode } from "../../shared/errors";
-import type { Api, ChatSummary, Folder, Health } from "../../shared/ipc";
+import type {
+  Api,
+  ChatFlag,
+  ChatSummary,
+  Folder,
+  Health,
+} from "../../shared/ipc";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
 import { createStore, type Store } from "./create-store";
+import {
+  atStart,
+  forget,
+  replace,
+  step,
+  visit,
+  type Place,
+  type Trail,
+} from "./navigation";
 
 export type HealthState =
   | { readonly kind: "checking" }
@@ -47,6 +62,8 @@ export interface AppState {
   readonly attachError: AppErrorCode | null;
   readonly theme: Theme;
   readonly isSettingsOpen: boolean;
+  /** Where the window is, and where it has been (F14). */
+  readonly trail: Trail;
 }
 
 const initial: AppState = {
@@ -71,6 +88,7 @@ const initial: AppState = {
   attachError: null,
   theme: "system",
   isSettingsOpen: false,
+  trail: atStart,
 };
 
 export type Activity = "busy" | "waiting";
@@ -287,7 +305,10 @@ export function createAppStore(api: Api, schedule: Schedule) {
         return;
       }
       chatId = created.value.chatId;
-      if (at === view) setState({ chatId });
+      if (at === view) {
+        const trail = replace(getState().trail, { page: "chat", chatId });
+        setState({ chatId, trail });
+      }
     }
     const ids = attachments.map((item) => item.attachmentId);
     const sent = await api.chats.send(chatId, text, ids);
@@ -375,7 +396,16 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   /** A reply in another chat carries on; the sidebar marks it. */
+  const visitPlace = (place: Place) => {
+    setState({ trail: visit(getState().trail, place) });
+  };
+
   async function newChat(): Promise<void> {
+    visitPlace({ page: "chat", chatId: null });
+    await showNewChat();
+  }
+
+  async function showNewChat(): Promise<void> {
     view += 1;
     dropAttachments();
     waiting = [];
@@ -388,6 +418,11 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   async function openChat(chatId: string): Promise<void> {
+    visitPlace({ page: "chat", chatId });
+    await showChat(chatId);
+  }
+
+  async function showChat(chatId: string): Promise<void> {
     if (chatId === getState().chatId) return;
     const at = ++view;
     waiting = [];
@@ -420,10 +455,40 @@ export function createAppStore(api: Api, schedule: Schedule) {
     await loadChats();
   }
 
-  async function deleteChat(chatId: string): Promise<void> {
-    const deleted = await api.chats.delete(chatId);
-    if (!deleted.ok) fail(deleted.error);
-    else if (chatId === getState().chatId) await newChat();
+  /** Back and Forward: shows a place without adding it to the trail. */
+  async function travel(by: -1 | 1): Promise<void> {
+    const trail = step(getState().trail, by);
+    const place = trail?.places[trail.at];
+    if (trail === undefined || place === undefined) return;
+    setState({ trail });
+    if (place.page !== "chat") return;
+    if (place.chatId !== null) await showChat(place.chatId);
+    else if (getState().chatId !== null) await showNewChat();
+  }
+
+  async function deleteChats(chatIds: readonly string[]): Promise<void> {
+    for (const chatId of chatIds) {
+      const deleted = await api.chats.delete(chatId);
+      if (!deleted.ok) {
+        fail(deleted.error);
+        continue;
+      }
+      setState({ trail: forget(getState().trail, chatId) });
+      // The chat view is emptied, without leaving the page being looked at.
+      if (chatId === getState().chatId) await showNewChat();
+    }
+    await loadChats();
+  }
+
+  async function setFlag(
+    chatIds: readonly string[],
+    flag: ChatFlag,
+    value: boolean,
+  ): Promise<void> {
+    for (const chatId of chatIds) {
+      const set = await api.chats.setFlag(chatId, flag, value);
+      if (!set.ok) fail(set.error);
+    }
     await loadChats();
   }
 
@@ -460,7 +525,14 @@ export function createAppStore(api: Api, schedule: Schedule) {
     openChat: (chatId: string) => void openChat(chatId),
     renameChat: (chatId: string, title: string) =>
       void renameChat(chatId, title),
-    deleteChat: (chatId: string) => void deleteChat(chatId),
+    deleteChats: (chatIds: readonly string[]) => void deleteChats(chatIds),
+    setFlag: (chatIds: readonly string[], flag: ChatFlag, value: boolean) =>
+      void setFlag(chatIds, flag, value),
+    showChats: () => {
+      visitPlace({ page: "chats" });
+    },
+    back: () => void travel(-1),
+    forward: () => void travel(1),
     search: (query: string | null) => void search(query),
     setMode: (mode: PermissionMode) => void setMode(mode),
     setModel: (model: ModelChoice) => void setModel(model),

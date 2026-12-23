@@ -133,3 +133,4 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | pnpm only (rule 13) | pkg, `tests/unit/scripts/require-pnpm.test.ts` |
 | Targeted checks (07 §8.2) | `tests/unit/scripts/changed-files.test.ts`, `tests/unit/scripts/check-changed.test.ts` |
 | S4, S5, S10, S16, S18, S21, S22, S28, S40 | named tests in `docs/SECURITY-CHECK.md` |
+| F14 to F17 | `renderer/navigation`, `renderer/ago`, `store/chat-store`, channels, ui |

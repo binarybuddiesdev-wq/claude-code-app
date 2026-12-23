@@ -35,6 +35,8 @@ const record = (chatId: string, updatedAt = "2026-01-01T00:00:00.000Z") =>
     model: "default",
     effort: "default",
     sessionLost: false,
+    isPinned: false,
+    isArchived: false,
   }) satisfies ChatRecord;
 
 const said = (text: string): ChatEvent => ({ kind: "user_message", text });
@@ -147,5 +149,32 @@ describe("chat history on disk (F8, 02 §6)", () => {
     expect(await found("BUILD")).toEqual([ID]);
     expect(await found("parser")).toEqual([OTHER]);
     expect(await found("nothing")).toEqual([]);
+  });
+});
+
+describe("pinned and archived (F15)", () => {
+  it("reads a chat saved before these existed as neither", async () => {
+    const root = mkdtempSync(join(tmpdir(), "old-"));
+    writeFileSync(
+      join(root, "index.json"),
+      JSON.stringify([
+        {
+          chatId: "11111111-1111-4111-8111-111111111111",
+          sessionId: "22222222-2222-4222-8222-222222222222",
+          title: "old",
+          folderId: null,
+          createdAt: "2026-01-01T00:00:00Z",
+          updatedAt: "2026-01-01T00:00:00Z",
+          mode: "auto",
+          model: "default",
+          effort: "default",
+          sessionLost: false,
+        },
+      ]),
+    );
+
+    expect(await new FileChatStore(root).list()).toMatchObject({
+      value: [{ title: "old", isPinned: false, isArchived: false }],
+    });
   });
 });

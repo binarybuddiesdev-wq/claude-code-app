@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ChatSummary } from "../../../shared/ipc";
+import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
 import { Menu } from "../../ui/Menu";
 import styles from "./sidebar.module.css";
 
@@ -14,6 +14,7 @@ export function ChatRow(props: {
   readonly onOpen: () => void;
   readonly onRename: (title: string) => void;
   readonly onDelete: () => void;
+  readonly onFlag: (flag: ChatFlag, value: boolean) => void;
 }) {
   const { chat, activity } = props;
   /** The new name while renaming, else null. */
@@ -78,11 +79,27 @@ export function ChatRow(props: {
           align="end"
           items={[
             {
+              id: "pin",
+              label: chat.isPinned ? "Unpin" : "Pin",
+              isAction: true,
+              onSelect: () => {
+                props.onFlag("isPinned", !chat.isPinned);
+              },
+            },
+            {
               id: "rename",
               label: "Rename",
               isAction: true,
               onSelect: () => {
                 setName(chat.title);
+              },
+            },
+            {
+              id: "archive",
+              label: "Archive",
+              isAction: true,
+              onSelect: () => {
+                props.onFlag("isArchived", true);
               },
             },
             {

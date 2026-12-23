@@ -17,24 +17,13 @@
   flex: 0 0 var(--header-height);
   align-items: center;
   gap: 8px;
-  padding: 0 calc(100vw - env(titlebar-area-width, 100vw) + 8px) 0 16px;
+  padding: 0 calc(100vw - env(titlebar-area-width, 100vw) + 8px) 0 8px;
   white-space: nowrap;
   app-region: drag;
 }
 
 .openHeader {
   border-bottom: 1px solid var(--border);
-}
-
-.header button,
-.openHeader button {
-  display: grid;
-  flex: 0 0 28px;
-  place-items: center;
-  height: 28px;
-  margin-left: -8px;
-  padding: 0;
-  app-region: no-drag;
 }
 
 .title,
@@ -45,6 +34,7 @@
 
 .title {
   min-width: 0;
+  margin-left: 8px;
   max-width: 50ch;
 }
 

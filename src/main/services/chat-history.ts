@@ -1,6 +1,6 @@
 import type { ChatEvent } from "../../shared/chat";
 import { err, ok, type Result } from "../../shared/errors";
-import type { ChatSummary } from "../../shared/ipc";
+import type { ChatFlag, ChatSummary } from "../../shared/ipc";
 import type { ChatRecord, ChatStore, Clock, EventSink } from "../ports";
 
 /** F8: the first 50 characters of the first message, on one line. */
@@ -12,11 +12,15 @@ const summaries = (
 ): Result<readonly ChatSummary[]> =>
   found.ok
     ? ok(
-        found.value.map(({ chatId, title, updatedAt }) => ({
-          chatId,
-          title,
-          updatedAt,
-        })),
+        found.value.map(
+          ({ chatId, title, updatedAt, isPinned, isArchived }) => ({
+            chatId,
+            title,
+            updatedAt,
+            isPinned,
+            isArchived,
+          }),
+        ),
       )
     : found;
 
@@ -59,7 +63,10 @@ export class ChatHistory {
   ) {}
 
   begin(
-    chat: Omit<ChatRecord, "title" | "createdAt" | "updatedAt" | "sessionLost">,
+    chat: Omit<
+      ChatRecord,
+      "title" | "createdAt" | "updatedAt" | "sessionLost" | ChatFlag
+    >,
     firstMessage: string,
   ): void {
     const now = this.clock.now().toISOString();
@@ -71,6 +78,8 @@ export class ChatHistory {
         createdAt: now,
         updatedAt: now,
         sessionLost: false,
+        isPinned: false,
+        isArchived: false,
       }),
     );
   }
@@ -79,7 +88,11 @@ export class ChatHistory {
     this.recorded += 1;
     this.check(chatId, this.store.append(chatId, event));
     if (event.kind === "user_message" || event.kind === "turn_end") {
-      this.change(chatId, { updatedAt: this.clock.now().toISOString() });
+      this.change(chatId, {
+        updatedAt: this.clock.now().toISOString(),
+        // Writing in an archived chat brings it back (F15).
+        ...(event.kind === "user_message" ? { isArchived: false } : {}),
+      });
     } else if (event.kind === "mode_changed") {
       this.change(chatId, { mode: event.mode });
     } else if (event.kind === "notice" && event.code === "SESSION_LOST") {
@@ -101,6 +114,14 @@ export class ChatHistory {
 
   rename(chatId: string, title: string): Promise<Result<void>> {
     return this.store.update(chatId, { title });
+  }
+
+  setFlag(
+    chatId: string,
+    flag: ChatFlag,
+    value: boolean,
+  ): Promise<Result<void>> {
+    return this.store.update(chatId, { [flag]: value });
   }
 
   remove(chatId: string): Promise<Result<void>> {

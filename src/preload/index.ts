@@ -23,6 +23,8 @@ const api: Api = {
     open: (chatId) => call(CHANNELS.chatsOpen, { chatId }),
     rename: (chatId, title) => call(CHANNELS.chatsRename, { chatId, title }),
     delete: (chatId) => call(CHANNELS.chatsDelete, { chatId }),
+    setFlag: (chatId, flag, value) =>
+      call(CHANNELS.chatsSetFlag, { chatId, flag, value }),
     stop: (chatId) => call(CHANNELS.chatsStop, { chatId }),
     onEvent: (listener) => {
       const forward = (_event: unknown, message: unknown) => {

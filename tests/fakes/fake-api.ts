@@ -10,6 +10,7 @@ import type {
 import { err, ok, type Result } from "../../src/shared/errors";
 import type {
   Api,
+  ChatFlag,
   ChatSummary,
   OpenedChat,
   ChatEventMessage,
@@ -105,8 +106,19 @@ export class FakeApi implements Api {
       this.record(`chats.open ${chatId}`, ok(this.opened)),
     rename: (chatId: string, title: string) =>
       this.record(`chats.rename ${chatId} ${title}`, ok(undefined)),
-    delete: (chatId: string) =>
-      this.record(`chats.delete ${chatId}`, ok(undefined)),
+    delete: (chatId: string) => {
+      this.saved = this.saved.filter((chat) => chat.chatId !== chatId);
+      return this.record(`chats.delete ${chatId}`, ok(undefined));
+    },
+    setFlag: (chatId: string, flag: ChatFlag, value: boolean) => {
+      this.saved = this.saved.map((chat) =>
+        chat.chatId === chatId ? { ...chat, [flag]: value } : chat,
+      );
+      return this.record(
+        `chats.setFlag ${chatId} ${flag} ${String(value)}`,
+        ok(undefined),
+      );
+    },
     create: (id: string | null) =>
       this.record(`chats.create ${String(id)}`, this.createResult),
     send: (chatId: string, text: string, ids: readonly string[] = []) => {
@@ -115,7 +127,13 @@ export class FakeApi implements Api {
       // As main does: a chat is in the history from its first message.
       if (this.sendResult.ok && !this.saved.some((c) => c.chatId === chatId)) {
         const updatedAt = new Date().toISOString();
-        this.saved.push({ chatId, title: text, updatedAt });
+        this.saved.push({
+          chatId,
+          title: text,
+          updatedAt,
+          isPinned: false,
+          isArchived: false,
+        });
       }
       return this.record(`chats.send ${text}`, this.sendResult);
     },

@@ -1,0 +1,19 @@
+.bar {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  app-region: no-drag;
+}
+
+.bar > button,
+.bar > div > button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.bar > button:disabled {
+  opacity: 0.4;
+}

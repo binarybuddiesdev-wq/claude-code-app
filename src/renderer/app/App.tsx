@@ -1,11 +1,13 @@
 import { useEffect } from "react";
 import { TrustDialog } from "../features/folders/TrustDialog";
 import { HealthScreen } from "../features/health/HealthScreen";
+import { ChatsPage } from "../features/chats/ChatsPage";
+import { SearchDialog } from "../features/search/SearchDialog";
+import { TopBar } from "../features/sidebar/TopBar";
 import { SettingsDialog } from "../features/settings/SettingsDialog";
 import { Sidebar } from "../features/sidebar/Sidebar";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
-import { Icon } from "../ui/icons";
 import styles from "./app.module.css";
 import { ChatScreen } from "./ChatScreen";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -23,6 +25,9 @@ export function App({ store }: { readonly store: AppStore }) {
   const chats = useSelector(store, (state) => state.chats);
   const found = useSelector(store, (state) => state.found);
   const query = useSelector(store, (state) => state.query);
+  const trail = useSelector(store, (state) => state.trail);
+  const page = trail.places[trail.at]?.page ?? "chat";
+  const isSearchOpen = query !== null;
   const activity = useSelector(store, (state) => state.activity);
   const chatTitle = useSelector(store, (state) => {
     const saved = state.chats.find((chat) => chat.chatId === state.chatId);
@@ -58,15 +63,16 @@ export function App({ store }: { readonly store: AppStore }) {
       }
       if (event.ctrlKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        if (!sidebar.isOpen) toggleSidebar();
         store.search(store.getState().query ?? "");
       }
+      if (event.altKey && event.key === "ArrowLeft") store.back();
+      if (event.altKey && event.key === "ArrowRight") store.forward();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
     };
-  }, [store, toggleSidebar, sidebar.isOpen]);
+  }, [store, toggleSidebar]);
 
   if (health.kind === "checking") {
     return (
@@ -81,48 +87,52 @@ export function App({ store }: { readonly store: AppStore }) {
       <HealthScreen code={health.code} onRetry={() => void store.start()} />
     );
   }
+  const newChat = () => void store.newChat();
+  const top = {
+    canBack: trail.at > 0,
+    canForward: trail.at < trail.places.length - 1,
+    onBack: store.back,
+    onForward: store.forward,
+    onToggle: toggleSidebar,
+    onNewChat: newChat,
+    onSearch: () => {
+      store.search("");
+    },
+    onSettings: () => {
+      store.showSettings(true);
+    },
+    onOpenData: store.openDataFolder,
+  };
+  const shownTitle = page === "chat" ? chatTitle : null;
   return (
     <ErrorBoundary>
       <div
         className={styles["shell"]}
-        inert={pendingTrust !== null || isSettingsOpen}
+        inert={pendingTrust !== null || isSettingsOpen || isSearchOpen}
       >
         {sidebar.isOpen && (
           <Sidebar
+            {...top}
             chats={chats}
-            found={found}
-            query={query}
+            page={page}
             activity={activity}
             shownChatId={chatId}
-            onSearch={store.search}
             onOpen={store.openChat}
             onRename={store.renameChat}
-            onDelete={store.deleteChat}
-            onToggle={toggleSidebar}
-            onSettings={() => {
-              store.showSettings(true);
-            }}
-            onNewChat={() => void store.newChat()}
+            onDelete={store.deleteChats}
+            onFlag={store.setFlag}
+            onShowChats={store.showChats}
           />
         )}
         <div className={styles["main"]}>
           <header
-            className={styles[chatTitle === null ? "header" : "openHeader"]}
+            className={styles[shownTitle === null ? "header" : "openHeader"]}
           >
-            {!sidebar.isOpen && (
-              <button
-                type="button"
-                aria-label="Open sidebar"
-                title="Open sidebar (Ctrl+B)"
-                onClick={toggleSidebar}
-              >
-                <Icon name="sidebar" />
-              </button>
+            {!sidebar.isOpen && <TopBar {...top} isOpen={false} />}
+            {shownTitle !== null && (
+              <strong className={styles["title"]}>{shownTitle}</strong>
             )}
-            {chatTitle !== null && (
-              <strong className={styles["title"]}>{chatTitle}</strong>
-            )}
-            {chatTitle !== null && folder !== null && (
+            {shownTitle !== null && folder !== null && (
               <span className={styles["folder"]} title={folder.path}>
                 {folder.name}
               </span>
@@ -137,11 +147,35 @@ export function App({ store }: { readonly store: AppStore }) {
               </button>
             </div>
           )}
-          <ErrorBoundary key={chatKey === "new" ? "new" : "open"}>
-            <ChatScreen store={store} />
-          </ErrorBoundary>
+          {page === "chats" ? (
+            <ChatsPage
+              chats={chats}
+              onOpen={store.openChat}
+              onNewChat={newChat}
+              onSearch={top.onSearch}
+              onDelete={store.deleteChats}
+              onFlag={store.setFlag}
+            />
+          ) : (
+            <ErrorBoundary key={chatKey === "new" ? "new" : "open"}>
+              <ChatScreen store={store} />
+            </ErrorBoundary>
+          )}
         </div>
       </div>
+      {query !== null && (
+        <SearchDialog
+          query={query}
+          found={found}
+          recent={chats}
+          onSearch={store.search}
+          onOpen={store.openChat}
+          onNewChat={newChat}
+          onClose={() => {
+            store.search(null);
+          }}
+        />
+      )}
       {isSettingsOpen && (
         <SettingsDialog
           theme={theme}

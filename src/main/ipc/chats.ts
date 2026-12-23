@@ -7,6 +7,7 @@ import {
   ModelSetRequestSchema,
   NoRequestSchema,
   ChatCreateRequestSchema,
+  ChatFlagRequestSchema,
   ChatIdRequestSchema,
   ChatRenameRequestSchema,
   ChatSearchRequestSchema,
@@ -33,6 +34,9 @@ export function registerChatChannels(
   );
   handle(CHANNELS.chatsDelete, ChatIdRequestSchema, ({ chatId }) =>
     chats.delete(chatId),
+  );
+  handle(CHANNELS.chatsSetFlag, ChatFlagRequestSchema, (request) =>
+    history.setFlag(request.chatId, request.flag, request.value),
   );
   handle(CHANNELS.chatsCreate, ChatCreateRequestSchema, ({ folderId }) =>
     chats.create(folderId),
