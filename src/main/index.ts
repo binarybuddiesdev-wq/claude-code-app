@@ -15,6 +15,7 @@ import {
 } from "electron";
 import { scriptedTransports } from "../../tests/fakes/scripted-transport";
 import type { Theme } from "../shared/chat";
+import { DEFAULT_PREFERENCES, type Preferences } from "../shared/preferences";
 import { CHANNELS } from "../shared/ipc";
 import { createClaudeLocator } from "./claude/locate";
 import { DefaultSessionManager } from "./claude/manager";
@@ -33,6 +34,8 @@ import { ProjectService } from "./services/project-service";
 import { registerHealthChannels } from "./ipc/health";
 import { createHandle } from "./ipc/register";
 import { registerShellChannels } from "./ipc/shell";
+import { registerPreferenceChannels } from "./ipc/preferences";
+import { notify } from "./platform/notify";
 import { registerThemeChannels } from "./ipc/theme";
 import { FileAttachments } from "./attachments/files";
 import { registerAttachmentChannels } from "./ipc/attachments";
@@ -68,6 +71,7 @@ import {
 } from "./security";
 
 /** Composition root: builds every object, wires them together and starts the app. */
+const ZOOM = { small: 0.9, default: 1, large: 1.15 } as const;
 function main(): void {
   const logger = new ConsoleLogger(console);
 
@@ -132,9 +136,14 @@ function main(): void {
     join(app.getPath("userData"), "projects.json"),
     systemClock,
   );
+  // Read at start and after each change, so an event never waits for the disk.
+  let preferences: Preferences = DEFAULT_PREFERENCES;
   const sink: EventSink = {
     emit: (chatId, event) => {
       mainWindow?.webContents.send(CHANNELS.chatEvent, { chatId, event });
+      if (preferences.isNotifying && mainWindow !== null) {
+        notify(mainWindow, event);
+      }
     },
   };
   const chatStore = new FileChatStore(join(app.getPath("userData"), "chats"));
@@ -223,6 +232,21 @@ function main(): void {
     app.getPath("userData"),
   );
 
+  const applyPreferences = (next: Preferences) => {
+    preferences = next;
+    mainWindow?.webContents.setZoomFactor(ZOOM[next.textSize]);
+    // Unpackaged, this would register Electron itself to start with Windows.
+    if (app.isPackaged) {
+      app.setLoginItemSettings({ openAtLogin: next.isOpenAtLogin });
+    }
+  };
+  registerPreferenceChannels(
+    handle,
+    settings,
+    app.getVersion(),
+    applyPreferences,
+  );
+
   // S22: no claude.exe outlives the app.
   let isDisposed = false;
   app.on("before-quit", (event) => {
@@ -242,7 +266,11 @@ function main(): void {
 
   void app.whenReady().then(async () => {
     // Before the window, so it is never painted in the wrong theme.
-    applyTheme((await settings.get()).theme);
+    const saved = await settings.get();
+    applyTheme(saved.theme);
+    preferences = saved;
+    // Windows shows a notification only for a named app.
+    app.setAppUserModelId("claude-code-app");
     applyPermissionDenials(session.defaultSession);
     session.defaultSession.setSpellCheckerEnabled(false);
     applyContentSecurityPolicy(session.defaultSession, policy);
@@ -257,6 +285,9 @@ function main(): void {
       preloadPath: join(import.meta.dirname, "../preload/index.cjs"),
       isPackaged: app.isPackaged,
       isDark: nativeTheme.shouldUseDarkColors,
+    });
+    window.webContents.on("did-finish-load", () => {
+      window.webContents.setZoomFactor(ZOOM[preferences.textSize]);
     });
     nativeTheme.on("updated", () => {
       const colors = titleBarColors(nativeTheme.shouldUseDarkColors);

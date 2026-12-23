@@ -5,6 +5,7 @@ import type {
   Reported,
 } from "../../../shared/ipc";
 import { Menu } from "../../ui/Menu";
+import toggle from "../../ui/switch.module.css";
 import styles from "./plugins.module.css";
 
 interface Changing {
@@ -53,7 +54,7 @@ export function InstalledRows({
               <input
                 type="checkbox"
                 role="switch"
-                className={styles["switch"]}
+                className={toggle["switch"]}
                 aria-label={`${name} is on`}
                 checked={isEnabled}
                 disabled={busy !== null}

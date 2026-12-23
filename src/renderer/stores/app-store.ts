@@ -8,6 +8,10 @@ import type {
   PermissionMode,
   Theme,
 } from "../../shared/chat";
+import {
+  DEFAULT_PREFERENCES,
+  type Preferences,
+} from "../../shared/preferences";
 import type { AppError, AppErrorCode, Result } from "../../shared/errors";
 import type {
   Api,
@@ -73,6 +77,8 @@ export interface AppState {
   readonly tasks: readonly ScheduledTask[];
   /** The project a new chat will belong to (F19). */
   readonly project: Project | null;
+  readonly preferences: Preferences;
+  readonly appVersion: string;
   /** Something that is not the shown chat's turn went wrong. */
   readonly pageError: AppErrorCode | null;
   /** A message put back into the composer to be changed (F18). */
@@ -107,6 +113,8 @@ const initial: AppState = {
   project: null,
   draft: null,
   pageError: null,
+  preferences: DEFAULT_PREFERENCES,
+  appVersion: "",
 };
 
 export type Activity = "busy" | "waiting";
@@ -245,6 +253,30 @@ export function createAppStore(api: Api, schedule: Schedule) {
     ]);
   }
 
+  async function loadPreferences(): Promise<void> {
+    const got = await api.preferences.get();
+    if (!got.ok) return;
+    const { appVersion, ...preferences } = got.value;
+    setState({ preferences, appVersion });
+  }
+
+  /** Shown at once, as it is typed; saved behind. */
+  async function setPreferences(change: Partial<Preferences>): Promise<void> {
+    setState({ preferences: { ...getState().preferences, ...change } });
+    const saved = await api.preferences.set(change);
+    if (!saved.ok) report(saved.error);
+  }
+
+  /** Instructions as they were when Settings opened. */
+  let instructionsAtOpen = "";
+  function showSettings(isSettingsOpen: boolean): void {
+    const { instructions } = getState().preferences;
+    setState({ isSettingsOpen });
+    if (isSettingsOpen) instructionsAtOpen = instructions;
+    // The process started ahead has the old ones.
+    else if (instructions !== instructionsAtOpen) prepare();
+  }
+
   /** For anything but the shown chat's turn, which keeps its state. */
   function report(error: AppError): void {
     setState({ pageError: error.code });
@@ -266,6 +298,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (effort.ok) setState({ effort: effort.value });
     const theme = await api.theme.get();
     if (theme.ok) setState({ theme: theme.value });
+    await loadPreferences();
     prepare();
     await loadChats();
     await loadProjects();
@@ -647,9 +680,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
     setTheme: (theme: Theme) => void setTheme(theme),
     redetect: () => void redetect(),
     openDataFolder: () => void api.shell.openDataFolder(),
-    showSettings: (isSettingsOpen: boolean) => {
-      setState({ isSettingsOpen });
-    },
+    showSettings,
+    setPreferences: (change: Partial<Preferences>) =>
+      void setPreferences(change),
     pickAttachments: () => void pickAttachments(),
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,

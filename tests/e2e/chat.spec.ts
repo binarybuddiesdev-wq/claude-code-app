@@ -235,6 +235,7 @@ test("the chosen theme reaches the page (F11)", async ({ appPage: page }) => {
   const isDark = () =>
     page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
   await page.keyboard.press("Control+,");
+  await page.getByRole("button", { name: "Appearance" }).click();
   const theme = page.getByRole("combobox", { name: "Theme" });
 
   for (const chosen of ["dark", "light"]) {

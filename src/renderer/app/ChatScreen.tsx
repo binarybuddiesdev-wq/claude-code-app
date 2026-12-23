@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { greeting } from "../features/chat/greeting";
 import { MessageList } from "../features/chat/MessageList";
 import { Composer } from "../features/composer/Composer";
 import { DropOverlay } from "../features/composer/DropOverlay";
@@ -36,6 +38,10 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const attachments = useSelector(store, (state) => state.attachments);
   const attachError = useSelector(store, (state) => state.attachError);
   const isReadOnly = useSelector(store, (state) => state.isReadOnly);
+  const name = useSelector(store, (state) => state.preferences.name);
+  const sendKey = useSelector(store, (state) => state.preferences.sendKey);
+  // Chosen once per screen, so the greeting does not change while you type.
+  const [pick] = useState(() => Math.random());
   const reported = useSelector(store.plugins, (state) => state.reported);
 
   const statusLine = (
@@ -74,6 +80,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         onSend={(text) => void store.send(text)}
         onStop={() => void store.stop()}
         commands={reported?.skills ?? NONE}
+        sendKey={sendKey}
         onSlash={store.plugins.loadCommands}
       />
       {attachError !== null && (
@@ -89,7 +96,9 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     return (
       <main className={styles["start"]}>
         <div className={styles["newChat"]}>
-          <h1 className={styles["greeting"]}>What shall we work on?</h1>
+          <h1 className={styles["greeting"]}>
+            {greeting(new Date(), name, pick)}
+          </h1>
           {project !== null && (
             <p className={styles["status"]}>In project {project.name}</p>
           )}

@@ -8,6 +8,10 @@ function call<T>(channel: string, payload?: unknown): Promise<Result<T>> {
 }
 
 const api: Api = {
+  preferences: {
+    get: () => call(CHANNELS.preferencesGet),
+    set: (change) => call(CHANNELS.preferencesSet, change),
+  },
   health: { check: () => call(CHANNELS.healthCheck) },
   folders: {
     pick: () => call(CHANNELS.foldersPick),

@@ -1,3 +1,4 @@
+import { DEFAULT_PREFERENCES } from "../../../../src/shared/preferences";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,6 +43,21 @@ describe("FileSettingsStore", () => {
     });
   });
 
+  it("keeps a preference and leaves the others (F13)", async () => {
+    const store = new FileSettingsStore(file);
+
+    await store.setPreferences({ name: "Sam", textSize: "large" });
+    await store.setPreferences({ isNotifying: false });
+
+    expect(await new FileSettingsStore(file).get()).toMatchObject({
+      name: "Sam",
+      textSize: "large",
+      isNotifying: false,
+      sendKey: "enter",
+      mode: "auto",
+    });
+  });
+
   it("loses neither of two changes made together", async () => {
     const store = new FileSettingsStore(file);
 
@@ -49,6 +65,7 @@ describe("FileSettingsStore", () => {
 
     // A read asked for after them sees both, so no chat starts on a stale mode.
     expect(await store.get()).toEqual({
+      ...DEFAULT_PREFERENCES,
       theme: "system",
       mode: "manual",
       model: "haiku",

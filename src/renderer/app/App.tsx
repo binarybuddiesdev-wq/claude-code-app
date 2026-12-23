@@ -50,15 +50,17 @@ export function App({ store }: { readonly store: AppStore }) {
     return first?.kind === "user" ? first.text.slice(0, 50) : null;
   });
   const savedChat = chats.find((chat) => chat.chatId === chatId);
-  const theme = useSelector(store, (state) => state.theme);
-  const model = useSelector(store, (state) => state.model);
-  const mode = useSelector(store, (state) => state.mode);
   const isSettingsOpen = useSelector(store, (state) => state.isSettingsOpen);
   const pageError = useSelector(store, (state) => state.pageError);
+  const chatFont = useSelector(store, (state) => state.preferences.chatFont);
   const sidebar = useSidebar();
   const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
   const chatKey = useSelector(store, (state) => state.chatId ?? "new");
+
+  useEffect(() => {
+    document.documentElement.dataset["chatFont"] = chatFont;
+  }, [chatFont]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -249,15 +251,7 @@ export function App({ store }: { readonly store: AppStore }) {
       )}
       {isSettingsOpen && (
         <SettingsDialog
-          theme={theme}
-          model={model}
-          mode={mode}
-          claudePath={health.path}
-          onTheme={store.setTheme}
-          onModel={store.setModel}
-          onMode={store.setMode}
-          onRedetect={store.redetect}
-          onOpenData={store.openDataFolder}
+          store={store}
           onClose={() => {
             store.showSettings(false);
           }}

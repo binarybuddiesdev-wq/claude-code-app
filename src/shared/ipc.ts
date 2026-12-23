@@ -17,6 +17,7 @@ import {
   type EffortChoice,
   type Catalog,
 } from "./chat";
+import type { Preferences } from "./preferences";
 import type { AppError, Result, AppErrorCode } from "./errors";
 
 export const CHANNELS = {
@@ -58,6 +59,8 @@ export const CHANNELS = {
   modelList: "model:list",
   effortGet: "effort:get",
   effortSet: "effort:set",
+  preferencesGet: "preferences:get",
+  preferencesSet: "preferences:set",
   themeGet: "theme:get",
   themeSet: "theme:set",
   openDataFolder: "shell:open-data-folder",
@@ -312,6 +315,10 @@ export type ChatEventMessage = z.infer<typeof ChatEventMessageSchema>;
 /** The typed object the preload exposes as `window.claudeCodeApp`. */
 export interface Api {
   readonly health: { check(): Promise<Result<Health>> };
+  readonly preferences: {
+    get(): Promise<Result<Preferences & { readonly appVersion: string }>>;
+    set(change: Partial<Preferences>): Promise<Result<void>>;
+  };
   readonly folders: {
     /** Null when the dialog is cancelled. */
     pick(): Promise<Result<Folder | null>>;

@@ -66,3 +66,8 @@
     --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   }
 }
+
+/* F13: a serif for the conversation itself, from the fonts Windows has. */
+:root[data-chat-font="serif"] [role="log"] {
+  font-family: Georgia, "Times New Roman", serif;
+}

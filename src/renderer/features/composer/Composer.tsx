@@ -23,6 +23,8 @@ export function Composer(props: {
   /** Claude Code's commands and skills (F23); empty until asked for. */
   readonly commands: readonly Command[];
   readonly onSlash: () => void;
+  /** F13: what sends; the other one starts a new line. */
+  readonly sendKey: "enter" | "ctrl-enter";
 }) {
   const [text, setText] = useState("");
   const [taken, setTaken] = useState(props.draft?.id);
@@ -147,6 +149,7 @@ export function Composer(props: {
           // Enter while an input method is composing picks a word; it does not send.
           if (event.key !== "Enter" || event.shiftKey) return;
           if (event.nativeEvent.isComposing) return;
+          if (props.sendKey === "ctrl-enter" && !event.ctrlKey) return;
           event.preventDefault();
           send();
         }}
@@ -167,7 +170,9 @@ export function Composer(props: {
             type="button"
             className={styles["send"]}
             aria-label="Send"
-            title="Send (Enter)"
+            title={
+              props.sendKey === "enter" ? "Send (Enter)" : "Send (Ctrl+Enter)"
+            }
             disabled={!isReady}
             onClick={send}
           >

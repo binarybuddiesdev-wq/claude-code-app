@@ -1269,7 +1269,9 @@ describe("settings (F11, F13)", () => {
   it("changes the theme, the model and the mode", async () => {
     const { user, api } = await openSettings();
 
+    await user.click(button("Appearance"));
     await user.selectOptions(choose("Theme"), "dark");
+    await user.click(button("Models"));
     await user.selectOptions(choose("Default model"), "opus");
     await user.selectOptions(choose("Default permission mode"), "manual");
 
@@ -1285,9 +1287,11 @@ describe("settings (F11, F13)", () => {
   it("shows where Claude Code is, looks again and opens the data folder", async () => {
     const { user, api } = await openSettings();
 
-    expect(screen.getByRole("dialog").textContent).toContain("claude.exe");
     const before = api.calls.filter((call) => call === "health.check").length;
+    await user.click(button("Claude Code"));
+    expect(screen.getByRole("dialog").textContent).toContain("claude.exe");
     await user.click(button("Re-detect"));
+    await user.click(button("Data"));
     await user.click(button("Open data folder"));
 
     expect(api.calls.filter((call) => call === "health.check")).toHaveLength(
@@ -1351,6 +1355,7 @@ describe("what a mode will no longer ask (S28)", () => {
   it("is said under the choice in Settings", async () => {
     const { user } = await open();
     await user.keyboard("{Control>},{/Control}");
+    await user.click(button("Models"));
 
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Default permission mode" }),
@@ -1601,6 +1606,34 @@ describe("projects (F19)", () => {
     );
 
     expect(api.calls).toContain(`projects.delete ${ID}`);
+  });
+});
+
+describe("settings and greeting (F13, F24)", () => {
+  it("greets by the name typed in Settings and saves it", async () => {
+    const { user, api } = await open();
+
+    await user.keyboard("{Control>},{/Control}");
+    await user.type(screen.getByRole("textbox", { name: "Your name" }), "Sam");
+    await user.click(button("Done"));
+
+    expect(api.calls).toContain('preferences.set {"name":"Sam"}');
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(
+      ", Sam",
+    );
+  });
+
+  it("sends with Ctrl+Enter when chosen", async () => {
+    const api = new FakeApi();
+    api.preferenceValues = { ...api.preferenceValues, sendKey: "ctrl-enter" };
+    const { user } = await open(api);
+    const box = screen.getByRole("textbox", { name: "Message" });
+
+    await user.type(box, "hi{Enter}");
+    expect(api.calls.join()).not.toContain("chats.send");
+    await user.type(box, "{Control>}{Enter}{/Control}");
+
+    expect(api.calls.join()).toContain("chats.send");
   });
 });
 

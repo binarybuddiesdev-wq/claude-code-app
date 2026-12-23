@@ -25,6 +25,8 @@ export type LogFields = Readonly<
 >;
 
 /** Structured logging. Implementations write one entry per call and never throw. */
+import type { Preferences } from "../shared/preferences";
+
 export interface Logger {
   debug(event: string, fields?: LogFields): void;
   info(event: string, fields?: LogFields): void;
@@ -194,7 +196,7 @@ export interface SessionManager {
   disposeAll(): Promise<void>;
 }
 
-export interface Settings {
+export interface Settings extends Preferences {
   readonly theme: Theme;
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
@@ -209,6 +211,7 @@ export interface SettingsStore {
   setModel(model: ModelChoice): Promise<Result<void>>;
   setEffort(effort: EffortChoice): Promise<Result<void>>;
   setTheme(theme: Theme): Promise<Result<void>>;
+  setPreferences(change: Partial<Preferences>): Promise<Result<void>>;
 }
 
 export interface TextFiles {
@@ -218,7 +221,10 @@ export interface TextFiles {
 }
 
 /** One saved chat (02 §6). */
-export interface ChatRecord extends Omit<Settings, "theme"> {
+export interface ChatRecord extends Pick<
+  Settings,
+  "mode" | "model" | "effort"
+> {
   readonly chatId: string;
   readonly sessionId: string;
   readonly title: string;

@@ -33,6 +33,7 @@ test("the preload exposes only the typed api object (S14)", async ({
   expect(exposed).toEqual({
     type: "object",
     keys: [
+      "preferences",
       "health",
       "folders",
       "schedules",

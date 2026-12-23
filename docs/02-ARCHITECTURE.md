@@ -240,7 +240,7 @@ holds `projectId` or null, and `chats.create` takes it.
 
 ## Plugins (F20)
 
-Channels `plugins.list`, `plugins.reported`, `plugins.change`, `plugins.add`. `src/main/claude/inventory.ts`
+Channels `plugins.list`, `plugins.reported`, `plugins.change`, `plugins.add`, `preferences.get`, `preferences.set`. `src/main/claude/inventory.ts`
 asks Claude Code and runs the changes; `plugin-cache.json` keeps the last answer so the page
 opens at once. A change names an item from that answer and nothing else (S16).
 

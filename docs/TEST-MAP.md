@@ -139,3 +139,4 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F20, S16 | `claude/inventory`, `ipc/plugin-add` (https only, native confirm), channels, ui, e2e S14 |
 | F21 | `services/schedule-service` (next run, due, missed, busy), `services/services` (own chat), channels, ui |
 | F23 | ui (slash menu: filter, keys, send) | |
+| F13, F24 | ui (sections, name greeting, send key), channels, `store/settings-store` |

@@ -1,3 +1,7 @@
+import {
+  DEFAULT_PREFERENCES,
+  type Preferences,
+} from "../../src/shared/preferences";
 import type {
   Clock,
   Timers,
@@ -138,8 +142,14 @@ export class FakeSettingsStore implements SettingsStore {
   model: ModelChoice = "default";
   effort: EffortChoice = "default";
   writeResult: Result<void> = ok(undefined);
+  preferences: Preferences = { ...DEFAULT_PREFERENCES };
+  setPreferences(change: Partial<Preferences>): Promise<Result<void>> {
+    if (this.writeResult.ok) Object.assign(this.preferences, change);
+    return Promise.resolve(this.writeResult);
+  }
   get(): Promise<Settings> {
     return Promise.resolve({
+      ...this.preferences,
       theme: this.theme,
       mode: this.mode,
       model: this.model,

@@ -170,10 +170,14 @@ At start-up the app checks that `claude.exe` exists and reports a version. Messa
 | Version older than the tested version | A dismissible warning; the app still runs |
 | Usage limit reached (CLI reports it) | The CLI's message, shown in the chat |
 
-### F13 · Settings dialog
-Theme (F11), default model (F10), default permission mode (F5), the path to `claude.exe`
-(auto-detected, read-only display with a "Re-detect" button), and a "Open data folder"
-button. Nothing else.
+### F13 · Settings
+A dialog with a side menu. General: your name, personal instructions added to every chat,
+whether Enter or Ctrl+Enter sends, notifications (when a reply is ready or waits for you and
+the window is in the background; they never quote it), open at login. Appearance: theme
+(F11), text size, sans or serif chat font. Models: default model (F10) and permission mode
+(F5). Claude Code: the path to `claude.exe` (auto-detected, read-only, "Re-detect") and its
+version. Shortcuts: the list. Data: open the data folder, delete all chats (asks first), the
+app's version.
 
 Added by the owner on 2026-12-23, after comparing with the reference screenshots:
 
@@ -232,10 +236,13 @@ Typing `/` at the start of a message lists Claude Code's commands and skills, fi
 you type. Arrows choose, Enter or Tab puts the command in the box, Escape closes the list.
 The command is then sent like any message, and Claude Code carries it out.
 
+### F24 · Greeting
+A new chat greets by the time of day, with some variety, and by name when one is set.
+
 ## 8. Later features (agreed, not in the first release)
 
 `@file` suggestions in the input; a task-list panel; several chats
-running at once beyond the first-release limit; desktop notifications; a usage and
+running at once beyond the first-release limit; a usage and
 context meter; "open in editor" links; export a chat to markdown; editing a message older than the last
 one. See Phase 8 in `06-PLAN.md`.
 

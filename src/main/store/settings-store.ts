@@ -9,18 +9,32 @@ import {
   type ModelChoice,
   type PermissionMode,
 } from "../../shared/chat";
+import {
+  DEFAULT_PREFERENCES,
+  PreferencesSchema,
+  type Preferences,
+} from "../../shared/preferences";
 import type { Result } from "../../shared/errors";
 import type { Settings, SettingsStore } from "../ports";
 import { createQueue } from "./in-turn";
 import { readJson, writeJson } from "./json-file";
 
+const shape = PreferencesSchema.shape;
 const SettingsSchema = z.object({
+  name: shape.name.default(DEFAULT_PREFERENCES.name),
+  instructions: shape.instructions.default(DEFAULT_PREFERENCES.instructions),
+  sendKey: shape.sendKey.default(DEFAULT_PREFERENCES.sendKey),
+  isNotifying: shape.isNotifying.default(DEFAULT_PREFERENCES.isNotifying),
+  isOpenAtLogin: shape.isOpenAtLogin.default(DEFAULT_PREFERENCES.isOpenAtLogin),
+  textSize: shape.textSize.default(DEFAULT_PREFERENCES.textSize),
+  chatFont: shape.chatFont.default(DEFAULT_PREFERENCES.chatFont),
   theme: ThemeSchema.default("system"),
   mode: PermissionModeSchema.default("auto"),
   model: ModelChoiceSchema.default("default"),
   effort: EffortChoiceSchema.default("default"),
 });
 const DEFAULTS: Settings = {
+  ...DEFAULT_PREFERENCES,
   theme: "system",
   mode: "auto",
   model: "default",
@@ -53,6 +67,10 @@ export class FileSettingsStore implements SettingsStore {
 
   setEffort(effort: EffortChoice): Promise<Result<void>> {
     return this.change({ effort });
+  }
+
+  setPreferences(change: Partial<Preferences>): Promise<Result<void>> {
+    return this.change(change);
   }
 
   private change(part: Partial<Settings>): Promise<Result<void>> {

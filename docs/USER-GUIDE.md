@@ -28,7 +28,7 @@ chat" on a project's page starts a chat that follows them. Deleting a project ke
 
 Plugins in the sidebar lists the plugins, connectors and skills your Claude Code has. Turn a
 plugin on or off, update or uninstall it, or install one found by search. Sign in to or remove
-a connector. Adding a new marketplace or connector is done in a terminal.
+a connector. Adding a local command as a connector is done in a terminal.
 
 ## Scheduled
 
@@ -78,3 +78,17 @@ Uninstalling keeps your data.
 - Signed out: run `claude` in a terminal and sign in.
 - A chat is read-only: Claude Code no longer has that session. Start a new chat.
 - Slow first reply: your own Claude Code plugins and servers load first.
+
+## Settings, commands and models
+
+Settings (Ctrl+, or the menu at the bottom left) holds your name and personal instructions,
+what Enter does, notifications, open at login, theme, text size, chat font, the default model
+and permission mode, the Claude Code location, the shortcuts and your data.
+
+Type `/` at the start of a message to list Claude Code's commands and skills.
+
+Older models are under "More models" in the model menu.
+
+On the Plugins page, "Add" takes a connector or a plugin marketplace by its `https` address.
+Windows asks you to confirm it first.
+

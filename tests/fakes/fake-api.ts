@@ -1,3 +1,7 @@
+import {
+  DEFAULT_PREFERENCES,
+  type Preferences,
+} from "../../src/shared/preferences";
 import type { Attachment } from "../../src/shared/chat";
 import type {
   ApprovalDecision,
@@ -52,6 +56,16 @@ export class FakeApi implements Api {
     return Promise.resolve(value);
   }
 
+  preferenceValues: Preferences = DEFAULT_PREFERENCES;
+  readonly preferences = {
+    get: () =>
+      this.record(
+        "preferences.get",
+        ok({ ...this.preferenceValues, appVersion: "0.0.0" }),
+      ),
+    set: (change: Partial<Preferences>) =>
+      this.record(`preferences.set ${JSON.stringify(change)}`, ok(undefined)),
+  };
   readonly health = {
     check: () => this.record("health.check", this.healthResult),
   };
