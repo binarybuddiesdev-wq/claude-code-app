@@ -1376,6 +1376,49 @@ describe("commands the app carries out (F23)", () => {
   });
 });
 
+describe("appearance settings (F13)", () => {
+  it("applies contrast, font, code font and theme to the page", async () => {
+    const { user } = await chatting();
+    await user.keyboard("{Control>},{/Control}");
+    await user.click(await screen.findByRole("button", { name: "Appearance" }));
+    const root = document.documentElement;
+
+    await user.click(button("Contrast"));
+    await user.click(screen.getByRole("menuitemradio", { name: "Increased" }));
+    expect(root.dataset["contrast"]).toBe("increased");
+
+    await user.click(button("Dark code theme"));
+    await user.click(screen.getByRole("menuitemradio", { name: "One Dark" }));
+    expect(root.style.getPropertyValue("--syntax-keyword")).toContain(
+      "#c678dd",
+    );
+
+    const font = screen.getByRole("textbox", { name: "Code font" });
+    await user.type(font, 'Fira"; x');
+    await user.tab();
+    expect(root.style.getPropertyValue("--font-mono")).toContain('"Fira x"');
+  });
+});
+
+describe("popups (F27)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("dismisses an error popup by itself after a while", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const api = new FakeApi();
+    api.usageFailure = err("IO_ERROR", "no answer");
+    const { user } = await open(api);
+    await user.keyboard("{Control>},{/Control}");
+    expect(await screen.findByRole("alert")).toBeDefined();
+
+    await act(() => vi.advanceTimersByTimeAsync(8000));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("Focus view (F26)", () => {
   it("hides the steps after /focus and shows them again", async () => {
     const { user, emit } = await chatting();

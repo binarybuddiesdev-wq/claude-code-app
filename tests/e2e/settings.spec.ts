@@ -205,3 +205,46 @@ test("/focus switches the transcript view (F26)", async ({ appPage: page }) => {
   await open();
   await expect(focus).toHaveAttribute("aria-pressed", "false");
 });
+
+test("Appearance has the desktop app's settings and they apply (F27)", async ({
+  appPage: page,
+}) => {
+  await page.keyboard.press("Control+,");
+  await page.getByRole("button", { name: "Appearance" }).click();
+  const root = page.locator("html");
+  const pick = async (label: string, option: string) => {
+    await page.getByRole("button", { name: label }).click();
+    await page.getByRole("menuitemradio", { name: option }).click();
+  };
+
+  await pick("Interface font", "Serif");
+  await expect(root).toHaveAttribute("data-ui-font", "serif");
+  await pick("Contrast", "Increased");
+  await expect(root).toHaveAttribute("data-contrast", "increased");
+  await pick("Popups", "On-screen");
+  await expect(page.getByRole("button", { name: "Popups" })).toHaveText(
+    "On-screen",
+  );
+  await pick("Light code theme", "GitHub Light");
+  await expect(
+    page.getByRole("switch", { name: "Single-key shortcuts" }),
+  ).toBeChecked();
+
+  await pick("Interface font", "Default");
+  await pick("Contrast", "System");
+  await pick("Popups", "Auto-dismiss");
+  await pick("Light code theme", "App Light");
+});
+
+test("typing anywhere goes to the message box (F27)", async ({
+  appPage: page,
+}) => {
+  const box = page.getByRole("textbox", { name: "Message" });
+  await box.blur();
+
+  await page.keyboard.press("h");
+
+  await expect(box).toBeFocused();
+  await expect(box).toHaveValue("h");
+  await box.fill("");
+});

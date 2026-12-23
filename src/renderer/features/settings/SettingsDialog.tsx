@@ -106,6 +106,9 @@ export function SettingsDialog(props: {
         onEditInstructions={() => {
           setAt("claude");
         }}
+        onOpenAppearance={() => {
+          setAt("appearance");
+        }}
       />
     ),
     desktop: <DesktopApp store={store} />,

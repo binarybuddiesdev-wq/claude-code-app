@@ -1,3 +1,4 @@
+import { CodeThemes } from "./code-themes-row";
 import { useState } from "react";
 import type { ModelChoice } from "../../../shared/chat";
 import type { AppStore } from "../../stores/app-store";
@@ -70,6 +71,18 @@ export function Appearance({ store }: Section) {
         </div>
       </Row>
       <Choice
+        label="Interface font"
+        value={preferences.interfaceFont}
+        options={[
+          { id: "default", label: "Default" },
+          { id: "system", label: "System" },
+          { id: "serif", label: "Serif" },
+        ]}
+        onChange={(interfaceFont) => {
+          store.setPreferences({ interfaceFont });
+        }}
+      />
+      <Choice
         label="Response font"
         value={preferences.chatFont}
         options={[
@@ -116,6 +129,36 @@ export function Appearance({ store }: Section) {
           store.setPreferences({ motion });
         }}
       />
+      <Choice
+        label="Contrast"
+        value={preferences.contrast}
+        options={[
+          { id: "system", label: "System" },
+          { id: "increased", label: "Increased" },
+        ]}
+        onChange={(contrast) => {
+          store.setPreferences({ contrast });
+        }}
+      />
+      <Choice
+        label="Popups"
+        value={preferences.popups}
+        options={[
+          { id: "stay", label: "On-screen" },
+          { id: "auto", label: "Auto-dismiss" },
+        ]}
+        onChange={(popups) => {
+          store.setPreferences({ popups });
+        }}
+      />
+      <Toggle
+        label="Dynamic conversations (virtualization)"
+        hint="Older messages are drawn only when you scroll to them."
+        isOn={preferences.isVirtualized}
+        onChange={(isVirtualized) => {
+          store.setPreferences({ isVirtualized });
+        }}
+      />
       <Toggle
         label="Scroll to the bottom on send"
         hint="Turn this off to stay where you are reading."
@@ -124,7 +167,36 @@ export function Appearance({ store }: Section) {
           store.setPreferences({ isScrollingOnSend });
         }}
       />
+      <Toggle
+        label="Single-key shortcuts"
+        hint="Start typing anywhere to write a message, and press / to search a list. Turn this off if dictation or stray keys move you away from what you're doing."
+        isOn={preferences.isUsingSingleKeys}
+        onChange={(isUsingSingleKeys) => {
+          store.setPreferences({ isUsingSingleKeys });
+        }}
+      />
       <h3>Code</h3>
+      <CodeThemes
+        preferences={preferences}
+        onChange={(change) => {
+          store.setPreferences(change);
+        }}
+      />
+      <Row title="Code font">
+        <input
+          type="text"
+          aria-label="Code font"
+          placeholder="e.g. JetBrains Mono"
+          maxLength={60}
+          defaultValue={preferences.codeFont}
+          onBlur={(event) => {
+            // Only what a font name can hold; the field shows what was kept.
+            const codeFont = event.target.value.replace(/[^\w .-]/g, "").trim();
+            event.target.value = codeFont;
+            store.setPreferences({ codeFont });
+          }}
+        />
+      </Row>
       <Choice
         label="Code font size"
         value={preferences.codeFontSize}
@@ -237,12 +309,18 @@ export function Privacy({ store }: Section) {
 const VIEWS = [
   { id: "normal", label: "Normal" },
   { id: "focus", label: "Focus" },
+  { id: "thinking", label: "Thinking" },
+  { id: "verbose", label: "Verbose" },
 ] as const;
 
 export function Code({
   store,
   onEditInstructions,
-}: Section & { readonly onEditInstructions: () => void }) {
+  onOpenAppearance,
+}: Section & {
+  readonly onEditInstructions: () => void;
+  readonly onOpenAppearance: () => void;
+}) {
   const model = useSelector(store, (state) => state.model);
   const mode = useSelector(store, (state) => state.mode);
   const catalog = useSelector(store, (state) => state.catalog);
@@ -271,7 +349,7 @@ export function Code({
       <h3>Claude Code</h3>
       <Row
         title="Default transcript view"
-        hint="Focus leaves out the steps Claude takes. /focus switches too."
+        hint="Focus leaves out the steps Claude takes; Thinking and Verbose unfold them. /focus switches too."
       >
         <div
           className={styles["segmented"]}
@@ -291,6 +369,11 @@ export function Code({
             </button>
           ))}
         </div>
+      </Row>
+      <Row title="Code theme and font">
+        <button type="button" onClick={onOpenAppearance}>
+          Open Appearance
+        </button>
       </Row>
       <Choice
         label="Default model"

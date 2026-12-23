@@ -96,3 +96,29 @@
 :root[data-width="medium"] {
   --content-width: 820px;
 }
+
+:root[data-ui-font="system"] {
+  --font-ui: system-ui, sans-serif;
+}
+
+:root[data-ui-font="serif"] {
+  --font-ui: var(--font-display);
+}
+
+:root[data-contrast="increased"] {
+  --border: light-dark(rgba(0, 0, 0, 0.45), #6e6e6e);
+  --text-muted: light-dark(#3a3a37, #cfcfcf);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: light-dark(rgba(0, 0, 0, 0.45), #6e6e6e);
+    --text-muted: light-dark(#3a3a37, #cfcfcf);
+  }
+}
+
+/* Older messages out of view are not laid out; the latest are left alone. */
+:root[data-virtualize="on"] [role="log"] > :nth-last-child(n + 9) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 80px;
+}

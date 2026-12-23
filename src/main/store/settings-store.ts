@@ -50,6 +50,18 @@ const SettingsSchema = z.object({
   isOpenAtLogin: shape.isOpenAtLogin.default(DEFAULT_PREFERENCES.isOpenAtLogin),
   textSize: shape.textSize.default(DEFAULT_PREFERENCES.textSize),
   chatFont: shape.chatFont.default(DEFAULT_PREFERENCES.chatFont),
+  interfaceFont: shape.interfaceFont.default(DEFAULT_PREFERENCES.interfaceFont),
+  contrast: shape.contrast.default(DEFAULT_PREFERENCES.contrast),
+  popups: shape.popups.default(DEFAULT_PREFERENCES.popups),
+  isVirtualized: shape.isVirtualized.default(DEFAULT_PREFERENCES.isVirtualized),
+  isUsingSingleKeys: shape.isUsingSingleKeys.default(
+    DEFAULT_PREFERENCES.isUsingSingleKeys,
+  ),
+  codeThemeLight: shape.codeThemeLight.default(
+    DEFAULT_PREFERENCES.codeThemeLight,
+  ),
+  codeThemeDark: shape.codeThemeDark.default(DEFAULT_PREFERENCES.codeThemeDark),
+  codeFont: shape.codeFont.default(DEFAULT_PREFERENCES.codeFont),
   theme: ThemeSchema.default("system"),
   mode: PermissionModeSchema.default("auto"),
   model: ModelChoiceSchema.default("default"),

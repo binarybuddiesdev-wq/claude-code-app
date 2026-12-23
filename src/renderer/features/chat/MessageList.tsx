@@ -1,4 +1,5 @@
 import { Announcer } from "./Announcer";
+import type { Preferences } from "../../../shared/preferences";
 import type { ReadFile } from "../approvals/FileChange";
 import type { ApprovalDecision } from "../../../shared/chat";
 import { useEffect, useRef, useState } from "react";
@@ -23,8 +24,8 @@ export function MessageList(props: {
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
   readonly readFile: ReadFile;
   readonly scrollsOnSend: boolean;
-  /** Leaves out the steps taken; approvals are always shown (F26). */
-  readonly isFocused: boolean;
+  /** How much of the work is shown (F26); approvals always are. */
+  readonly view: Preferences["transcriptView"];
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
@@ -48,11 +49,12 @@ export function MessageList(props: {
     };
   }, [isFollowing]);
 
-  const shown = props.isFocused
-    ? props.items.filter(
-        (item) => item.kind !== "tool" && item.kind !== "thinking",
-      )
-    : props.items;
+  const shown =
+    props.view === "focus"
+      ? props.items.filter(
+          (item) => item.kind !== "tool" && item.kind !== "thinking",
+        )
+      : props.items;
 
   const oldestOpen = props.items.find(
     (item) => item.kind === "approval" && item.decision === undefined,
@@ -94,6 +96,11 @@ export function MessageList(props: {
         {shown.map((item) => (
           <Message
             key={item.id}
+            isOpen={
+              item.kind === "tool"
+                ? props.view === "verbose"
+                : props.view === "verbose" || props.view === "thinking"
+            }
             item={item}
             isActive={item.id === oldestOpen?.id}
             onOpenLink={props.onOpenLink}

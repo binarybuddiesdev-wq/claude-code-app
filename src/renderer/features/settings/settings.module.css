@@ -384,3 +384,32 @@
   border-radius: var(--radius-sm);
   background: var(--bg-input);
 }
+
+.themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 8px 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.themes .filledChoice {
+  width: 100%;
+}
+
+.sample {
+  margin: 12px 0 0;
+  padding: 12px 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.sample > span {
+  display: block;
+  padding: 0 16px;
+  white-space: pre;
+}

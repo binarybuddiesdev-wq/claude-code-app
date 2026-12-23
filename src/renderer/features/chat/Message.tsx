@@ -17,6 +17,8 @@ import { useTypewriter } from "./use-typewriter";
 export const Message = memo(function Message(props: {
   readonly item: Item;
   readonly isActive: boolean;
+  /** A step or thought starts unfolded in this view. */
+  readonly isOpen: boolean;
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   /** The last message can be sent again whole. */
@@ -88,7 +90,7 @@ export const Message = memo(function Message(props: {
       return <div className={styles["notice"]}>{item.text}</div>;
     case "thinking":
       return (
-        <details className={styles["step"]}>
+        <details className={styles["step"]} open={props.isOpen}>
           <summary className={styles["row"]}>
             Thinking
             <Icon name="chevronDown" />
@@ -99,7 +101,7 @@ export const Message = memo(function Message(props: {
         </details>
       );
     case "tool":
-      return <ActivityStep item={item} />;
+      return <ActivityStep item={item} isOpen={props.isOpen} />;
     case "approval":
       return (
         <ApprovalCard

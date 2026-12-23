@@ -14,10 +14,14 @@ import { LazySettings } from "../features/settings/lazy-settings";
 import { Sidebar } from "../features/sidebar/Sidebar";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
+import { applyCodeThemes, DARK_THEMES, LIGHT_THEMES } from "../ui/code-themes";
 import styles from "./app.module.css";
+import { handleSingleKey } from "./single-key";
 import { ChatScreen } from "./ChatScreen";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useSidebar } from "./use-sidebar";
+
+const POPUP_MS = 8000;
 
 export function App({ store }: { readonly store: AppStore }) {
   const health = useSelector(store, (state) => state.health);
@@ -65,11 +69,38 @@ export function App({ store }: { readonly store: AppStore }) {
     root.dataset["width"] = preferences.transcriptWidth;
     root.dataset["motion"] = preferences.motion;
     root.style.setProperty("--code-size", `${preferences.codeFontSize}px`);
+    root.dataset["uiFont"] = preferences.interfaceFont;
+    root.dataset["contrast"] = preferences.contrast;
+    root.dataset["virtualize"] = preferences.isVirtualized ? "on" : "off";
+    if (preferences.codeFont === "") root.style.removeProperty("--font-mono");
+    else {
+      root.style.setProperty(
+        "--font-mono",
+        `"${preferences.codeFont}", Consolas, monospace`,
+      );
+    }
+    applyCodeThemes(
+      root.style,
+      LIGHT_THEMES[preferences.codeThemeLight],
+      DARK_THEMES[preferences.codeThemeDark],
+    );
   }, [preferences]);
+
+  // An error popup goes by itself unless the user wants it to stay.
+  useEffect(() => {
+    if (pageError === null || preferences.popups !== "auto") return;
+    const timer = setTimeout(store.dismissError, POPUP_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [store, pageError, preferences.popups]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (store.getState().pendingTrust !== null) return;
+      if (store.getState().preferences.isUsingSingleKeys) {
+        handleSingleKey(event);
+      }
       // Only where the reply can be seen, and not out from under a dialog.
       const { trail } = store.getState();
       const isOnChat = trail.places[trail.at]?.page === "chat";

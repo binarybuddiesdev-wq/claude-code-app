@@ -21,7 +21,11 @@ const isKnown = (name: string): name is keyof typeof ICONS =>
   Object.hasOwn(ICONS, name);
 
 /** One tool run, folded to one row until opened (F3). All of it is plain text. */
-export function ActivityStep({ item }: { readonly item: Tool }) {
+export function ActivityStep(props: {
+  readonly item: Tool;
+  readonly isOpen: boolean;
+}) {
+  const { item } = props;
   const { result, toolName } = item;
   const isRunning = result === undefined;
   const failure =
@@ -31,7 +35,7 @@ export function ActivityStep({ item }: { readonly item: Tool }) {
         ? "Failed"
         : undefined;
   return (
-    <details className={styles["step"]}>
+    <details className={styles["step"]} open={props.isOpen}>
       <summary className={styles[failure === undefined ? "row" : "failed"]}>
         {isRunning ? (
           <span className={styles["spinner"]} aria-hidden="true" />

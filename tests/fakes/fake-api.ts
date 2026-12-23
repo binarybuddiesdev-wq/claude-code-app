@@ -75,9 +75,13 @@ export class FakeApi implements Api {
       { kind: "weekly", scope: null, percent: 96, resetsAt: null },
     ],
   };
+  usageFailure: Result<never> | undefined;
   readonly usage = {
     get: (isFresh: boolean) =>
-      this.record(`usage.get ${String(isFresh)}`, ok(this.usageValue)),
+      this.record(
+        `usage.get ${String(isFresh)}`,
+        this.usageFailure ?? ok(this.usageValue),
+      ),
   };
   readonly health = {
     check: () => this.record("health.check", this.healthResult),

@@ -258,9 +258,19 @@ Settings shows the plan's limits as Claude Code reports them: the current sessio
 week, each with its share used and when it resets. No model is called to read them.
 
 ### F26 · Transcript view
-Normal shows the steps Claude takes. Focus leaves out tool steps and thinking and shows the
-replies; a request for approval is always shown. Chosen in Settings, under Code, or with
-`/focus`, and kept.
+Normal shows the steps Claude takes, folded. Focus leaves out tool steps and thinking.
+Thinking unfolds the thinking; Verbose unfolds the thinking and every step. A request for
+approval is always shown. Chosen in Settings, under Code, and kept; `/focus` switches
+Focus on and off.
+
+### F27 · Appearance
+As the desktop app's page: theme; interface font (Default, System, Serif); response font;
+transcript width; zoom; motion; contrast (System, Increased); popups (On-screen or
+Auto-dismiss, for the error popup, which goes after 8 seconds); dynamic conversations
+(older messages are not laid out until scrolled to); scroll on send; single-key shortcuts
+(typing anywhere writes a message, `/` goes to a list's search); a light and a dark code
+theme with samples; code font (an installed font's name: letters, digits, spaces, dots and
+hyphens only); code font size.
 
 ## 8. Later features (agreed, not in the first release)
 
