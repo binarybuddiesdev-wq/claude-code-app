@@ -85,6 +85,7 @@ export function Appearance({ store }: Section) {
         value={preferences.transcriptWidth}
         options={[
           { id: "narrow", label: "Narrow" },
+          { id: "medium", label: "Medium" },
           { id: "wide", label: "Wide" },
         ]}
         onChange={(transcriptWidth) => {
@@ -233,6 +234,11 @@ export function Privacy({ store }: Section) {
   );
 }
 
+const VIEWS = [
+  { id: "normal", label: "Normal" },
+  { id: "focus", label: "Focus" },
+] as const;
+
 export function Code({
   store,
   onEditInstructions,
@@ -242,6 +248,7 @@ export function Code({
   const catalog = useSelector(store, (state) => state.catalog);
   const health = useSelector(store, (state) => state.health);
   const sendKey = useSelector(store, (state) => state.preferences.sendKey);
+  const view = useSelector(store, (state) => state.preferences.transcriptView);
   const listed = (value: string) =>
     catalog.models.find((each) => each.value === value)?.name;
   const models: readonly {
@@ -262,14 +269,39 @@ export function Code({
         </button>
       </Row>
       <h3>Claude Code</h3>
+      <Row
+        title="Default transcript view"
+        hint="Focus leaves out the steps Claude takes. /focus switches too."
+      >
+        <div
+          className={styles["segmented"]}
+          role="group"
+          aria-label="Default transcript view"
+        >
+          {VIEWS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={view === id}
+              onClick={() => {
+                store.setPreferences({ transcriptView: id });
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Row>
       <Choice
         label="Default model"
+        isFilled
         value={model}
         options={models}
         onChange={store.setModel}
       />
       <Choice
         label="Default permission mode"
+        isFilled
         hint={MODES.find(({ id }) => id === mode)?.description}
         value={mode}
         options={MODES}
@@ -277,6 +309,7 @@ export function Code({
       />
       <Choice
         label="Send messages with"
+        isFilled
         hint="Shift+Enter always starts a new line"
         value={sendKey}
         options={[

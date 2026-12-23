@@ -2,31 +2,32 @@ import { useState } from "react";
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
 import type { Place } from "../../stores/navigation";
 import { Icon } from "../../ui/icons";
-import { Menu } from "../../ui/Menu";
 import { ChatRow, type Activity } from "./ChatRow";
 import { DeleteDialog } from "./DeleteDialog";
+import { AccountMenu, type Account } from "./AccountMenu";
 import { TopBar, type TopBarProps } from "./TopBar";
 import styles from "./sidebar.module.css";
 
 export function Sidebar(
-  props: TopBarProps & {
-    readonly chats: readonly ChatSummary[];
-    readonly page: Place["page"];
-    readonly onShowProjects: () => void;
-    readonly onShowPlugins: () => void;
-    readonly onShowScheduled: () => void;
-    readonly shownChatId: string | null;
-    readonly activity: Readonly<Record<string, Activity>>;
-    readonly onOpen: (chatId: string) => void;
-    readonly onRename: (chatId: string, title: string) => void;
-    readonly onDelete: (chatIds: readonly string[]) => void;
-    readonly onFlag: (
-      chatIds: readonly string[],
-      flag: ChatFlag,
-      value: boolean,
-    ) => void;
-    readonly onShowChats: () => void;
-  },
+  props: TopBarProps &
+    Account & {
+      readonly chats: readonly ChatSummary[];
+      readonly page: Place["page"];
+      readonly onShowProjects: () => void;
+      readonly onShowPlugins: () => void;
+      readonly onShowScheduled: () => void;
+      readonly shownChatId: string | null;
+      readonly activity: Readonly<Record<string, Activity>>;
+      readonly onOpen: (chatId: string) => void;
+      readonly onRename: (chatId: string, title: string) => void;
+      readonly onDelete: (chatIds: readonly string[]) => void;
+      readonly onFlag: (
+        chatIds: readonly string[],
+        flag: ChatFlag,
+        value: boolean,
+      ) => void;
+      readonly onShowChats: () => void;
+    },
 ) {
   const [doomed, setDoomed] = useState<readonly ChatSummary[]>([]);
   const [folded, setFolded] = useState<readonly string[]>([]);
@@ -146,30 +147,7 @@ export function Sidebar(
         )}
       </div>
       <div className={styles["footer"]}>
-        <Menu
-          label="Claude Code App"
-          opens="up"
-          button={
-            <>
-              Claude Code App
-              <Icon name="chevronDown" />
-            </>
-          }
-          items={[
-            {
-              id: "settings",
-              label: "Settings",
-              isAction: true,
-              onSelect: props.onSettings,
-            },
-            {
-              id: "data",
-              label: "Open data folder",
-              isAction: true,
-              onSelect: props.onOpenData,
-            },
-          ]}
-        />
+        <AccountMenu account={props} />
       </div>
       <DeleteDialog
         chats={doomed}

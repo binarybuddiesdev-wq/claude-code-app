@@ -1262,13 +1262,11 @@ describe("settings (F11, F13)", () => {
     const context = await open();
     await context.user.click(button("Claude Code App"));
     await context.user.click(
-      screen.getByRole("menuitem", { name: "Settings" }),
+      screen.getByRole("menuitem", { name: /^Settings/ }),
     );
     await screen.findByRole("dialog", { name: "Settings" });
     return context;
   };
-  const choose = (name: string) =>
-    screen.getByRole<HTMLSelectElement>("combobox", { name });
 
   it("changes the theme, the model and the mode", async () => {
     const { user, api } = await openSettings();
@@ -1276,8 +1274,10 @@ describe("settings (F11, F13)", () => {
     await user.click(button("Appearance"));
     await user.click(button("Dark"));
     await user.click(button("Code"));
-    await user.selectOptions(choose("Default model"), "opus");
-    await user.selectOptions(choose("Default permission mode"), "manual");
+    await user.click(button("Default model"));
+    await user.click(screen.getByRole("menuitemradio", { name: "Opus" }));
+    await user.click(button("Default permission mode"));
+    await user.click(screen.getByRole("menuitemradio", { name: /^Manual/ }));
 
     expect(api.calls).toEqual(
       expect.arrayContaining([
@@ -1376,6 +1376,28 @@ describe("commands the app carries out (F23)", () => {
   });
 });
 
+describe("Focus view (F26)", () => {
+  it("hides the steps after /focus and shows them again", async () => {
+    const { user, emit } = await chatting();
+    emit({
+      kind: "tool_call",
+      toolUseId: "t1",
+      toolName: "Bash",
+      input: { command: "dir" },
+    });
+    const log = screen.getByRole("log");
+    const box = screen.getByRole("textbox", { name: "Message" });
+    emit({ kind: "turn_end", outcome: "done" });
+    expect(log.textContent).toContain("Bash");
+
+    await user.type(box, "/focus on{Enter}");
+    expect(log.textContent).not.toContain("Bash");
+
+    await user.type(box, "/focus off{Enter}");
+    expect(log.textContent).toContain("Bash");
+  });
+});
+
 describe("announcing a reply (05 §7)", () => {
   it("says a reply once, when it is complete", async () => {
     const { emit } = await chatting();
@@ -1423,10 +1445,8 @@ describe("what a mode will no longer ask (S28)", () => {
     await screen.findByRole("dialog", { name: "Settings" });
     await user.click(button("Code"));
 
-    await user.selectOptions(
-      screen.getByRole("combobox", { name: "Default permission mode" }),
-      "acceptEdits",
-    );
+    await user.click(button("Default permission mode"));
+    await user.click(screen.getByRole("menuitemradio", { name: /edits/i }));
 
     expect(screen.getByRole("dialog").textContent).toContain(
       "File edits in the folder apply without asking. Commands still ask.",

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon } from "../../ui/icons";
+import { Menu } from "../../ui/Menu";
 import toggle from "../../ui/switch.module.css";
 import styles from "./settings.module.css";
 
@@ -30,29 +31,35 @@ export function Choice<Value extends string>(props: {
   readonly hint?: string | undefined;
   readonly value: Value;
   readonly options: readonly Option<Value>[];
+  /** A grey box, as on the desktop app's Code page. */
+  readonly isFilled?: boolean;
   readonly onChange: (value: Value) => void;
 }) {
+  const chosen = props.options.find((option) => option.id === props.value);
   return (
     <Row title={props.label} hint={props.hint}>
-      <span className={styles["select"]}>
-        <select
-          aria-label={props.label}
-          value={props.value}
-          onChange={(event) => {
-            const chosen = props.options.find(
-              (option) => option.id === event.target.value,
-            );
-            if (chosen !== undefined) props.onChange(chosen.id);
-          }}
-        >
-          {props.options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-        <Icon name="chevronDown" />
-      </span>
+      <Menu
+        label={props.label}
+        buttonLabel={props.label}
+        isFloating
+        triggerClass={
+          styles[props.isFilled === true ? "filledChoice" : "choice"]
+        }
+        button={
+          <>
+            {chosen?.label}
+            <Icon name="chevronDown" />
+          </>
+        }
+        items={props.options.map((option) => ({
+          id: option.id,
+          label: option.label,
+          isSelected: option.id === props.value,
+          onSelect: () => {
+            props.onChange(option.id);
+          },
+        }))}
+      />
     </Row>
   );
 }

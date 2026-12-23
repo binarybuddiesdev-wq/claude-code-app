@@ -4,20 +4,10 @@ import type { EffortChoice, ModelChoice } from "../../shared/chat";
 
 export type AppCommand =
   | { readonly kind: "new" | "settings" | "plugins" }
+  | { readonly kind: "focus"; readonly isOn: boolean | undefined }
   | { readonly kind: "model"; readonly model: ModelChoice }
   | { readonly kind: "effort"; readonly effort: EffortChoice }
   | { readonly kind: "rename"; readonly title: string };
-
-/** Terminal-only or internal ones: they would do nothing here. */
-export const HIDDEN_COMMANDS: ReadonlySet<string> = new Set([
-  "__remote-workflow",
-  "workflow-launch-exec",
-  "agents",
-  "color",
-  "focus",
-  "heapdump",
-  "extra-usage",
-]);
 
 /** Undefined means the message goes to Claude Code as it is. */
 export function appCommand(
@@ -27,6 +17,13 @@ export function appCommand(
   const [, name, rest = ""] = /^\/(\S+)\s*(.*)$/s.exec(text.trim()) ?? [];
   const argument = rest.trim();
   if (name === "clear") return { kind: "new" };
+  if (name === "focus" && ["", "on", "off"].includes(argument)) {
+    // Without a value it switches over.
+    return {
+      kind: "focus",
+      isOn: argument === "" ? undefined : argument === "on",
+    };
+  }
   if (name === "rename" && argument !== "") {
     return { kind: "rename", title: argument };
   }

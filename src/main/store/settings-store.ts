@@ -39,6 +39,9 @@ const SettingsSchema = z.object({
   transcriptWidth: shape.transcriptWidth.default(
     DEFAULT_PREFERENCES.transcriptWidth,
   ),
+  transcriptView: shape.transcriptView.default(
+    DEFAULT_PREFERENCES.transcriptView,
+  ),
   motion: shape.motion.default(DEFAULT_PREFERENCES.motion),
   isScrollingOnSend: shape.isScrollingOnSend.default(
     DEFAULT_PREFERENCES.isScrollingOnSend,

@@ -247,8 +247,8 @@ you type. Arrows choose, Enter or Tab puts the command in the box, Escape closes
 The command is then sent like any message, and Claude Code carries it out. These the app
 carries out itself, so that what it shows stays true: `/clear` starts a new chat;
 `/model <name>`, `/effort <level>` and `/rename <title>` change the app's own choice;
-`/usage` and `/config` open Settings; `/mcp` opens the Plugins page. Terminal-only and
-internal commands are not listed.
+`/usage` and `/config` open Settings; `/mcp` opens the Plugins page. Terminal-only and internal commands are listed too, as Claude Code reports them. `/focus` switches the
+transcript view (F26).
 
 ### F24 · Greeting
 A new chat greets by the time of day, with some variety, and by name when one is set.
@@ -256,6 +256,11 @@ A new chat greets by the time of day, with some variety, and by name when one is
 ### F25 · Usage
 Settings shows the plan's limits as Claude Code reports them: the current session and the
 week, each with its share used and when it resets. No model is called to read them.
+
+### F26 · Transcript view
+Normal shows the steps Claude takes. Focus leaves out tool steps and thinking and shows the
+replies; a request for approval is always shown. Chosen in Settings, under Code, or with
+`/focus`, and kept.
 
 ## 8. Later features (agreed, not in the first release)
 

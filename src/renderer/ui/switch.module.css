@@ -1,10 +1,10 @@
 .switch {
   position: relative;
   flex: none;
-  width: 32px;
-  height: 18px;
+  width: 36px;
+  height: 20px;
   margin: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   appearance: none;
   background: var(--border);
   cursor: pointer;
@@ -15,19 +15,19 @@
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--on-accent);
   transition: translate 150ms;
 }
 
 .switch:checked {
-  background: var(--accent);
+  background: var(--blue);
 }
 
 .switch:checked::after {
-  translate: 14px;
+  translate: 16px;
 }
 
 .switch:disabled {

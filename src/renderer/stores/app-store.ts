@@ -422,6 +422,12 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         visitPlace({ page: "plugins" });
         plugins.load();
         return true;
+      case "focus": {
+        const isOn =
+          command.isOn ?? getState().preferences.transcriptView === "normal";
+        void setPreferences({ transcriptView: isOn ? "focus" : "normal" });
+        return true;
+      }
       case "model":
         void setModel(command.model);
         return true;

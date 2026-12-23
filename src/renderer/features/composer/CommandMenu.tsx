@@ -1,4 +1,3 @@
-import { HIDDEN_COMMANDS } from "../../stores/app-commands";
 import styles from "./composer.module.css";
 
 export interface Command {
@@ -14,11 +13,10 @@ export function matching(
   typed: string,
 ): readonly Command[] {
   const wanted = typed.toLowerCase();
-  const offered = commands.filter(({ name }) => !HIDDEN_COMMANDS.has(name));
   const starts = (each: Command) => each.name.toLowerCase().startsWith(wanted);
   return [
-    ...offered.filter(starts),
-    ...offered.filter(
+    ...commands.filter(starts),
+    ...commands.filter(
       (each) => !starts(each) && each.name.toLowerCase().includes(wanted),
     ),
   ];

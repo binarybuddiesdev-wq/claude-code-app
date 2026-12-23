@@ -11,6 +11,11 @@
   color-scheme: light dark;
 
   --bg-app: #faf9f5;
+  --bg-dialog: #ffffff;
+  --bg-dialog-nav: #f7f6f1;
+  --bg-field: #f0eee6;
+  --bg-menu-hover: rgba(0, 0, 0, 0.07);
+  --blue: #257de0;
   --bg-sidebar: #f0eee6;
   --bg-input: #ffffff;
   --bg-user-bubble: #f0eee6;
@@ -47,6 +52,10 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg-app: #191919;
+    --bg-dialog: #1f1f1f;
+    --bg-dialog-nav: #191919;
+    --bg-field: #252525;
+    --bg-menu-hover: #4f4f4f;
     --bg-sidebar: #1f1f1f;
     --bg-input: #303030;
     --bg-user-bubble: #252525;
@@ -82,4 +91,8 @@
 :root[data-motion="reduced"] *::after {
   animation: none !important;
   transition: none !important;
+}
+
+:root[data-width="medium"] {
+  --content-width: 820px;
 }

@@ -17,6 +17,10 @@ export interface MenuItem {
   /** Shown on hover, for labels that are shortened. */
   readonly hint?: string;
   readonly isSelected?: boolean;
+  /** Muted text at the row's end, such as a shortcut. */
+  readonly detail?: string;
+  /** A line is drawn above it. */
+  readonly isSeparated?: boolean;
   /** A small tag after the label. */
   readonly badge?: string;
   /** Does something, rather than being one of a set of choices. */
@@ -41,6 +45,10 @@ export function Menu(props: {
     readonly items: readonly MenuItem[];
   }[];
   readonly opens?: "up" | "down";
+  /** Placed over the page, so no scrolling parent cuts it off. */
+  readonly isFloating?: boolean;
+  readonly triggerClass?: string | undefined;
+  readonly onOpen?: () => void;
   /** Which edge of the button the list lines up with. */
   readonly align?: "start" | "end";
 }) {
@@ -61,6 +69,20 @@ export function Menu(props: {
     const bottom = clip?.getBoundingClientRect().bottom ?? window.innerHeight;
     if (box !== undefined && box.bottom > bottom) setFlipped(true);
   }, [isOpen, props.items.length, props.submenus?.length]);
+
+  useLayoutEffect(() => {
+    const panel = list.current;
+    const button = trigger.current?.getBoundingClientRect();
+    if (props.isFloating !== true || panel === null || button === undefined) {
+      return;
+    }
+    const below = button.bottom + 4;
+    const height = panel.offsetHeight;
+    const top =
+      below + height > window.innerHeight - 8 ? button.top - height - 4 : below;
+    panel.style.top = `${String(Math.max(top, 8))}px`;
+    panel.style.right = `${String(window.innerWidth - button.right)}px`;
+  }, [isOpen, props.isFloating]);
 
   // Level with its row, and on whichever side of the list has room.
   useLayoutEffect(() => {
@@ -129,6 +151,7 @@ export function Menu(props: {
       }
       title={item.hint}
       autoFocus={isFirst}
+      className={item.isSeparated === true ? styles["separated"] : undefined}
       onClick={() => {
         close();
         item.onSelect();
@@ -142,6 +165,9 @@ export function Menu(props: {
         )}
         {item.description !== undefined && <small>{item.description}</small>}
       </span>
+      {item.detail !== undefined && (
+        <span className={styles["detail"]}>{item.detail}</span>
+      )}
       {item.isSelected === true && <Icon name="check" />}
     </button>
   );
@@ -157,11 +183,12 @@ export function Menu(props: {
       <button
         type="button"
         ref={trigger}
-        className={styles["trigger"]}
+        className={props.triggerClass ?? styles["trigger"]}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={props.buttonLabel}
         onClick={() => {
+          if (!isOpen) props.onOpen?.();
           setOpen(!isOpen);
           setFlipped(false);
           setAt(null);
@@ -175,6 +202,7 @@ export function Menu(props: {
             styles["list"],
             (props.opens === "up" || isFlipped) && styles["up"],
             props.align === "end" && styles["end"],
+            props.isFloating === true && styles["floating"],
           ]
             .filter(Boolean)
             .join(" ")}

@@ -7,6 +7,8 @@ describe("commands the app carries out (F23)", () => {
   it.each([
     ["/clear", { kind: "new" }],
     ["/usage", { kind: "settings" }],
+    ["/focus", { kind: "focus", isOn: undefined }],
+    ["/focus off", { kind: "focus", isOn: false }],
     ["/mcp", { kind: "plugins" }],
     ["/model Opus 9", { kind: "model", model: "opus" }],
     ["/effort high", { kind: "effort", effort: "high" }],

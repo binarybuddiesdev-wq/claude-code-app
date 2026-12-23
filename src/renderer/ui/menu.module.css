@@ -128,3 +128,51 @@
   font-size: 11px;
   font-style: normal;
 }
+
+.list button span.detail {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.list button.separated {
+  position: relative;
+  margin-top: 9px;
+}
+
+.list button.separated::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: 8px;
+  left: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.list.floating {
+  position: fixed;
+  z-index: 30;
+  bottom: auto;
+  left: auto;
+  width: 222px;
+  max-height: min(320px, 60vh);
+  border-radius: var(--radius-lg);
+}
+
+.list.floating button {
+  height: 28px;
+}
+
+.list.floating button:hover,
+.list.floating button:focus-visible {
+  background: var(--bg-menu-hover);
+}
+
+.list.floating svg {
+  color: var(--blue);
+}
+
+/* The current choice is lit until the pointer picks out another row. */
+.list.floating:not(:hover) button[aria-checked="true"] {
+  background: var(--bg-menu-hover);
+}

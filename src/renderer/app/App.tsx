@@ -53,6 +53,7 @@ export function App({ store }: { readonly store: AppStore }) {
   const isSettingsOpen = useSelector(store, (state) => state.isSettingsOpen);
   const pageError = useSelector(store, (state) => state.pageError);
   const preferences = useSelector(store, (state) => state.preferences);
+  const usage = useSelector(store, (state) => state.usage);
   const sidebar = useSidebar();
   const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
@@ -142,6 +143,9 @@ export function App({ store }: { readonly store: AppStore }) {
         {sidebar.isOpen && (
           <Sidebar
             {...top}
+            name={preferences.name}
+            usage={usage}
+            onLoadUsage={store.loadUsage}
             chats={chats}
             page={page}
             activity={activity}

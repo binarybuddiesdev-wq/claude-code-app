@@ -147,3 +147,61 @@ test("/usage opens the app's own Usage page (F23)", async ({
 
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
 });
+
+test("a dropdown opens over the dialog and changes the setting (F13)", async ({
+  appPage: page,
+}) => {
+  await page.keyboard.press("Control+,");
+  await page.getByRole("button", { name: "Appearance" }).click();
+  const width = page.getByRole("button", { name: "Transcript width" });
+
+  await width.click();
+  const list = page.getByRole("menu", { name: "Transcript width" });
+  await expect(list.getByRole("menuitemradio")).toHaveText([
+    "Narrow",
+    "Medium",
+    "Wide",
+  ]);
+  await list.getByRole("menuitemradio", { name: "Wide" }).click();
+  await expect(width).toHaveText("Wide");
+
+  await width.click();
+  await page.keyboard.press("Escape");
+  // Only the list closes; the dialog stays.
+  await expect(list).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await width.click();
+  await page.getByRole("menuitemradio", { name: "Narrow" }).click();
+});
+
+test("the account menu leads to Settings (F13)", async ({ appPage: page }) => {
+  await page.getByRole("button", { name: "Claude Code App" }).click();
+  const menu = page.getByRole("menu", { name: "Account" });
+
+  await expect(menu.getByRole("menuitem", { name: /^Usage/ })).toBeVisible();
+  await menu.getByRole("menuitem", { name: /^Settings/ }).click();
+
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+});
+
+test("/focus switches the transcript view (F26)", async ({ appPage: page }) => {
+  const box = page.getByRole("textbox", { name: "Message" });
+  const focus = page
+    .getByRole("group", { name: "Default transcript view" })
+    .getByRole("button", { name: "Focus" });
+  const open = async () => {
+    await page.keyboard.press("Control+,");
+    await page.getByRole("button", { name: "Code", exact: true }).click();
+  };
+
+  await box.fill("/focus on");
+  await box.press("Enter");
+  await open();
+  await expect(focus).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+
+  await box.fill("/focus off");
+  await box.press("Enter");
+  await open();
+  await expect(focus).toHaveAttribute("aria-pressed", "false");
+});

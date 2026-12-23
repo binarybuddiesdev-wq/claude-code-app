@@ -23,6 +23,7 @@ export function registerPreferenceChannels(
       isKeepingAwake: all.isKeepingAwake,
       transcriptWidth: all.transcriptWidth,
       motion: all.motion,
+      transcriptView: all.transcriptView,
       isScrollingOnSend: all.isScrollingOnSend,
       codeFontSize: all.codeFontSize,
       isOpenAtLogin: all.isOpenAtLogin,

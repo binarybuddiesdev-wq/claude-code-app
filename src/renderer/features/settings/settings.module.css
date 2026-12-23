@@ -1,13 +1,13 @@
 .panel {
   display: grid;
   grid-template-columns: 220px 1fr;
-  grid-template-rows: 48px 1fr;
+  grid-template-rows: 44px 1fr;
   width: min(1024px, 100vw - 48px);
   height: min(728px, 100vh - 48px);
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg-app);
+  background: var(--bg-dialog);
   color: var(--text);
   box-shadow: var(--shadow);
 }
@@ -53,7 +53,8 @@
 
 .nav {
   overflow-y: auto;
-  padding: 14px 14px;
+  padding: 16px 16px;
+  background: var(--bg-dialog-nav);
   border-right: 1px solid var(--border);
 }
 
@@ -87,7 +88,7 @@
   margin-bottom: 10px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
-  background: var(--bg-input);
+  background: var(--bg-field);
   color: var(--text-muted);
 }
 
@@ -146,7 +147,7 @@
 .content input[type="text"],
 .content input[type="search"],
 .content textarea,
-.row button {
+.row > button {
   border: 0;
   border-radius: var(--radius-sm);
   background: var(--bg-input);
@@ -181,40 +182,34 @@
   resize: vertical;
 }
 
-/* A choice reads as text with a chevron, as in the desktop app. */
-.select {
-  position: relative;
+/* A choice reads as its value with a chevron, as in the desktop app. */
+.choice,
+.filledChoice {
   display: flex;
   flex: none;
   align-items: center;
-}
-
-.select select {
-  height: 32px;
-  padding: 0 28px 0 10px;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--radius-sm);
-  appearance: none;
   background: none;
   color: var(--text);
   font: inherit;
-  text-align: right;
   cursor: pointer;
 }
 
-.select select:hover {
-  background: var(--bg-hover);
+.filledChoice {
+  justify-content: space-between;
+  min-width: 222px;
+  background: var(--bg-field);
 }
 
-.select option {
-  background: var(--bg-input);
-}
-
-.select svg {
-  position: absolute;
-  right: 8px;
-  color: var(--text-muted);
-  pointer-events: none;
+.choice:hover,
+.choice[aria-expanded="true"],
+.filledChoice:hover,
+.filledChoice[aria-expanded="true"] {
+  background: var(--bg-active);
 }
 
 .segmented {
@@ -293,13 +288,13 @@
   height: 7px;
   overflow: hidden;
   border-radius: 4px;
-  background: var(--bg-input);
+  background: var(--bg-field);
 }
 
 .track div {
   height: 100%;
   border-radius: 4px;
-  background: var(--accent);
+  background: var(--blue);
 }
 
 .now {

@@ -23,6 +23,8 @@ export function MessageList(props: {
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
   readonly readFile: ReadFile;
   readonly scrollsOnSend: boolean;
+  /** Leaves out the steps taken; approvals are always shown (F26). */
+  readonly isFocused: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
@@ -45,6 +47,12 @@ export function MessageList(props: {
       observer.disconnect();
     };
   }, [isFollowing]);
+
+  const shown = props.isFocused
+    ? props.items.filter(
+        (item) => item.kind !== "tool" && item.kind !== "thinking",
+      )
+    : props.items;
 
   const oldestOpen = props.items.find(
     (item) => item.kind === "approval" && item.decision === undefined,
@@ -83,7 +91,7 @@ export function MessageList(props: {
         // Typed-out text would be read piece by piece; the announcer says it once.
         aria-live="off"
       >
-        {props.items.map((item) => (
+        {shown.map((item) => (
           <Message
             key={item.id}
             item={item}
@@ -104,7 +112,7 @@ export function MessageList(props: {
             readFile={props.readFile}
           />
         ))}
-        <Working status={props.status} last={props.items.at(-1)} />
+        <Working status={props.status} last={shown.at(-1)} />
       </div>
       <Announcer items={props.items} />
       {!isFollowing && (

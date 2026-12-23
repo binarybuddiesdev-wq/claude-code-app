@@ -11,7 +11,9 @@ export const PreferencesSchema = z.strictObject({
   isNotifyingReplies: z.boolean(),
   isNotifyingApprovals: z.boolean(),
   isKeepingAwake: z.boolean(),
-  transcriptWidth: z.enum(["narrow", "wide"]),
+  transcriptWidth: z.enum(["narrow", "medium", "wide"]),
+  /** Focus leaves out the steps Claude takes (F26). */
+  transcriptView: z.enum(["normal", "focus"]),
   motion: z.enum(["system", "reduced"]),
   isScrollingOnSend: z.boolean(),
   codeFontSize: z.enum(["12", "13", "14", "16"]),
@@ -30,6 +32,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   isNotifyingApprovals: true,
   isKeepingAwake: false,
   transcriptWidth: "narrow",
+  transcriptView: "normal",
   motion: "system",
   isScrollingOnSend: true,
   codeFontSize: "13",
