@@ -210,6 +210,9 @@ Plugins, connectors (MCP servers) and skills of the installed Claude Code.
 Plugins: turn on or off, update, uninstall, and install one found by search in the known
 marketplaces; installing asks first, because a plugin can run code on this PC. Connectors:
 sign in (Claude Code opens the browser) and remove. Skills are listed with the commands.
+"Add" takes a new connector (a name and an `https` address) or marketplace (an `https`
+address). The app shows what was typed in a Windows dialog and adds it only when confirmed
+there; it never takes a command to run (S16).
 The last lists are shown at once and refreshed behind them. The renderer names only an item
 the main process itself listed.
 

@@ -15,5 +15,18 @@ export function createDialogs(dialog: Dialog): Dialogs {
       });
       return canceled ? null : (filePaths[0] ?? null);
     },
+    async confirm({ message, detail, action }) {
+      // Enter and Escape both say no.
+      const { response } = await dialog.showMessageBox({
+        type: "warning",
+        message,
+        detail,
+        buttons: [action, "Cancel"],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true,
+      });
+      return response === 0;
+    },
   };
 }

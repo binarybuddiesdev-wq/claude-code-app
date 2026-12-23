@@ -74,6 +74,13 @@ export class FakeDialogs implements Dialogs {
   pickFiles(): Promise<readonly string[]> {
     return Promise.resolve(this.files);
   }
+  /** What the user answers in the confirm dialog. */
+  isConfirmed = true;
+  readonly asked: string[] = [];
+  confirm(question: { readonly detail: string }): Promise<boolean> {
+    this.asked.push(question.detail);
+    return Promise.resolve(this.isConfirmed);
+  }
   pickFolder(): Promise<string | null> {
     return Promise.resolve(this.folder);
   }

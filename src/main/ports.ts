@@ -12,6 +12,7 @@ import type { Result } from "../shared/errors";
 import type {
   Folder,
   ScheduledTask,
+  PluginAddition,
   PluginChange,
   DiscoverList,
   InstalledList,
@@ -142,6 +143,12 @@ export interface Dialogs {
   pickFiles(): Promise<readonly string[]>;
   /** Null when cancelled. */
   pickFolder(): Promise<string | null>;
+  /** True only when the user chose `action`. */
+  confirm(question: {
+    readonly message: string;
+    readonly detail: string;
+    readonly action: string;
+  }): Promise<boolean>;
 }
 
 export interface Workspace {
@@ -270,6 +277,8 @@ export interface InventoryReader {
   change(change: PluginChange): Promise<Result<void>>;
   /** Asks for everything in the background, so the page is ready when opened. */
   warm(): Promise<void>;
+  /** CHANGE_FAILED. Only for an addition the user has confirmed (S16). */
+  add(addition: PluginAddition): Promise<Result<void>>;
   /** Ends what is running and refuses later calls (S22). */
   dispose(): Promise<void>;
 }

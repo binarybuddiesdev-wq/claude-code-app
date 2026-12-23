@@ -37,6 +37,7 @@ export const CHANNELS = {
   pluginsDiscover: "plugins:discover",
   pluginsReported: "plugins:reported",
   pluginsChange: "plugins:change",
+  pluginsAdd: "plugins:add",
   schedulesList: "schedules:list",
   schedulesSave: "schedules:save",
   schedulesDelete: "schedules:delete",
@@ -204,6 +205,22 @@ export const PluginChangeSchema = z.discriminatedUnion("kind", [
 ]);
 export type PluginChange = z.infer<typeof PluginChangeSchema>;
 
+/** S16's one exception: nothing but `https`, so nothing that could be a command. */
+const HttpsUrlSchema = z
+  .url({ protocol: /^https$/ })
+  .max(2000)
+  // A host with no user name or password before it, and no spaces anywhere.
+  .regex(/^https:\/\/[^\s/?#@\\]+([/?#]\S*)?$/i);
+export const PluginAddSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("connector"),
+    name: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/),
+    url: HttpsUrlSchema,
+  }),
+  z.strictObject({ kind: z.literal("marketplace"), url: HttpsUrlSchema }),
+]);
+export type PluginAddition = z.infer<typeof PluginAddSchema>;
+
 export type InstalledList = readonly {
   readonly id: string;
   readonly name: string;
@@ -309,6 +326,8 @@ export interface Api {
     discover(query: string, isFresh: boolean): Promise<Result<DiscoverList>>;
     reported(isFresh: boolean): Promise<Result<Reported>>;
     change(change: PluginChange): Promise<Result<void>>;
+    /** Asks in a Windows dialog first; false when the user said no. */
+    add(addition: PluginAddition): Promise<Result<boolean>>;
   };
   readonly projects: {
     list(): Promise<Result<readonly Project[]>>;

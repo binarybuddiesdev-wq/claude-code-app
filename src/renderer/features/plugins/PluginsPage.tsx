@@ -1,9 +1,11 @@
 import { useState } from "react";
-import type { PluginChange } from "../../../shared/ipc";
+import type { PluginAddition, PluginChange } from "../../../shared/ipc";
 import { useSelector } from "../../stores/create-store";
 import type { PluginStore } from "../../stores/plugin-store";
 import { Dialog } from "../../ui/Dialog";
+import { Menu } from "../../ui/Menu";
 import { ERROR_MESSAGES } from "../health/error-messages";
+import { AddDialog } from "./AddDialog";
 import { ConnectorRows, DiscoverCards, InstalledRows, SkillRows } from "./rows";
 import styles from "./plugins.module.css";
 
@@ -39,6 +41,7 @@ export function PluginsPage({ store }: { readonly store: PluginStore }) {
   const [isAll, setAll] = useState(false);
   /** A change that is asked about first. */
   const [asked, setAsked] = useState<PluginChange | null>(null);
+  const [adding, setAdding] = useState<PluginAddition["kind"] | null>(null);
   const onChange = (change: PluginChange) => {
     const { action } = change;
     const isAsked =
@@ -55,9 +58,34 @@ export function PluginsPage({ store }: { readonly store: PluginStore }) {
         <div className={styles["heading"]}>
           <h1>Plugins</h1>
           {isUpdating && <span className={styles["updating"]}>Updating…</span>}
-          <button type="button" onClick={store.load}>
-            Refresh
-          </button>
+          <div className={styles["tools"]}>
+            <button type="button" onClick={store.load}>
+              Refresh
+            </button>
+            <Menu
+              label="Add"
+              align="end"
+              button="Add"
+              items={[
+                {
+                  id: "connector",
+                  label: "Connector…",
+                  isAction: true,
+                  onSelect: () => {
+                    setAdding("connector");
+                  },
+                },
+                {
+                  id: "marketplace",
+                  label: "Plugin marketplace…",
+                  isAction: true,
+                  onSelect: () => {
+                    setAdding("marketplace");
+                  },
+                },
+              ]}
+            />
+          </div>
         </div>
         <input
           type="search"
@@ -164,6 +192,15 @@ export function PluginsPage({ store }: { readonly store: PluginStore }) {
               : `${asked.id} is removed from Claude Code, here and in the terminal.`}
           </p>
         </Dialog>
+      )}
+      {adding !== null && (
+        <AddDialog
+          kind={adding}
+          onAdd={store.add}
+          onClose={() => {
+            setAdding(null);
+          }}
+        />
       )}
     </main>
   );

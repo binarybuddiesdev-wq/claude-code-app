@@ -3,6 +3,7 @@ import type {
   Api,
   DiscoverList,
   InstalledList,
+  PluginAddition,
   PluginChange,
   Reported,
 } from "../../shared/ipc";
@@ -67,6 +68,21 @@ export function createPluginStore(api: Api) {
     setState({ isUpdating: false });
   }
 
+  async function add(wanted: PluginAddition): Promise<void> {
+    if (getState().busy !== null) return;
+    setState({ busy: wanted.url, error: null });
+    const added = await api.plugins.add(wanted);
+    if (added.ok && added.value) {
+      await (wanted.kind === "connector"
+        ? loadReported(true)
+        : loadDiscover(true));
+    }
+    setState({
+      busy: null,
+      error: added.ok ? getState().error : added.error.code,
+    });
+  }
+
   async function change(wanted: PluginChange): Promise<void> {
     if (getState().busy !== null) return;
     setState({ busy: wanted.id, error: null });
@@ -86,6 +102,7 @@ export function createPluginStore(api: Api) {
   return {
     ...store,
     load: () => void load(),
+    add: (wanted: PluginAddition) => void add(wanted),
     change: (wanted: PluginChange) => void change(wanted),
     search: (query: string) => {
       setState({ query });

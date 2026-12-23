@@ -77,6 +77,22 @@ const change = (action: "disable" | "install", id: string) =>
   ({ kind: "plugin", action, id }) as const;
 
 describe("the installed inventory (F20)", () => {
+  it("adds by https address, each part its own argument (S16)", async () => {
+    const { reader, ran } = setup();
+
+    await reader.add({ kind: "marketplace", url: "https://example.com/m.git" });
+    await reader.add({
+      kind: "connector",
+      name: "docs",
+      url: "https://example.com/mcp",
+    });
+
+    expect(ran).toEqual([
+      "plugin marketplace add https://example.com/m.git",
+      "mcp add --transport http --scope user docs https://example.com/mcp",
+    ]);
+  });
+
   it("lists once, then answers from what it kept", async () => {
     const { reader, ran } = setup();
 

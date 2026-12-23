@@ -26,6 +26,7 @@ const api: Api = {
       call(CHANNELS.pluginsDiscover, { query, isFresh }),
     reported: (isFresh) => call(CHANNELS.pluginsReported, { isFresh }),
     change: (change) => call(CHANNELS.pluginsChange, change),
+    add: (addition) => call(CHANNELS.pluginsAdd, addition),
   },
   projects: {
     list: () => call(CHANNELS.projectsList),

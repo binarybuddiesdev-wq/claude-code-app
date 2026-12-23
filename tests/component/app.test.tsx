@@ -1595,6 +1595,27 @@ describe("plugins (F20)", () => {
     expect(api.calls).toContain("plugins.list true");
   });
 
+  it("adds a connector once the address is https", async () => {
+    const { user, api } = await shown();
+
+    await user.click(button("Add"));
+    await user.click(screen.getByRole("menuitem", { name: "Connector…" }));
+    const form = within(screen.getByRole("dialog"));
+    await user.type(form.getByLabelText("Name"), "docs");
+    await user.type(form.getByLabelText("Address"), "http://example.com");
+    expect(form.getByRole("button", { name: "Add" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    await user.clear(form.getByLabelText("Address"));
+    await user.type(form.getByLabelText("Address"), "https://example.com");
+    await user.click(form.getByRole("button", { name: "Add" }));
+
+    expect(api.calls).toContain(
+      'plugins.add {"kind":"connector","name":"docs","url":"https://example.com"}',
+    );
+  });
+
   it("turns a plugin off", async () => {
     const { user, api } = await shown();
 

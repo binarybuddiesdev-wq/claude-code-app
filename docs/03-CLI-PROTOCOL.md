@@ -292,3 +292,6 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
 - Changes are `plugin enable|disable|install|uninstall|update <id>` and
   `mcp login|remove <name>`. `-y` is never passed, so an install that needs a command
   confirmed fails and is done in a terminal.
+
+- Adding (F20): `claude mcp add --transport http --scope user <name> <url>` and
+  `claude plugin marketplace add <url>`.

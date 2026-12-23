@@ -82,6 +82,12 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   a working directory or a file path to read or write. It supplies IDs. Folders come
   only from the native dialog opened by main; dropped files are resolved to paths in the
   preload with `webUtils.getPathForFile` and re-validated in main.
+  One exception (owner, 2026-12-23): the address and name typed for "Add" (F20). Main MUST
+  accept only an `https` URL with no user name or password, and a name of letters, digits,
+  `-` and `_` that starts with a letter or digit; show them in a native dialog that the
+  renderer cannot answer; run nothing unless the user confirms there; and pass each as its
+  own item of the argument array. A command, a file path or another scheme is refused, so a
+  local (stdio) server cannot be added.
 - **S17 MUST** `settings.set` accepts only the known keys with enumerated values. The
   path to `claude.exe` is not settable from the renderer.
 

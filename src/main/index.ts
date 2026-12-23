@@ -196,7 +196,7 @@ function main(): void {
           )
       : createCommandRunner(process.env),
   });
-  registerPluginChannels(handle, inventory);
+  registerPluginChannels(handle, inventory, dialogs);
   // Not in the end-to-end build, where the answers are made up.
   if (!__E2E__) void inventory.warm();
   const schedules = new ScheduleService({

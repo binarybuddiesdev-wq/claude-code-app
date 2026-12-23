@@ -18,6 +18,7 @@ import type {
   Health,
   PluginChange,
   InstalledList,
+  PluginAddition,
   Project,
   ProjectDraft,
   ScheduledTask,
@@ -112,6 +113,8 @@ export class FakeApi implements Api {
     },
   ]);
   readonly plugins = {
+    add: (addition: PluginAddition) =>
+      this.record(`plugins.add ${JSON.stringify(addition)}`, ok(true)),
     list: (isFresh: boolean) =>
       this.record(`plugins.list ${String(isFresh)}`, this.pluginList),
     discover: (query: string, isFresh: boolean) =>

@@ -65,14 +65,16 @@ function setup() {
     new FakeClock(),
   );
   registerProjectChannels(handle, new ProjectService(projects, folders));
-  registerPluginChannels(handle, {
+  const inventory = {
     installed: () => Promise.resolve(ok([])),
     discover: () => Promise.resolve(ok([])),
     warm: () => Promise.resolve(),
     reported: () => Promise.resolve(ok({ connectors: [], skills: [] })),
     change: () => Promise.resolve(ok(undefined)),
+    add: () => Promise.resolve(ok(undefined)),
     dispose: () => Promise.resolve(),
-  });
+  };
+  registerPluginChannels(handle, inventory, new FakeDialogs());
   registerScheduleChannels(
     handle,
     new ScheduleService({
@@ -156,6 +158,11 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.schedulesDelete, { taskId: ID }, { taskId: "../x" }],
   [CHANNELS.schedulesRun, { taskId: ID }, {}],
   [CHANNELS.pluginsList, { isFresh: false }, { isFresh: false, path: "C:\\x" }],
+  [
+    CHANNELS.pluginsAdd,
+    { kind: "marketplace", url: "https://example.com" },
+    { kind: "marketplace", url: "file:///C:/x" },
+  ],
   [CHANNELS.pluginsDiscover, { query: "", isFresh: false }, { query: 1 }],
   [CHANNELS.pluginsReported, { isFresh: true }, {}],
   [

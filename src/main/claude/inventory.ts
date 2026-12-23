@@ -249,6 +249,18 @@ export function createInventoryReader(
       const done = await run(args, isLogin ? LOGIN_TIMEOUT_MS : TIMEOUT_MS * 4);
       return done.ok ? ok(undefined) : done;
     },
+    async add(addition) {
+      const url = new URL(addition.url).href;
+      const args =
+        addition.kind === "marketplace"
+          ? ["plugin", "marketplace", "add", url]
+          : ["mcp", "add", "--transport", "http", "--scope", "user"].concat(
+              addition.name,
+              url,
+            );
+      const done = await run(args, TIMEOUT_MS * 4);
+      return done.ok ? ok(undefined) : done;
+    },
     async warm() {
       // One after another, so starting the app stays light.
       await askInstalled();
