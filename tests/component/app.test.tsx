@@ -1346,6 +1346,36 @@ describe("usage (F25)", () => {
   });
 });
 
+describe("commands the app carries out (F23)", () => {
+  const send = async (text: string) => {
+    const context = await open();
+    const box = screen.getByRole("textbox", { name: "Message" });
+    await context.user.type(box, `${text}{Enter}`);
+    return context;
+  };
+
+  it("opens Settings for /usage and sends nothing", async () => {
+    const { api } = await send("/usage ");
+
+    await screen.findByRole("dialog", { name: "Settings" });
+    expect(api.calls.join()).not.toContain("chats.send");
+  });
+
+  it("changes the model itself for /model", async () => {
+    const api = new FakeApi();
+    api.currentCatalog = {
+      models: [{ value: "opus", name: "Opus 9", effortLevels: [] }],
+    };
+    const { user } = await open(api);
+    const box = screen.getByRole("textbox", { name: "Message" });
+
+    await user.type(box, "/model opus{Enter}");
+
+    expect(api.calls.join()).toContain("model.set opus");
+    expect(api.calls.join()).not.toContain("chats.send");
+  });
+});
+
 describe("announcing a reply (05 §7)", () => {
   it("says a reply once, when it is complete", async () => {
     const { emit } = await chatting();

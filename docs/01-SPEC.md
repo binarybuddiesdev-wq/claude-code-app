@@ -244,7 +244,11 @@ The "+" button opens "Upload" (Ctrl+U) and "Add folder".
 ### F23 · Commands
 Typing `/` at the start of a message lists Claude Code's commands and skills, filtered as
 you type. Arrows choose, Enter or Tab puts the command in the box, Escape closes the list.
-The command is then sent like any message, and Claude Code carries it out.
+The command is then sent like any message, and Claude Code carries it out. These the app
+carries out itself, so that what it shows stays true: `/clear` starts a new chat;
+`/model <name>`, `/effort <level>` and `/rename <title>` change the app's own choice;
+`/usage` and `/config` open Settings; `/mcp` opens the Plugins page. Terminal-only and
+internal commands are not listed.
 
 ### F24 · Greeting
 A new chat greets by the time of day, with some variety, and by name when one is set.

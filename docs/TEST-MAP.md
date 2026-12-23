@@ -142,3 +142,4 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F13, F24 | ui (sections, name greeting, send key), channels, `store/settings-store` |
 | F25 | `claude/inventory` (only limits are read), channels, `usage-text`, component, e2e `settings` |
 | F15 | `model-order`, `catalog-cache` |
+| F23 | `app-commands`, component, e2e `settings` |

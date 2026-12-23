@@ -36,6 +36,7 @@ import {
   type Place,
   type Trail,
 } from "./navigation";
+import { appCommand } from "./app-commands";
 import { readCatalog, writeCatalog, type Keep } from "./catalog-cache";
 import { createPluginStore } from "./plugin-store";
 
@@ -403,9 +404,40 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     setState({ attachError: null });
   }
 
+  /** True when the app has done what the command says. */
+  function runCommand(text: string): boolean {
+    const { catalog, chatId, attachments } = getState();
+    if (attachments.length > 0) return false;
+    const command = appCommand(text, catalog.models);
+    switch (command?.kind) {
+      case undefined:
+        return false;
+      case "new":
+        void newChat();
+        return true;
+      case "settings":
+        showSettings(true);
+        return true;
+      case "plugins":
+        visitPlace({ page: "plugins" });
+        plugins.load();
+        return true;
+      case "model":
+        void setModel(command.model);
+        return true;
+      case "effort":
+        void setEffort(command.effort);
+        return true;
+      case "rename":
+        if (chatId === null) return false;
+        void renameChat(chatId, command.title);
+        return true;
+    }
+  }
+
   async function send(text: string): Promise<void> {
     const { chat } = getState();
-    if (chat.status !== "idle") return;
+    if (chat.status !== "idle" || runCommand(text)) return;
     // Before the first await, so a second Enter cannot send twice.
     apply([{ kind: "status", status: "starting" }]);
     const { attachments } = getState();

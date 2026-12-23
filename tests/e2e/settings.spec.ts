@@ -136,3 +136,14 @@ test("typing a slash lists the commands (F23)", async ({ appPage: page }) => {
   ).toBeVisible();
   await box.fill("");
 });
+
+test("/usage opens the app's own Usage page (F23)", async ({
+  appPage: page,
+}) => {
+  const box = page.getByRole("textbox", { name: "Message" });
+
+  await box.fill("/usage ");
+  await box.press("Enter");
+
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+});
