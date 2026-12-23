@@ -209,8 +209,9 @@ export type PluginChange = z.infer<typeof PluginChangeSchema>;
 const HttpsUrlSchema = z
   .url({ protocol: /^https$/ })
   .max(2000)
-  // A host with no user name or password before it, and no spaces anywhere.
-  .regex(/^https:\/\/[^\s/?#@\\]+([/?#]\S*)?$/i)
+  // A plain host, so normalising it cannot produce other characters, and no user
+  // name, password or spaces.
+  .regex(/^https:\/\/([a-z0-9.-]+|\[[0-9a-f:.]+\])(:\d+)?([/?#]\S*)?$/i)
   // Claude Code fills in `${NAME}` from the environment, which would send it there.
   .refine((url) => !url.includes("${"));
 export const PluginAddSchema = z.discriminatedUnion("kind", [

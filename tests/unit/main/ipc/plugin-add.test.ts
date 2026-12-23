@@ -61,8 +61,19 @@ describe("adding a connector or marketplace (S16)", () => {
     "https://example.com/a b",
     "https://example.com/?k=${GITHUB_TOKEN}",
     "https://example.com/#${HOME:-x}",
+    // Decoded into the host when the address is normalised.
+    "https://%24%7BGITHUB_TOKEN%7D.example.com",
+    "https://\uff04\uff5bGITHUB_TOKEN\uff5d.example.com",
   ])("refuses the address %s", (url) => {
     expect(PluginAddSchema.safeParse(marketplace(url)).success).toBe(false);
+  });
+
+  it.each([
+    "https://example.com:8443/mcp?x=1",
+    "https://xn--nxasmq6b.example",
+    "https://[::1]/mcp",
+  ])("takes the address %s", (url) => {
+    expect(PluginAddSchema.safeParse(marketplace(url)).success).toBe(true);
   });
 
   it.each(["-x", "a b", "", "a;b"])("refuses the name %j", (name) => {
