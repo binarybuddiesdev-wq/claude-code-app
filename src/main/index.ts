@@ -201,9 +201,11 @@ function main(): void {
       join(app.getPath("userData"), "plugin-cache.json"),
     ),
     command: __E2E__
-      ? () =>
+      ? (_executable, args) =>
           Promise.resolve(
-            '[{"id":"sample@market","version":"1.0.0","enabled":true,"scope":"user"}]',
+            args[0] === "auth"
+              ? '{"loggedIn":true,"email":"tester@example.test","orgName":"Sample org","orgId":"00000000-0000-4000-8000-000000000001","subscriptionType":"pro"}'
+              : '[{"id":"sample@market","version":"1.0.0","enabled":true,"scope":"user"}]',
           )
       : createCommandRunner(process.env),
   });

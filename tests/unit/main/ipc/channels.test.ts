@@ -72,6 +72,7 @@ function setup() {
     reported: () => Promise.resolve(ok({ connectors: [], skills: [] })),
     change: () => Promise.resolve(ok(undefined)),
     add: () => Promise.resolve(ok(undefined)),
+    account: () => Promise.reject(new Error("unused")),
     usage: () => Promise.resolve(ok({ plan: null, limits: [], asOf: "" })),
     dispose: () => Promise.resolve(),
   };

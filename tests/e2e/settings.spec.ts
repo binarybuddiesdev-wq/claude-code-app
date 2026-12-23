@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 /** Settings, Usage, the model menu and commands, as a user meets them. */
@@ -247,4 +248,142 @@ test("typing anywhere goes to the message box (F27)", async ({
   await expect(box).toBeFocused();
   await expect(box).toHaveValue("h");
   await box.fill("");
+});
+
+const openSettings = async (page: Page, section?: string) => {
+  await page.keyboard.press("Control+,");
+  if (section !== undefined) {
+    await page.getByRole("button", { name: section, exact: true }).click();
+  }
+};
+
+const choose = async (page: Page, label: string, option: string) => {
+  await page.getByRole("button", { name: label, exact: true }).click();
+  await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+};
+
+test("Account shows the sign-in Claude Code reports (F28)", async ({
+  appPage: page,
+}) => {
+  await openSettings(page, "Account");
+
+  await expect(page.getByText("tester@example.test")).toBeVisible();
+  await expect(page.getByText("Sample org")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Copy organization ID" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open claude.ai" }),
+  ).toBeVisible();
+});
+
+test("the profile is saved and names the account menu (F28)", async ({
+  appPage: page,
+}) => {
+  await openSettings(page, "Account");
+  await page.getByRole("textbox", { name: "Full name" }).fill("Sam Sample");
+  await choose(page, "What best describes your work?", "Software engineer");
+  await page.reload();
+
+  await page.getByRole("button", { name: "Sam Sample" }).click();
+  const menu = page.getByRole("menu", { name: "Account" });
+  await expect(menu).toContainText("tester@example.test");
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    /^Settings/,
+    /^Usage/,
+    "Help",
+    "View all plans",
+    "Open data folder",
+  ]);
+  await page.keyboard.press("Escape");
+
+  await openSettings(page, "Account");
+  await expect(
+    page.getByRole("button", { name: "What best describes your work?" }),
+  ).toHaveText("Software engineer");
+  await choose(page, "What best describes your work?", "Not set");
+  await page.getByRole("textbox", { name: "Full name" }).fill("");
+});
+
+test("every section opens with its own settings (F13)", async ({
+  appPage: page,
+}) => {
+  await openSettings(page);
+  for (const [section, heading] of [
+    ["Account", "Profile"],
+    ["Appearance", "Accessibility"],
+    ["Your Claude", "Instructions"],
+    ["Notifications", "Notifications"],
+    ["Privacy", "Your data"],
+    ["Code", "Claude Code"],
+    ["Desktop app", "Desktop app"],
+  ] as const) {
+    await page.getByRole("button", { name: section, exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: heading, exact: true }),
+    ).toBeVisible();
+  }
+});
+
+test("choices are still there after a reload (F13)", async ({
+  appPage: page,
+}) => {
+  await openSettings(page, "Appearance");
+  await choose(page, "Response font", "Serif");
+  await choose(page, "Transcript width", "Medium");
+  await choose(page, "Motion", "Reduced");
+  await choose(page, "Code font size", "16 px");
+  await page.getByRole("textbox", { name: "Code font" }).fill("Consolas");
+  await page.getByRole("textbox", { name: "Code font" }).blur();
+  await page.reload();
+
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-chat-font", "serif");
+  await expect(root).toHaveAttribute("data-width", "medium");
+  await expect(root).toHaveAttribute("data-motion", "reduced");
+  await expect(root).toHaveAttribute("style", /--code-size: 16px/);
+  await expect(root).toHaveAttribute("style", /Consolas/);
+
+  await openSettings(page, "Appearance");
+  await choose(page, "Response font", "Sans serif");
+  await choose(page, "Transcript width", "Narrow");
+  await choose(page, "Motion", "System");
+  await choose(page, "Code font size", "Default · 13 px");
+  await page.getByRole("textbox", { name: "Code font" }).fill("");
+  await page.getByRole("textbox", { name: "Code font" }).blur();
+});
+
+test("Code leads to Appearance and offers four views (F26)", async ({
+  appPage: page,
+}) => {
+  await openSettings(page, "Code");
+  await expect(
+    page
+      .getByRole("group", { name: "Default transcript view" })
+      .getByRole("button"),
+  ).toHaveText(["Normal", "Focus", "Thinking", "Verbose"]);
+
+  await page.getByRole("button", { name: "Open Appearance" }).click();
+
+  await expect(
+    page.getByRole("button", { name: "Interface font" }),
+  ).toBeVisible();
+});
+
+test("Delete all asks before deleting anything (F13)", async ({
+  appPage: page,
+}) => {
+  const box = page.getByRole("textbox", { name: "Message" });
+  await box.fill("sample");
+  await box.press("Enter");
+  await expect(page.getByRole("log")).toContainText("sample");
+  await openSettings(page, "Privacy");
+
+  await page.getByRole("button", { name: "Delete all", exact: true }).click();
+
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(
+    page.getByRole("button", { name: "Delete all", exact: true }),
+  ).toBeVisible();
 });

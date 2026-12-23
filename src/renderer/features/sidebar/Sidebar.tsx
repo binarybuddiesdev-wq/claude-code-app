@@ -4,13 +4,13 @@ import type { Place } from "../../stores/navigation";
 import { Icon } from "../../ui/icons";
 import { ChatRow, type Activity } from "./ChatRow";
 import { DeleteDialog } from "./DeleteDialog";
-import { AccountMenu, type Account } from "./AccountMenu";
+import { AccountMenu, type AccountMenuProps } from "./AccountMenu";
 import { TopBar, type TopBarProps } from "./TopBar";
 import styles from "./sidebar.module.css";
 
 export function Sidebar(
   props: TopBarProps &
-    Account & {
+    AccountMenuProps & {
       readonly chats: readonly ChatSummary[];
       readonly page: Place["page"];
       readonly onShowProjects: () => void;

@@ -302,6 +302,18 @@ describe("ChatService with the real session manager", () => {
     expect(context.started[0]?.written.at(-1)).toContain('"behavior":"allow"');
   });
 
+  it("tells a new chat the name and the work (F28)", async () => {
+    const context = await setup();
+    context.settings.preferences.name = "Sam";
+    context.settings.preferences.work = "Design";
+
+    await context.create();
+
+    expect(context.started[0]?.start.instructions).toBe(
+      "The user wants to be called Sam.\n\nThe user's work: Design.",
+    );
+  });
+
   it("starts in the remembered mode and switches open chats (F5)", async () => {
     const context = await setup();
     context.settings.mode = "acceptEdits";

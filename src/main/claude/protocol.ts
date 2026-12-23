@@ -1,3 +1,4 @@
+import type { Account } from "../../shared/ipc";
 /**
  * Every CLI message shape and field name (03-CLI-PROTOCOL §4 to §7). Parsing is
  * tolerant: unknown types and extra fields are ignored and nothing throws.
@@ -534,6 +535,34 @@ export function initializeLine(
     subtype: "initialize",
     ...(instructions === undefined ? {} : { appendSystemPrompt: instructions }),
   });
+}
+
+// Only these are picked; the answer also names folders, which are dropped.
+const AuthStatus = z.object({
+  loggedIn: z.boolean(),
+  email: z.string().nullish(),
+  orgName: z.string().nullish(),
+  orgId: z.string().nullish(),
+  subscriptionType: z.string().nullish(),
+});
+
+/** The output of `claude auth status`; undefined when it is not that. */
+export function parseAccount(output: string): Account | undefined {
+  let body: unknown;
+  try {
+    body = JSON.parse(output);
+  } catch {
+    return undefined;
+  }
+  const status = AuthStatus.safeParse(body).data;
+  if (status === undefined) return undefined;
+  return {
+    isSignedIn: status.loggedIn,
+    email: status.email ?? null,
+    organization: status.orgName ?? null,
+    organizationId: status.orgId ?? null,
+    plan: status.subscriptionType ?? null,
+  };
 }
 
 export function usageLine(requestId: string): string {

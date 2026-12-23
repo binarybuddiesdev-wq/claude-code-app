@@ -12,7 +12,7 @@ import {
   DEFAULT_PREFERENCES,
   type Preferences,
 } from "../../shared/preferences";
-import type { Usage } from "../../shared/ipc";
+import type { Usage, Account } from "../../shared/ipc";
 import type { AppError, AppErrorCode, Result } from "../../shared/errors";
 import type {
   Api,
@@ -84,6 +84,8 @@ export interface AppState {
   /** The plan's limits, once asked for (F25). */
   readonly usage: Usage | null;
   readonly isReadingUsage: boolean;
+  /** Who Claude Code is signed in as, once asked for (F28). */
+  readonly account: Account | null;
   readonly appVersion: string;
   /** Something that is not the shown chat's turn went wrong. */
   readonly pageError: AppErrorCode | null;
@@ -122,6 +124,7 @@ const initial: AppState = {
   preferences: DEFAULT_PREFERENCES,
   usage: null,
   isReadingUsage: false,
+  account: null,
   appVersion: "",
 };
 
@@ -281,6 +284,12 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     setState({ isReadingUsage: false });
   }
 
+  /** A failure leaves the page without the details, which says so itself. */
+  async function loadAccount(): Promise<void> {
+    const got = await api.account.get();
+    if (got.ok) setState({ account: got.value });
+  }
+
   async function loadPreferences(): Promise<void> {
     const got = await api.preferences.get();
     if (!got.ok) return;
@@ -297,12 +306,15 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   /** Instructions as they were when Settings opened. */
   let instructionsAtOpen = "";
+  const instructionsNow = () => {
+    const { instructions, name, work } = getState().preferences;
+    return JSON.stringify([instructions, name, work]);
+  };
   function showSettings(isSettingsOpen: boolean): void {
-    const { instructions } = getState().preferences;
     setState({ isSettingsOpen });
-    if (isSettingsOpen) instructionsAtOpen = instructions;
+    if (isSettingsOpen) instructionsAtOpen = instructionsNow();
     // The process started ahead has the old ones.
-    else if (instructions !== instructionsAtOpen) prepare();
+    else if (instructionsNow() !== instructionsAtOpen) prepare();
   }
 
   /** For anything but the shown chat's turn, which keeps its state. */
@@ -747,6 +759,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     openDataFolder: () => void api.shell.openDataFolder(),
     showSettings,
     loadUsage: () => void loadUsage(),
+    loadAccount: () => void loadAccount(),
     setPreferences: (change: Partial<Preferences>) =>
       void setPreferences(change),
     pickAttachments: () => void pickAttachments(),

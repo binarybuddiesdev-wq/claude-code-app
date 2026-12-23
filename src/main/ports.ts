@@ -18,6 +18,7 @@ import type {
   InstalledList,
   Reported,
   Usage,
+  Account,
 } from "../shared/ipc";
 
 /** Values a log entry may carry: event names, IDs, timings and error codes, never chat content (S39). */
@@ -289,6 +290,8 @@ export interface InventoryReader {
   warm(): Promise<void>;
   /** The plan's limits (F25). No model is called. */
   usage(isFresh: boolean): Promise<Result<Usage>>;
+  /** Who Claude Code is signed in as (F28). Kept nowhere. */
+  account(): Promise<Result<Account>>;
   /** CHANGE_FAILED. Only for an addition the user has confirmed (S16). */
   add(addition: PluginAddition): Promise<Result<void>>;
   /** Ends what is running and refuses later calls (S22). */

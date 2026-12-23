@@ -15,8 +15,11 @@ export function weekSummary(usage: Usage | null): string | undefined {
   return `${percent} · resets ${day.format(new Date(week.resetsAt))}`;
 }
 
-export interface Account {
+export interface AccountMenuProps {
   readonly name: string;
+  /** Heads the menu once known. */
+  readonly email: string | null;
+  readonly onOpenLink: (url: string) => void;
   readonly usage: Usage | null;
   /** Asks for the figures when the menu is opened. */
   readonly onLoadUsage: () => void;
@@ -24,7 +27,11 @@ export interface Account {
   readonly onOpenData: () => void;
 }
 
-export function AccountMenu({ account }: { readonly account: Account }) {
+export function AccountMenu({
+  account,
+}: {
+  readonly account: AccountMenuProps;
+}) {
   const name = account.name === "" ? "Claude Code App" : account.name;
   const summary = weekSummary(account.usage);
   return (
@@ -32,7 +39,7 @@ export function AccountMenu({ account }: { readonly account: Account }) {
       label="Account"
       buttonLabel={name}
       opens="up"
-      heading={name}
+      heading={account.email ?? name}
       triggerClass={styles["account"]}
       onOpen={account.onLoadUsage}
       button={
@@ -65,6 +72,25 @@ export function AccountMenu({ account }: { readonly account: Account }) {
           ...(summary === undefined ? {} : { detail: summary }),
           isAction: true,
           onSelect: account.onSettings,
+        },
+        {
+          id: "help",
+          label: "Help",
+          icon: <Icon name="help" />,
+          isAction: true,
+          onSelect: () => {
+            account.onOpenLink("https://code.claude.com/docs");
+          },
+        },
+        {
+          id: "plans",
+          label: "View all plans",
+          icon: <Icon name="plans" />,
+          isAction: true,
+          isSeparated: true,
+          onSelect: () => {
+            account.onOpenLink("https://claude.ai/upgrade");
+          },
         },
         {
           id: "data",

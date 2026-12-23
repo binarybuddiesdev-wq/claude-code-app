@@ -304,3 +304,8 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
   model is called. Other fields are not read.
 - The usage question uses its own short process with `--setting-sources ""` and
   `--strict-mcp-config`, without `initialize`: the user's hooks would take up to a minute.
+
+## `claude auth status`
+
+Prints JSON. Read: `loggedIn`, `email`, `orgName`, `orgId`, `subscriptionType`. The other
+fields, which include folders on this PC, are dropped. No token is printed.

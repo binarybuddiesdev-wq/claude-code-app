@@ -21,6 +21,7 @@ async function add(isConfirmed: boolean) {
     reported: unused,
     change: unused,
     warm: unused,
+    account: () => Promise.reject(new Error("unused")),
     usage: unused,
     dispose: unused,
     add: added,

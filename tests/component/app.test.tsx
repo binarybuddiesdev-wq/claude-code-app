@@ -1400,6 +1400,56 @@ describe("appearance settings (F13)", () => {
   });
 });
 
+describe("Account settings (F28)", () => {
+  const openAccount = async () => {
+    const context = await chatting();
+    await context.user.keyboard("{Control>},{/Control}");
+    await context.user.click(
+      await screen.findByRole("button", { name: "Account" }),
+    );
+    return context;
+  };
+
+  it("shows who Claude Code is signed in as and copies the ID", async () => {
+    const { user, api } = await openAccount();
+
+    expect(await screen.findByText("tester@example.test")).toBeDefined();
+    expect(screen.getByText("Sample org")).toBeDefined();
+    await user.click(button("Copy organization ID"));
+
+    expect(api.calls).toContain("shell.copyText org-1");
+  });
+
+  it("saves the work chosen and opens claude.ai for the rest", async () => {
+    const { user, api } = await openAccount();
+
+    await user.click(button("What best describes your work?"));
+    await user.click(screen.getByRole("menuitemradio", { name: "Design" }));
+    await user.click(button("Open claude.ai"));
+
+    expect(button("What best describes your work?").textContent).toBe("Design");
+    expect(api.calls).toContain(
+      "shell.openExternal https://claude.ai/settings/account",
+    );
+  });
+
+  it("says so when Claude Code is not signed in", async () => {
+    const api = new FakeApi();
+    api.accountValue = {
+      isSignedIn: false,
+      email: null,
+      organization: null,
+      organizationId: null,
+      plan: null,
+    };
+    const { user } = await open(api);
+    await user.keyboard("{Control>},{/Control}");
+    await user.click(await screen.findByRole("button", { name: "Account" }));
+
+    expect(await screen.findByText(/^Not signed in/)).toBeDefined();
+  });
+});
+
 describe("popups (F27)", () => {
   afterEach(() => {
     vi.useRealTimers();

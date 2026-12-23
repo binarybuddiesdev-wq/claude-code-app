@@ -14,33 +14,6 @@ interface Section {
   readonly store: AppStore;
 }
 
-export function Account({ store }: Section) {
-  const preferences = useSelector(store, (state) => state.preferences);
-  return (
-    <>
-      <h3>Profile</h3>
-      <Row title="What should Claude call you?">
-        <input
-          type="text"
-          aria-label="What should Claude call you?"
-          maxLength={50}
-          value={preferences.name}
-          onChange={(event) => {
-            store.setPreferences({ name: event.target.value });
-          }}
-        />
-      </Row>
-      <Toggle
-        label="Greet you by name in this app"
-        isOn={preferences.isGreetingByName}
-        onChange={(isGreetingByName) => {
-          store.setPreferences({ isGreetingByName });
-        }}
-      />
-    </>
-  );
-}
-
 const THEMES = [
   { id: "system", label: "Match system", icon: "monitor" },
   { id: "light", label: "Light", icon: "sun" },

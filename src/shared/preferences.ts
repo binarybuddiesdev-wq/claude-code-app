@@ -1,9 +1,37 @@
 /** Settings the user chooses in F13, beyond theme, model, effort and mode. */
 import { z } from "zod";
 
+/** The desktop app's choices for "What best describes your work?". */
+export const WORKS = [
+  "Product management",
+  "Engineering",
+  "Human resources",
+  "Finance",
+  "Marketing",
+  "Sales",
+  "Operations",
+  "Data science",
+  "Design",
+  "Legal",
+  "Scientist",
+  "Student",
+  "Founder",
+  "Healthcare",
+  "Writer",
+  "Educator",
+  "Consultant",
+  "Researcher",
+  "Software engineer",
+  "Other",
+] as const;
+
 export const PreferencesSchema = z.strictObject({
   /** For the greeting (F24). */
   name: z.string().max(50),
+  /** Shown by the avatar. */
+  fullName: z.string().max(100),
+  /** Told to every chat; empty is not said. */
+  work: z.enum(["", ...WORKS]),
   /** Added to every chat's instructions. */
   instructions: z.string().max(20_000),
   sendKey: z.enum(["enter", "ctrl-enter"]),
@@ -39,6 +67,8 @@ export type Preferences = z.infer<typeof PreferencesSchema>;
 
 export const DEFAULT_PREFERENCES: Preferences = {
   name: "",
+  fullName: "",
+  work: "",
   instructions: "",
   sendKey: "enter",
   isGreetingByName: true,

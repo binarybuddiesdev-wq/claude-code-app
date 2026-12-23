@@ -330,11 +330,17 @@ export class ChatService {
 
   /** Nothing to add for no project, one since deleted, or empty text. */
   private async instructionsOf(projectId: string | null) {
-    const { instructions: personal } = await this.deps.settings.get();
+    const settings = await this.deps.settings.get();
+    const name = settings.name.trim();
     const found =
       projectId === null ? null : await this.deps.projects.get(projectId);
     const project = found?.ok === true ? found.value.instructions : "";
-    const text = [personal.trim(), project.trim()]
+    const text = [
+      name === "" ? "" : `The user wants to be called ${name}.`,
+      settings.work === "" ? "" : `The user's work: ${settings.work}.`,
+      settings.instructions.trim(),
+      project.trim(),
+    ]
       .filter((part) => part !== "")
       .join("\n\n");
     return text === "" ? {} : { instructions: text };

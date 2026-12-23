@@ -176,7 +176,7 @@ searchable list of sections on the left in groups, and rows of settings on the r
 Escape, the close button and a click outside close it; there is no "Done" button. It opens
 on Usage. Changes apply at once.
 
-- **Account:** the name Claude uses, and whether to greet by it.
+- **Account:** F28.
 - **Usage:** F25.
 - **Appearance:** theme, response font, transcript width, zoom, motion, scroll to the
   bottom on send, code font size.
@@ -189,7 +189,7 @@ on Usage. Changes apply at once.
 - **Desktop app:** version, run on startup, keep the computer awake, keyboard shortcuts.
 
 Not offered, because they belong to the claude.ai account and not to this app: billing,
-capabilities, wellbeing, profile photo, sign-in sessions and memory.
+capabilities, wellbeing, uploading a photo, sign-in sessions and memory.
 
 ### F14 · Navigation
 The top of the sidebar (and of the window when the sidebar is closed) has an app menu,
@@ -271,6 +271,14 @@ Auto-dismiss, for the error popup, which goes after 8 seconds); dynamic conversa
 (typing anywhere writes a message, `/` goes to a list's search); a light and a dark code
 theme with samples; code font (an installed font's name: letters, digits, spaces, dots and
 hyphens only); code font size.
+
+### F28 · Account
+The avatar (the name's first letter), full name, what Claude should call you, greet by
+name, and "What best describes your work?" with the desktop app's choices; the last two
+texts are told to every new chat. Then the email, organization, organization ID (with copy)
+and plan that `claude auth status` reports, asked when the page or the account menu opens
+and kept only in memory. What belongs to claude.ai opens there in the browser. The account
+menu is headed by the email and also has Help and View all plans.
 
 ## 8. Later features (agreed, not in the first release)
 

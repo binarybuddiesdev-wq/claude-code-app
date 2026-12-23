@@ -28,6 +28,7 @@ import type {
   ProjectDraft,
   ScheduledTask,
   ScheduleDraft,
+  Account,
 } from "../../src/shared/ipc";
 
 export const FOLDER: Folder = {
@@ -76,6 +77,16 @@ export class FakeApi implements Api {
     ],
   };
   usageFailure: Result<never> | undefined;
+  accountValue: Account = {
+    isSignedIn: true,
+    email: "tester@example.test",
+    organization: "Sample org",
+    organizationId: "org-1",
+    plan: "pro",
+  };
+  readonly account = {
+    get: () => this.record("account.get", ok(this.accountValue)),
+  };
   readonly usage = {
     get: (isFresh: boolean) =>
       this.record(

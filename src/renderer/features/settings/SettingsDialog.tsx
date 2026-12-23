@@ -1,3 +1,4 @@
+import { AccountSection } from "./account-section";
 import { useEffect, useRef, useState } from "react";
 import type { AppStore } from "../../stores/app-store";
 import type { PluginStore } from "../../stores/plugin-store";
@@ -6,7 +7,6 @@ import { keepFocusInside } from "../../ui/Dialog";
 import { Icon } from "../../ui/icons";
 import { PluginsSection } from "./plugins-section";
 import {
-  Account,
   Appearance,
   Code,
   DesktopApp,
@@ -91,7 +91,7 @@ export function SettingsDialog(props: {
     ),
   );
   const content = {
-    account: <Account store={store} />,
+    account: <AccountSection store={store} />,
     usage: <UsageSection store={store} />,
     appearance: <Appearance store={store} />,
     claude: <YourClaude store={store} />,

@@ -24,6 +24,7 @@ import {
   initializeLine,
   usageLine,
   mcpStatusLine,
+  parseAccount,
   parseLine,
 } from "./protocol";
 import { killTree } from "./transport";
@@ -306,6 +307,14 @@ export function createInventoryReader(
       const done = await run(args, isLogin ? LOGIN_TIMEOUT_MS : TIMEOUT_MS * 4);
       generation += 1;
       return done.ok ? ok(undefined) : done;
+    },
+    async account() {
+      const done = await run(["auth", "status"]);
+      if (!done.ok) return done;
+      const account = parseAccount(done.value);
+      return account === undefined
+        ? err("IO_ERROR", "Claude Code did not say who is signed in")
+        : ok(account);
     },
     async usage(isFresh) {
       const kept = isFresh ? undefined : (await deps.cache.read()).usage;

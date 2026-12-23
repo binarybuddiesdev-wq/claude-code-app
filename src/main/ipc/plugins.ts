@@ -1,5 +1,6 @@
 import {
   CHANNELS,
+  NoRequestSchema,
   PluginAddSchema,
   PluginChangeSchema,
   PluginDiscoverRequestSchema,
@@ -26,6 +27,7 @@ export function registerPluginChannels(
   handle(CHANNELS.pluginsChange, PluginChangeSchema, (change) =>
     inventory.change(change),
   );
+  handle(CHANNELS.accountGet, NoRequestSchema, () => inventory.account());
   handle(CHANNELS.usageGet, ReportedRequestSchema, ({ isFresh }) =>
     inventory.usage(isFresh),
   );

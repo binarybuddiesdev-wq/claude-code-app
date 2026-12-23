@@ -60,6 +60,7 @@ export const CHANNELS = {
   effortGet: "effort:get",
   effortSet: "effort:set",
   usageGet: "usage:get",
+  accountGet: "account:get",
   preferencesGet: "preferences:get",
   preferencesSet: "preferences:set",
   themeGet: "theme:get",
@@ -247,6 +248,15 @@ export type DiscoverList = readonly {
   readonly installs: number;
 }[];
 
+/** What `claude auth status` says about the sign-in (F28). Never a token. */
+export interface Account {
+  readonly isSignedIn: boolean;
+  readonly email: string | null;
+  readonly organization: string | null;
+  readonly organizationId: string | null;
+  readonly plan: string | null;
+}
+
 /** The plan's limits, as Claude Code reports them (F25). */
 export interface Usage {
   /** Such as "pro" or "team"; null when Claude Code does not say. */
@@ -331,6 +341,7 @@ export type ChatEventMessage = z.infer<typeof ChatEventMessageSchema>;
 /** The typed object the preload exposes as `window.claudeCodeApp`. */
 export interface Api {
   readonly health: { check(): Promise<Result<Health>> };
+  readonly account: { get(): Promise<Result<Account>> };
   readonly usage: {
     /** False gives the last figures at once; true asks Claude Code again. */
     get(isFresh: boolean): Promise<Result<Usage>>;
