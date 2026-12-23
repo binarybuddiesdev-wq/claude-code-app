@@ -1081,6 +1081,9 @@ describe("history (F8, F9)", () => {
         updatedAt: new Date().toISOString(),
         isPinned: false,
         isArchived: false,
+        isUnread: false,
+        isScheduled: false,
+        createdAt: "2026-01-01T00:00:00.000Z",
         projectId: null,
       },
     ];
@@ -1400,6 +1403,59 @@ describe("appearance settings (F13)", () => {
   });
 });
 
+describe("the chat menu (F29)", () => {
+  const OTHER = "99999999-9999-4999-8999-999999999999";
+  const ID = "33333333-3333-4333-8333-333333333333";
+  const saved = {
+    chatId: OTHER,
+    title: "Fix the build",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    isPinned: false,
+    isArchived: false,
+    isUnread: false,
+    isScheduled: false,
+    projectId: null,
+  };
+
+  it("moves a chat to a project", async () => {
+    const api = new FakeApi();
+    api.saved = [saved];
+    api.savedProjects = [
+      {
+        projectId: ID,
+        name: "Portal",
+        instructions: "",
+        folder: null,
+        updatedAt: saved.updatedAt,
+      },
+    ];
+    const { user } = await open(api);
+
+    await user.click(button("Options for Fix the build"));
+    await user.click(
+      screen.getByRole("menuitem", { name: /^Move to project/ }),
+    );
+    await user.click(screen.getByRole("menuitemradio", { name: "Portal" }));
+
+    expect(api.calls).toContain(`chats.setProject ${OTHER} ${ID}`);
+  });
+
+  it("marks a reply unread when its chat is not the one shown", async () => {
+    const api = new FakeApi();
+    api.saved = [saved];
+    await open(api);
+
+    act(() => {
+      api.emit({ kind: "turn_end", outcome: "done" }, OTHER);
+    });
+
+    await waitFor(() => {
+      expect(api.calls).toContain(`chats.setFlag ${OTHER} isUnread true`);
+    });
+  });
+});
+
 describe("Account settings (F28)", () => {
   const openAccount = async () => {
     const context = await chatting();
@@ -1555,6 +1611,9 @@ describe("desktop parity (F14 to F17)", () => {
     updatedAt: new Date().toISOString(),
     isPinned: false,
     isArchived: false,
+    isUnread: false,
+    isScheduled: false,
+    createdAt: "2026-01-01T00:00:00.000Z",
     projectId: null,
   });
   const withChats = async (...chats: ReturnType<typeof saved>[]) => {
@@ -1663,6 +1722,9 @@ describe("chat actions (F18, F22)", () => {
         updatedAt: new Date().toISOString(),
         isPinned: false,
         isArchived: false,
+        isUnread: false,
+        isScheduled: false,
+        createdAt: "2026-01-01T00:00:00.000Z",
         projectId: null,
       },
     ];
@@ -1958,7 +2020,9 @@ describe("scheduled messages (F21)", () => {
   const create = async () => {
     const context = await open();
     await context.user.click(button("Scheduled"));
-    await context.user.click(button("New task"));
+    await context.user.click(
+      await screen.findByRole("button", { name: "New task" }),
+    );
     await context.user.type(
       screen.getByRole("textbox", { name: "Name" }),
       "Brief",

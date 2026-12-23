@@ -34,6 +34,7 @@ export const CHANNELS = {
   chatsRename: "chats:rename",
   chatsDelete: "chats:delete",
   chatsSetFlag: "chats:set-flag",
+  chatsSetProject: "chats:set-project",
   pluginsList: "plugins:list",
   pluginsDiscover: "plugins:discover",
   pluginsReported: "plugins:reported",
@@ -144,7 +145,7 @@ export const CopyTextRequestSchema = z.strictObject({
 });
 
 /** F15. */
-export const CHAT_FLAGS = ["isPinned", "isArchived"] as const;
+export const CHAT_FLAGS = ["isPinned", "isArchived", "isUnread"] as const;
 export type ChatFlag = (typeof CHAT_FLAGS)[number];
 export const ChatFlagRequestSchema = z.strictObject({
   chatId: z.uuid(),
@@ -156,8 +157,16 @@ export interface ChatSummary extends Readonly<Record<ChatFlag, boolean>> {
   readonly chatId: string;
   readonly title: string;
   readonly updatedAt: string;
+  readonly createdAt: string;
+  /** Started by a scheduled task (F21). */
+  readonly isScheduled: boolean;
   readonly projectId: string | null;
 }
+
+export const ChatProjectRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  projectId: z.uuid().nullable(),
+});
 
 export const REPEATS = ["hourly", "daily", "weekly"] as const;
 export const ScheduleSaveRequestSchema = z.strictObject({
@@ -392,6 +401,7 @@ export interface Api {
     open(chatId: string): Promise<Result<OpenedChat>>;
     rename(chatId: string, title: string): Promise<Result<void>>;
     delete(chatId: string): Promise<Result<void>>;
+    setProject(chatId: string, projectId: string | null): Promise<Result<void>>;
     setFlag(
       chatId: string,
       flag: ChatFlag,

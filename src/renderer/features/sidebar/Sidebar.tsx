@@ -2,7 +2,11 @@ import { useState } from "react";
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
 import type { Place } from "../../stores/navigation";
 import { Icon } from "../../ui/icons";
+import { arrange } from "./arrange";
+import type { ProjectName } from "./chat-menu";
 import { ChatRow, type Activity } from "./ChatRow";
+import { ListFilter } from "./ListFilter";
+import { loadView, saveView } from "./view-cache";
 import { DeleteDialog } from "./DeleteDialog";
 import { AccountMenu, type AccountMenuProps } from "./AccountMenu";
 import { TopBar, type TopBarProps } from "./TopBar";
@@ -27,15 +31,19 @@ export function Sidebar(
         value: boolean,
       ) => void;
       readonly onShowChats: () => void;
+      readonly projects: readonly ProjectName[];
+      readonly onMove: (chatId: string, projectId: string | null) => void;
     },
 ) {
   const [doomed, setDoomed] = useState<readonly ChatSummary[]>([]);
   const [folded, setFolded] = useState<readonly string[]>([]);
-  const listed = props.chats.filter((chat) => !chat.isArchived);
-  const sections = [
-    { label: "Pinned", chats: listed.filter((chat) => chat.isPinned) },
-    { label: "Recents", chats: listed.filter((chat) => !chat.isPinned) },
-  ].filter((section) => section.chats.length > 0);
+  const [view, setView] = useState(loadView);
+  const sections = arrange(props.chats, view, props.projects, new Date());
+  // The filter stays reachable when it leaves nothing to list.
+  const listed =
+    sections.length > 0 ? sections : [{ label: "Recents", chats: [] }];
+  const firstUnpinned = listed.findIndex((each) => each.label !== "Pinned");
+  const filterAt = firstUnpinned === -1 ? 0 : firstUnpinned;
   const isNew = props.page === "chat" && props.shownChatId === null;
 
   return (
@@ -87,31 +95,46 @@ export function Sidebar(
         Plugins
       </button>
       <div className={styles["list"]} data-scroll>
-        {sections.map(({ label, chats }) => {
+        {listed.map(({ label, chats }, index) => {
           const isOpen = !folded.includes(label);
           return (
             <section key={label}>
-              <h2 className={styles["label"]}>
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => {
-                    setFolded(
-                      isOpen
-                        ? [...folded, label]
-                        : folded.filter((each) => each !== label),
-                    );
-                  }}
-                >
-                  {label}
-                  <Icon name="chevronDown" />
-                </button>
-              </h2>
+              <div className={styles["labelRow"]}>
+                <h2 className={styles["label"]}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => {
+                      setFolded(
+                        isOpen
+                          ? [...folded, label]
+                          : folded.filter((each) => each !== label),
+                      );
+                    }}
+                  >
+                    {label}
+                    <Icon name="chevronDown" />
+                  </button>
+                </h2>
+                {index === filterAt && (
+                  <ListFilter
+                    view={view}
+                    onChange={(next) => {
+                      setView(next);
+                      saveView(next);
+                    }}
+                  />
+                )}
+              </div>
               {isOpen &&
                 chats.map((chat) => (
                   <ChatRow
                     key={chat.chatId}
                     chat={chat}
+                    projects={props.projects}
+                    onMove={(projectId) => {
+                      props.onMove(chat.chatId, projectId);
+                    }}
                     isShown={
                       props.page === "chat" && chat.chatId === props.shownChatId
                     }
@@ -133,8 +156,12 @@ export function Sidebar(
             </section>
           );
         })}
-        {listed.length === 0 && (
-          <p className={styles["hint"]}>Chats you start will show up here</p>
+        {sections.length === 0 && (
+          <p className={styles["hint"]}>
+            {props.chats.length === 0
+              ? "Chats you start will show up here"
+              : "No chats match"}
+          </p>
         )}
         {props.chats.length > 0 && (
           <button

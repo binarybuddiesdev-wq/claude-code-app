@@ -12,16 +12,17 @@ const summaries = (
 ): Result<readonly ChatSummary[]> =>
   found.ok
     ? ok(
-        found.value.map(
-          ({ chatId, title, updatedAt, isPinned, isArchived, projectId }) => ({
-            projectId,
-            chatId,
-            title,
-            updatedAt,
-            isPinned,
-            isArchived,
-          }),
-        ),
+        found.value.map((chat) => ({
+          projectId: chat.projectId,
+          chatId: chat.chatId,
+          title: chat.title,
+          updatedAt: chat.updatedAt,
+          createdAt: chat.createdAt,
+          isPinned: chat.isPinned,
+          isArchived: chat.isArchived,
+          isUnread: chat.isUnread,
+          isScheduled: chat.isScheduled,
+        })),
       )
     : found;
 
@@ -66,7 +67,12 @@ export class ChatHistory {
   begin(
     chat: Omit<
       ChatRecord,
-      "title" | "createdAt" | "updatedAt" | "sessionLost" | ChatFlag
+      | "title"
+      | "createdAt"
+      | "updatedAt"
+      | "sessionLost"
+      | "isScheduled"
+      | ChatFlag
     >,
     firstMessage: string,
   ): void {
@@ -81,6 +87,8 @@ export class ChatHistory {
         sessionLost: false,
         isPinned: false,
         isArchived: false,
+        isUnread: false,
+        isScheduled: false,
       }),
     );
   }
@@ -122,6 +130,10 @@ export class ChatHistory {
 
   rename(chatId: string, title: string): Promise<Result<void>> {
     return this.store.update(chatId, { title });
+  }
+
+  setProject(chatId: string, projectId: string | null): Promise<Result<void>> {
+    return this.store.update(chatId, { projectId });
   }
 
   setFlag(

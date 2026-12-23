@@ -251,6 +251,11 @@ export class FakeApi implements Api {
       this.saved = this.saved.filter((chat) => chat.chatId !== chatId);
       return this.record(`chats.delete ${chatId}`, ok(undefined));
     },
+    setProject: (chatId: string, projectId: string | null) =>
+      this.record(
+        `chats.setProject ${chatId} ${projectId ?? "none"}`,
+        ok(undefined),
+      ),
     setFlag: (chatId: string, flag: ChatFlag, value: boolean) => {
       this.saved = this.saved.map((chat) =>
         chat.chatId === chatId ? { ...chat, [flag]: value } : chat,
@@ -277,6 +282,9 @@ export class FakeApi implements Api {
           updatedAt,
           isPinned: false,
           isArchived: false,
+          isUnread: false,
+          isScheduled: false,
+          createdAt: "2026-01-01T00:00:00.000Z",
           projectId: null,
         });
       }

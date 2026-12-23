@@ -257,7 +257,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       void loadSchedules();
     }
     // The order in the list is by last message.
-    if (event.kind === "turn_end") void loadChats();
+    if (event.kind === "turn_end") {
+      // A reply you were not looking at is marked until the chat is opened.
+      if (chatId === getState().chatId) void loadChats();
+      else void setFlag([chatId], "isUnread", true);
+    }
     if (chatId !== getState().chatId) return;
     // Deltas are batched per frame; anything else applies them first, in order.
     waiting.push(event);
@@ -658,6 +662,9 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   async function openChat(chatId: string): Promise<void> {
     visitPlace({ page: "chat", chatId });
     await showChat(chatId);
+    if (getState().chats.find((chat) => chat.chatId === chatId)?.isUnread) {
+      await setFlag([chatId], "isUnread", false);
+    }
   }
 
   async function showChat(chatId: string): Promise<void> {
@@ -732,6 +739,15 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     await loadChats();
   }
 
+  async function setProject(
+    chatId: string,
+    projectId: string | null,
+  ): Promise<void> {
+    const moved = await api.chats.setProject(chatId, projectId);
+    if (!moved.ok) report(moved.error);
+    await loadChats();
+  }
+
   async function openLink(url: string): Promise<void> {
     const opened = await api.shell.openExternal(url);
     if (!opened.ok) report(opened.error);
@@ -771,6 +787,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     deleteChats: (chatIds: readonly string[]) => void deleteChats(chatIds),
     setFlag: (chatIds: readonly string[], flag: ChatFlag, value: boolean) =>
       void setFlag(chatIds, flag, value),
+    setProject: (chatId: string, projectId: string | null) =>
+      void setProject(chatId, projectId),
     editMessage: (text: string) => {
       setState({ draft: { id: (getState().draft?.id ?? 0) + 1, text } });
     },

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
 import { Menu } from "../../ui/Menu";
-import { chatMenu } from "./chat-menu";
+import { chatMenu, type ProjectName } from "./chat-menu";
 import { RenameInput } from "./RenameInput";
 import styles from "./sidebar.module.css";
 
@@ -9,17 +9,26 @@ export type Activity = "busy" | "waiting";
 
 const MARKS = { busy: "Replying", waiting: "Waiting for approval" } as const;
 
+const dayOf = (iso: string) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(
+    new Date(iso),
+  );
+
 export function ChatRow(props: {
   readonly chat: ChatSummary;
   readonly isShown: boolean;
   readonly activity: Activity | undefined;
   readonly onOpen: () => void;
+  readonly projects: readonly ProjectName[];
+  readonly onMove: (projectId: string | null) => void;
   readonly onRename: (title: string) => void;
   readonly onDelete: () => void;
   readonly onFlag: (flag: ChatFlag, value: boolean) => void;
 }) {
   const { chat, activity } = props;
   const [isRenaming, setRenaming] = useState(false);
+  /** Where the card with the date is shown while pointed at. */
+  const [card, setCard] = useState<{ top: number; left: number } | null>(null);
 
   if (isRenaming) {
     return (
@@ -34,16 +43,36 @@ export function ChatRow(props: {
     );
   }
   return (
-    <div className={styles[props.isShown ? "selectedChat" : "chat"]}>
+    <div
+      className={styles[props.isShown ? "selectedChat" : "chat"]}
+      onMouseEnter={(event) => {
+        const box = event.currentTarget.getBoundingClientRect();
+        setCard({ top: box.top, left: box.right + 16 });
+      }}
+      onMouseLeave={() => {
+        setCard(null);
+      }}
+      onMouseDown={() => {
+        setCard(null);
+      }}
+    >
       <button
         type="button"
         className={styles["open"]}
-        title={chat.title}
         aria-current={props.isShown ? "page" : undefined}
         onClick={props.onOpen}
       >
         {chat.title}
       </button>
+      {card !== null && (
+        <div className={styles["card"]} style={card} aria-hidden="true">
+          {chat.title}
+          <small>{dayOf(chat.updatedAt)}</small>
+        </div>
+      )}
+      {chat.isUnread && activity === undefined && (
+        <span className={styles["unread"]} role="img" aria-label="Unread" />
+      )}
       {activity !== undefined && (
         <span
           className={styles[activity]}
@@ -57,12 +86,13 @@ export function ChatRow(props: {
           buttonLabel={`Options for ${chat.title}`}
           button="⋯"
           align="end"
-          items={chatMenu(chat, {
+          {...chatMenu(chat, props.projects, {
             rename: () => {
               setRenaming(true);
             },
             remove: props.onDelete,
             flag: props.onFlag,
+            move: props.onMove,
           })}
         />
       </div>

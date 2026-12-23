@@ -49,6 +49,8 @@ const api: Api = {
     open: (chatId) => call(CHANNELS.chatsOpen, { chatId }),
     rename: (chatId, title) => call(CHANNELS.chatsRename, { chatId, title }),
     delete: (chatId) => call(CHANNELS.chatsDelete, { chatId }),
+    setProject: (chatId, projectId) =>
+      call(CHANNELS.chatsSetProject, { chatId, projectId }),
     setFlag: (chatId, flag, value) =>
       call(CHANNELS.chatsSetFlag, { chatId, flag, value }),
     stop: (chatId) => call(CHANNELS.chatsStop, { chatId }),

@@ -107,8 +107,23 @@ export class ChatService {
     if (!added.ok) return added;
     const { chatId } = added.value;
     this.save(added.value, title);
+    this.deps.history.change(chatId, { isScheduled: true });
     const sent = await this.send(chatId, prompt);
     return sent.ok ? ok({ chatId }) : sent;
+  }
+
+  /** The project's instructions apply from the chat's next start (F19). */
+  async moveToProject(
+    chatId: string,
+    projectId: string | null,
+  ): Promise<Result<void>> {
+    if (projectId !== null) {
+      const found = await this.deps.projects.get(projectId);
+      if (!found.ok) return found;
+    }
+    const chat = this.chats.get(chatId);
+    if (chat !== undefined) this.chats.set(chatId, { ...chat, projectId });
+    return this.deps.history.setProject(chatId, projectId);
   }
 
   /** In a turn, which includes waiting for an approval. */

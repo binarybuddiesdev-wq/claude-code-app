@@ -23,6 +23,9 @@ export interface MenuItem {
   readonly isSeparated?: boolean;
   /** A small tag after the label. */
   readonly badge?: string;
+  /** A key that picks it while the menu is open; "Backspace" or one letter. */
+  readonly shortcut?: string;
+  readonly isDanger?: boolean;
   /** Does something, rather than being one of a set of choices. */
   readonly isAction?: boolean;
   readonly onSelect: () => void;
@@ -36,10 +39,14 @@ export function Menu(props: {
   readonly button: ReactNode;
   readonly items: readonly MenuItem[];
   readonly heading?: string;
+  /** Rows after the submenus. */
+  readonly tail?: readonly MenuItem[];
   /** Further lists, each opened beside this one from a row showing its value. */
   readonly submenus?: readonly {
     readonly label: string;
     readonly value: string;
+    /** A line is drawn above its row. */
+    readonly isSeparated?: boolean;
     /** Says what the choice means. */
     readonly note?: string;
     readonly items: readonly MenuItem[];
@@ -47,6 +54,8 @@ export function Menu(props: {
   readonly opens?: "up" | "down";
   /** Placed over the page, so no scrolling parent cuts it off. */
   readonly isFloating?: boolean;
+  /** A floating list that opens to the right of its button. */
+  readonly isBeside?: boolean;
   readonly triggerClass?: string | undefined;
   readonly onOpen?: () => void;
   /** Which edge of the button the list lines up with. */
@@ -80,9 +89,15 @@ export function Menu(props: {
     const height = panel.offsetHeight;
     const top =
       below + height > window.innerHeight - 8 ? button.top - height - 4 : below;
+    if (props.isBeside === true) {
+      const level = Math.min(button.top - 4, window.innerHeight - height - 8);
+      panel.style.top = `${String(Math.max(level, 8))}px`;
+      panel.style.left = `${String(button.right + 12)}px`;
+      return;
+    }
     panel.style.top = `${String(Math.max(top, 8))}px`;
     panel.style.right = `${String(window.innerWidth - button.right)}px`;
-  }, [isOpen, props.isFloating]);
+  }, [isOpen, props.isFloating, props.isBeside]);
 
   // Level with its row, and on whichever side of the list has room.
   useLayoutEffect(() => {
@@ -132,6 +147,16 @@ export function Menu(props: {
       enter();
       return;
     }
+    const picked = [...props.items, ...(props.tail ?? [])].find(
+      (item) => item.shortcut?.toLowerCase() === event.key.toLowerCase(),
+    );
+    if (picked !== undefined && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      picked.onSelect();
+      return;
+    }
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step === undefined) return;
     event.preventDefault();
@@ -151,7 +176,13 @@ export function Menu(props: {
       }
       title={item.hint}
       autoFocus={isFirst}
-      className={item.isSeparated === true ? styles["separated"] : undefined}
+      aria-keyshortcuts={item.shortcut}
+      className={[
+        item.isSeparated === true && styles["separated"],
+        item.isDanger === true && styles["danger"],
+      ]
+        .filter(Boolean)
+        .join(" ")}
       onClick={() => {
         close();
         item.onSelect();
@@ -167,6 +198,11 @@ export function Menu(props: {
       </span>
       {item.detail !== undefined && (
         <span className={styles["detail"]}>{item.detail}</span>
+      )}
+      {item.shortcut !== undefined && (
+        <span className={styles["detail"]} aria-hidden="true">
+          {item.shortcut}
+        </span>
       )}
       {item.isSelected === true && <Icon name="check" />}
     </button>
@@ -203,6 +239,7 @@ export function Menu(props: {
             (props.opens === "up" || isFlipped) && styles["up"],
             props.align === "end" && styles["end"],
             props.isFloating === true && styles["floating"],
+            props.isBeside === true && styles["beside"],
           ]
             .filter(Boolean)
             .join(" ")}
@@ -233,7 +270,12 @@ export function Menu(props: {
               role="menuitem"
               aria-haspopup="menu"
               aria-expanded={at === index}
-              className={styles["more"]}
+              className={[
+                styles["more"],
+                each.isSeparated === true && styles["separated"],
+              ]
+                .filter(Boolean)
+                .join(" ")}
               onMouseEnter={() => {
                 setAt(index);
               }}
@@ -247,6 +289,13 @@ export function Menu(props: {
               <Icon name="forward" />
             </button>
           ))}
+          <div
+            onMouseEnter={() => {
+              setAt(null);
+            }}
+          >
+            {props.tail?.map((item) => row(item, false))}
+          </div>
         </div>
       )}
       {isOpen && submenu !== undefined && (

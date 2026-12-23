@@ -239,6 +239,8 @@ export interface ChatRecord extends Pick<
   readonly sessionLost: boolean;
   readonly isPinned: boolean;
   readonly isArchived: boolean;
+  readonly isUnread: boolean;
+  readonly isScheduled: boolean;
   readonly projectId: string | null;
 }
 

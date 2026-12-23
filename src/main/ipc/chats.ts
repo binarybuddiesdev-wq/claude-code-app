@@ -9,6 +9,7 @@ import {
   ChatCreateRequestSchema,
   ChatFlagRequestSchema,
   ChatIdRequestSchema,
+  ChatProjectRequestSchema,
   ChatRenameRequestSchema,
   ChatSearchRequestSchema,
   SendRequestSchema,
@@ -37,6 +38,9 @@ export function registerChatChannels(
   );
   handle(CHANNELS.chatsSetFlag, ChatFlagRequestSchema, (request) =>
     history.setFlag(request.chatId, request.flag, request.value),
+  );
+  handle(CHANNELS.chatsSetProject, ChatProjectRequestSchema, (request) =>
+    chats.moveToProject(request.chatId, request.projectId),
   );
   handle(CHANNELS.chatsCreate, ChatCreateRequestSchema, (request) =>
     chats.create(request.folderId, request.projectId),

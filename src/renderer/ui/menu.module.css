@@ -176,3 +176,29 @@
 .list.floating:not(:hover) button[aria-checked="true"] {
   background: var(--bg-menu-hover);
 }
+
+.list button.danger {
+  color: var(--danger);
+}
+
+.list button[aria-checked="true"] > svg {
+  color: var(--blue);
+}
+
+.list.floating.beside {
+  width: 248px;
+}
+
+.list.floating.beside .more {
+  margin-top: 0;
+  border-top: 0;
+  border-radius: var(--radius-sm);
+}
+
+.list.floating.beside .more.separated {
+  margin-top: 9px;
+}
+
+.list.floating.beside svg {
+  color: var(--text-muted);
+}

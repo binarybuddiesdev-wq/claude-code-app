@@ -4,10 +4,8 @@ import { ERROR_MESSAGES } from "../features/health/error-messages";
 import { HealthScreen } from "../features/health/HealthScreen";
 import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
-import { PluginsPage } from "../features/plugins/PluginsPage";
 import { ProjectPage } from "../features/projects/ProjectPage";
 import { ProjectsPage } from "../features/projects/ProjectsPage";
-import { ScheduledPage } from "../features/scheduled/ScheduledPage";
 import { SearchDialog } from "../features/search/SearchDialog";
 import { TopBar } from "../features/sidebar/TopBar";
 import { LazySettings } from "../features/settings/lazy-settings";
@@ -16,6 +14,7 @@ import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
 import { applyCodeThemes, DARK_THEMES, LIGHT_THEMES } from "../ui/code-themes";
 import styles from "./app.module.css";
+import { LazyPlugins, LazyScheduled } from "./lazy-pages";
 import { handleSingleKey } from "./single-key";
 import { ChatScreen } from "./ChatScreen";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -184,6 +183,8 @@ export function App({ store }: { readonly store: AppStore }) {
               store.loadAccount();
             }}
             chats={chats}
+            projects={projects}
+            onMove={store.setProject}
             page={page}
             activity={activity}
             shownChatId={chatId}
@@ -212,6 +213,8 @@ export function App({ store }: { readonly store: AppStore }) {
                   onRename={store.renameChat}
                   onDelete={store.deleteChats}
                   onFlag={store.setFlag}
+                  projects={projects}
+                  onMove={store.setProject}
                 />
               ))}
             {shownTitle !== null && folder !== null && (
@@ -250,15 +253,19 @@ export function App({ store }: { readonly store: AppStore }) {
               onDelete={store.deleteProject}
             />
           ) : page === "scheduled" ? (
-            <ScheduledPage
-              tasks={tasks}
-              folders={store.folders}
-              onSave={store.saveSchedule}
-              onRun={store.runSchedule}
-              onDelete={store.deleteSchedule}
-            />
+            <Suspense fallback={null}>
+              <LazyScheduled
+                tasks={tasks}
+                folders={store.folders}
+                onSave={store.saveSchedule}
+                onRun={store.runSchedule}
+                onDelete={store.deleteSchedule}
+              />
+            </Suspense>
           ) : page === "plugins" ? (
-            <PluginsPage store={store.plugins} />
+            <Suspense fallback={null}>
+              <LazyPlugins store={store.plugins} />
+            </Suspense>
           ) : page !== "chat" ? (
             <ProjectsPage
               projects={projects}

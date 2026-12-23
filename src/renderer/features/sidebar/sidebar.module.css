@@ -239,3 +239,59 @@
   font-size: inherit;
   text-transform: capitalize;
 }
+
+.card {
+  position: fixed;
+  z-index: 30;
+  width: 240px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  animation: appear 0.15s 0.4s both;
+}
+
+.card small {
+  display: block;
+  color: var(--text-muted);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.unread {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.labelRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.filter,
+.filtered {
+  padding-bottom: 4px;
+}
+
+.filter {
+  opacity: 0;
+}
+
+.list:hover .filter,
+.filter:focus-within {
+  opacity: 1;
+}
+
+.filtered svg {
+  color: var(--blue);
+}

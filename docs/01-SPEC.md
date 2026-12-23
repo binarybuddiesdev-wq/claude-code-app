@@ -280,6 +280,14 @@ and plan that `claude auth status` reports, asked when the page or the account m
 and kept only in memory. What belongs to claude.ai opens there in the browser. The account
 menu is headed by the email and also has Help and View all plans.
 
+### F29 · The chat list
+A chat's menu, as the desktop app's: Pin (P), Mark as unread (U), Rename (R), Move to
+project, Archive (A), Delete (Backspace); the letters work while the menu is open. A reply
+that arrives while its chat is not shown marks it unread, and opening it clears that.
+Recents has a filter: Status (Active, Archived, All), Last activity (All, 1, 3, 7, 30
+days), Scheduled (Shown, Hidden), Group by (None, Date, Project), Sort by (Last activity,
+Created, Name), remembered on this PC. Pointing at a chat shows its title and date.
+
 ## 8. Later features (agreed, not in the first release)
 
 `@file` suggestions in the input; a task-list panel; several chats
