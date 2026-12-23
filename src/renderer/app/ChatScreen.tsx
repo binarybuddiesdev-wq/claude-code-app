@@ -33,6 +33,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const effort = useSelector(store, (state) => state.effort);
   const catalog = useSelector(store, (state) => state.catalog);
   const isNew = items.length === 0;
+  const isIncognito = useSelector(store, (state) => state.isIncognito);
   const project = useSelector(store, (state) => state.project);
   const draft = useSelector(store, (state) => state.draft);
   const attachments = useSelector(store, (state) => state.attachments);
@@ -104,8 +105,15 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
       <main className={styles["start"]}>
         <div className={styles["newChat"]}>
           <h1 className={styles["greeting"]}>
-            {greeting(new Date(), name, pick)}
+            {isIncognito
+              ? "You're incognito"
+              : greeting(new Date(), name, pick)}
           </h1>
+          {isIncognito && (
+            <p className={styles["status"]}>
+              This chat is not saved, listed or searchable
+            </p>
+          )}
           {project !== null && (
             <p className={styles["status"]}>In project {project.name}</p>
           )}

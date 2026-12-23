@@ -28,6 +28,13 @@ const FORBIDDEN = [
 ];
 
 describe("buildArgs", () => {
+  it("keeps no transcript of an incognito chat (F31)", () => {
+    expect(buildArgs(start)).not.toContain("--no-session-persistence");
+    expect(buildArgs({ ...start, isIncognito: true })).toContain(
+      "--no-session-persistence",
+    );
+  });
+
   it("passes a chosen effort, and none by default (F10)", () => {
     expect(buildArgs(start)).not.toContain("--effort");
     expect(buildArgs({ ...start, effort: "high" }).join(" ")).toContain(

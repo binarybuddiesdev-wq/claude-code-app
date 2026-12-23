@@ -2,6 +2,7 @@ import { useEffect, Suspense } from "react";
 import { TrustDialog } from "../features/folders/TrustDialog";
 import { ERROR_MESSAGES } from "../features/health/error-messages";
 import { HealthScreen } from "../features/health/HealthScreen";
+import { IncognitoButton } from "../features/chat/IncognitoButton";
 import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
 import { ProjectPage } from "../features/projects/ProjectPage";
@@ -62,6 +63,7 @@ export function App({ store }: { readonly store: AppStore }) {
   const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
   const chatKey = useSelector(store, (state) => state.chatId ?? "new");
+  const isIncognito = useSelector(store, (state) => state.isIncognito);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -221,6 +223,12 @@ export function App({ store }: { readonly store: AppStore }) {
               <span className={styles["folder"]} title={folder.path}>
                 {folder.name}
               </span>
+            )}
+            {page === "chat" && (isIncognito || chatKey === "new") && (
+              <IncognitoButton
+                isOn={isIncognito}
+                onToggle={store.toggleIncognito}
+              />
             )}
           </header>
           {health.isOutdated && !isWarningDismissed && (

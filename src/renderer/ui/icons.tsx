@@ -40,6 +40,8 @@ const PATHS = {
   help: "M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2zM6.2 6.2a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.6-.8 1.2M8 11.3v.1",
   plans: "M2.5 4l1 1 2-2M2.5 9l1 1 2-2M8 4h6M8 9h6M8 13h6",
   filter: "M2.5 4.5h11M4.5 8h7M6.5 11.5h3",
+  ghost:
+    "M3.5 13.5V7a4.500 4.500 0 0 1 9 0v6.5l-2.25-1.5-2.25 1.5-2.25-1.5ZM6 7h.01M10 7h.01",
 } as const;
 
 export function Icon({ name }: { readonly name: keyof typeof PATHS }) {

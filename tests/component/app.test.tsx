@@ -1456,6 +1456,26 @@ describe("the chat menu (F29)", () => {
   });
 });
 
+describe("incognito (F31)", () => {
+  it("creates the chat as incognito and deletes it on leaving", async () => {
+    const api = new FakeApi();
+    const { user } = await open(api);
+
+    await user.click(button("Incognito chat"));
+    await user.type(
+      screen.getByRole("textbox", { name: "Message" }),
+      "secret{Enter}",
+    );
+    await user.click(button("New"));
+
+    expect(api.calls).toContain("chats.create null incognito");
+    await waitFor(() => {
+      expect(api.calls).toContain(`chats.delete ${CHAT_ID}`);
+    });
+    expect(button("Incognito chat").getAttribute("aria-pressed")).toBe("false");
+  });
+});
+
 describe("Account settings (F28)", () => {
   const openAccount = async () => {
     const context = await chatting();

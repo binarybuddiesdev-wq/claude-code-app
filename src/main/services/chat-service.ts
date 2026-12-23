@@ -66,6 +66,8 @@ interface OpenChat extends SessionChat {
   readonly projectId: string | null;
   /** It has had a message, so it is in the history. */
   readonly isSaved: boolean;
+  /** Never goes in the history, and is discarded when left (F31). */
+  readonly isIncognito?: boolean;
 }
 
 /** The chats in use. Saved ones can be opened again from the history. */
@@ -87,9 +89,10 @@ export class ChatService {
   async create(
     folderId: string | null,
     projectId: string | null = null,
+    isIncognito = false,
   ): Promise<Result<{ chatId: string }>> {
     const request = ++this.requests;
-    const added = await this.add(folderId, projectId);
+    const added = await this.add(folderId, projectId, isIncognito);
     if (!added.ok) return added;
     const { chatId } = added.value;
     // A slow, older request must not stop the process of a newer one.
@@ -135,6 +138,7 @@ export class ChatService {
   private async add(
     folderId: string | null,
     projectId: string | null,
+    isIncognito = false,
   ): Promise<Result<OpenChat>> {
     const found = await this.place(folderId);
     if (!found.ok) return found;
@@ -155,6 +159,7 @@ export class ChatService {
       addDir: addDir.value,
       isResume: false,
       isSaved: false,
+      isIncognito,
       mode,
       model,
       effort,
@@ -165,8 +170,12 @@ export class ChatService {
 
   /** At quit: the chat started ahead leaves nothing behind. */
   async close(): Promise<void> {
-    if (this.unused !== undefined) {
-      await this.deps.attachments.discard(this.unused);
+    const left = [...this.chats.values()].filter((chat) => chat.isIncognito);
+    for (const chatId of new Set([
+      ...left.map((chat) => chat.chatId),
+      ...(this.unused === undefined ? [] : [this.unused]),
+    ])) {
+      await this.deps.attachments.discard(chatId);
     }
   }
 
@@ -331,6 +340,8 @@ export class ChatService {
   }
 
   async delete(chatId: string): Promise<Result<void>> {
+    const chat = this.chats.get(chatId);
+    if (chat?.isIncognito === true) return this.discard(chatId);
     // Before the first wait, so no send or open can start it again.
     this.deleting.add(chatId);
     // Released first, so what the dying process says is saved before the folder goes.
@@ -341,6 +352,16 @@ export class ChatService {
     const removed = await this.deps.history.remove(chatId);
     if (!removed.ok) this.deleting.delete(chatId);
     return removed;
+  }
+
+  /** Nothing of an incognito chat stays behind (F31). */
+  private async discard(chatId: string): Promise<Result<void>> {
+    this.deleting.add(chatId);
+    await this.deps.manager.release(chatId);
+    this.chats.delete(chatId);
+    await this.sending.get(chatId);
+    await this.deps.attachments.discard(chatId);
+    return ok(undefined);
   }
 
   /** Nothing to add for no project, one since deleted, or empty text. */
@@ -428,7 +449,7 @@ export class ChatService {
   /** Puts the chat in the history with its first message. */
   private save(chat: OpenChat, title: string): void {
     const current = this.chats.get(chat.chatId) ?? chat;
-    if (current.isSaved) return;
+    if (current.isSaved || current.isIncognito === true) return;
     this.chats.set(chat.chatId, { ...current, isSaved: true });
     const { chatId, sessionId, folderId, projectId, mode, model, effort } =
       current;

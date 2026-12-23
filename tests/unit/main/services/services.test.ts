@@ -194,6 +194,21 @@ describe("ChatService with the real session manager", () => {
     };
   }
 
+  it("keeps nothing of an incognito chat (F31)", async () => {
+    const { service, started, chatStore, attachments } = await setup();
+    const discard = vi.spyOn(attachments, "discard");
+    const made = await service.create(null, null, true);
+    const chatId = made.ok ? made.value.chatId : "";
+
+    await service.send(chatId, "secret");
+
+    expect(started.at(-1)?.start.isIncognito).toBe(true);
+    expect(await chatStore.list()).toEqual({ ok: true, value: [] });
+    expect(await service.delete(chatId)).toMatchObject({ ok: true });
+    expect(discard).toHaveBeenCalledWith(chatId);
+    expect(await service.send(chatId, "again")).toMatchObject({ ok: false });
+  });
+
   it("refuses an untrusted folder and starts no process (S29)", async () => {
     const { service, folderId, started } = await setup();
 

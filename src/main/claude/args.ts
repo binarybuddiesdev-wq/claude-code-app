@@ -37,6 +37,7 @@ export function buildArgs(start: SessionStart): string[] {
     start.mode,
     start.isResume ? "--resume" : "--session-id",
     start.sessionId,
+    ...(start.isIncognito === true ? ["--no-session-persistence"] : []),
     ...(start.model === "default" ? [] : ["--model", start.model]),
     ...(start.effort === "default" ? [] : ["--effort", start.effort]),
     ...(start.addDir === undefined ? [] : ["--add-dir", start.addDir]),

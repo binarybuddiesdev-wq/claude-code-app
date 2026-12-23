@@ -295,6 +295,12 @@ file, never over an existing one. Desktop app: the space chats take; "Keep runni
 system tray" (off by default), where closing the window hides it and denies open approvals
 (S23); "Quick entry shortcut" (off by default), Ctrl+Alt+Space brings the window forward.
 
+### F31 · Incognito chat
+A ghost button on the new-chat screen starts a chat that is not kept: it is not in the
+sidebar, search, history or export, Claude Code is started with
+`--no-session-persistence`, and leaving it (or quitting) removes its attachments. If its
+process has to start again, the earlier messages are lost and the chat says so.
+
 ## 8. Later features (agreed, not in the first release)
 
 `@file` suggestions in the input; a task-list panel; several chats

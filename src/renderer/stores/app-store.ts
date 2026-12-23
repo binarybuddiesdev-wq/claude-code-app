@@ -69,6 +69,8 @@ export interface AppState {
   readonly activity: Readonly<Record<string, Activity>>;
   /** The shown chat cannot be continued (F9). */
   readonly isReadOnly: boolean;
+  /** The shown, or next, chat is not kept (F31). */
+  readonly isIncognito: boolean;
   /** Chosen for the next message (F7). */
   readonly attachments: readonly Attachment[];
   readonly attachError: AppErrorCode | null;
@@ -111,6 +113,7 @@ const initial: AppState = {
   found: null,
   activity: {},
   isReadOnly: false,
+  isIncognito: false,
   attachments: [],
   attachError: null,
   theme: "system",
@@ -161,15 +164,19 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const { folder, project } = getState();
     const folderId = folder?.folderId ?? null;
     const projectId = project?.projectId ?? null;
+    const { isIncognito } = getState();
     return {
       folderId,
       projectId,
-      key: `${String(folderId)} ${String(projectId)}`,
+      isIncognito,
+      key: `${String(folderId)} ${String(projectId)} ${String(isIncognito)}`,
     };
   };
 
   /** Counts changes of the shown chat, so a slow answer cannot replace a later one. */
   let view = 0;
+  /** The incognito chat that has a message, to discard when it is left. */
+  let incognitoId: string | undefined;
 
   async function loadChats(): Promise<void> {
     const listed = await api.chats.list();
@@ -204,8 +211,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   }
 
   function prepare(): void {
-    const { folderId, projectId, key } = target();
-    const created = api.chats.create(folderId, projectId);
+    const { folderId, projectId, isIncognito, key } = target();
+    const created = api.chats.create(folderId, projectId, isIncognito);
     ahead = { key, created };
     void created.then(loadCatalog);
   }
@@ -228,7 +235,9 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const prepared = ahead?.key === key ? ahead.created : undefined;
     ahead = undefined;
     const result = await prepared;
-    return result?.ok === true ? result : api.chats.create(folderId, projectId);
+    return result?.ok === true
+      ? result
+      : api.chats.create(folderId, projectId, getState().isIncognito);
   }
 
   function apply(events: readonly ChatEvent[]): void {
@@ -260,7 +269,9 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     if (event.kind === "turn_end") {
       // A reply you were not looking at is marked until the chat is opened.
       if (chatId === getState().chatId) void loadChats();
-      else void setFlag([chatId], "isUnread", true);
+      else if (getState().chats.some((chat) => chat.chatId === chatId)) {
+        void setFlag([chatId], "isUnread", true);
+      }
     }
     if (chatId !== getState().chatId) return;
     // Deltas are batched per frame; anything else applies them first, in order.
@@ -485,8 +496,12 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         return;
       }
       chatId = created.value.chatId;
+      if (getState().isIncognito) incognitoId = chatId;
       if (at === view) {
-        const trail = replace(getState().trail, { page: "chat", chatId });
+        // Not on the way back: an incognito chat is gone once it is left.
+        const trail = getState().isIncognito
+          ? getState().trail
+          : replace(getState().trail, { page: "chat", chatId });
         setState({ chatId, trail });
       }
     }
@@ -582,8 +597,25 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   async function newChat(): Promise<void> {
     visitPlace({ page: "chat", chatId: null });
-    setState({ project: null });
+    setState({ project: null, isIncognito: false });
     await showNewChat();
+  }
+
+  /** Turns the chat about to be started into one that is not kept, or back. */
+  async function toggleIncognito(): Promise<void> {
+    const isIncognito = !getState().isIncognito;
+    setState({ isIncognito });
+    if (getState().chatId === null) prepare();
+    else await showNewChat();
+  }
+
+  function discardIncognito(): void {
+    const chatId = incognitoId;
+    incognitoId = undefined;
+    if (chatId === undefined) return;
+    void api.chats.delete(chatId).then((done) => {
+      if (!done.ok) report(done.error);
+    });
   }
 
   async function loadSchedules(): Promise<void> {
@@ -649,6 +681,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   async function showNewChat(): Promise<void> {
     view += 1;
+    // Leaving a sent incognito chat ends incognito; an unsent one keeps it.
+    if (incognitoId !== undefined && getState().chatId !== null) {
+      setState({ isIncognito: false });
+    }
+    discardIncognito();
     dropAttachments();
     waiting = [];
     setState({ chatId: null, chat: emptyChat, isReadOnly: false });
@@ -670,6 +707,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   async function showChat(chatId: string): Promise<void> {
     if (chatId === getState().chatId) return;
     const at = ++view;
+    discardIncognito();
+    setState({ isIncognito: false });
     waiting = [];
     dropAttachments();
     // Until the answer, events are left out: the answer holds them all.
@@ -802,6 +841,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       void setFlag(chatIds, flag, value),
     setProject: (chatId: string, projectId: string | null) =>
       void setProject(chatId, projectId),
+    toggleIncognito: () => void toggleIncognito(),
     editMessage: (text: string) => {
       setState({ draft: { id: (getState().draft?.id ?? 0) + 1, text } });
     },

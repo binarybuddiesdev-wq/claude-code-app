@@ -57,6 +57,8 @@ export interface SessionStart {
   readonly addDir: string | undefined;
   /** Asked about the plan only: the user's hooks and servers are not started. */
   readonly isUsageOnly?: boolean;
+  /** An incognito chat: Claude Code keeps no transcript of it (F31). */
+  readonly isIncognito?: boolean;
   /** A project's standing instructions (F19). */
   readonly instructions?: string;
 }
@@ -188,6 +190,7 @@ export interface EventSink {
 
 export interface SessionChat {
   readonly chatId: string;
+  readonly isIncognito?: boolean;
   readonly instructions?: string;
   readonly sessionId: string;
   readonly cwd: string;

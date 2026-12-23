@@ -309,3 +309,8 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
 
 Prints JSON. Read: `loggedIn`, `email`, `orgName`, `orgId`, `subscriptionType`. The other
 fields, which include folders on this PC, are dropped. No token is printed.
+
+## Incognito chats
+
+`--no-session-persistence` ("Don't save sessions to disk; they can't be resumed (only
+works with --print)", `claude --help`, 2.1.355) is added for an incognito chat (F31).

@@ -80,6 +80,7 @@ export const FolderIdRequestSchema = z.strictObject({ folderId: z.uuid() });
 export const ChatCreateRequestSchema = z.strictObject({
   folderId: z.uuid().nullable(),
   projectId: z.uuid().nullable().default(null),
+  isIncognito: z.boolean().default(false),
 });
 export const ProjectSaveRequestSchema = z.strictObject({
   /** Null makes a new project. */
@@ -396,6 +397,7 @@ export interface Api {
     create(
       folderId: string | null,
       projectId?: string | null,
+      isIncognito?: boolean,
     ): Promise<Result<{ readonly chatId: string }>>;
     send(
       chatId: string,
