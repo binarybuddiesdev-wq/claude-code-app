@@ -53,13 +53,14 @@ export function Menu(props: {
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
   const submenu = at === null ? undefined : props.submenus?.[at];
 
-  // Measured before painting: a list with no room below opens upwards.
+  // Measured before painting, and again when rows arrive while it is open: a list
+  // with no room below opens upwards.
   useLayoutEffect(() => {
     const box = list.current?.getBoundingClientRect();
     const clip = list.current?.closest("[data-scroll]");
     const bottom = clip?.getBoundingClientRect().bottom ?? window.innerHeight;
     if (box !== undefined && box.bottom > bottom) setFlipped(true);
-  }, [isOpen]);
+  }, [isOpen, props.items.length, props.submenus?.length]);
 
   // Level with its row, and on whichever side of the list has room.
   useLayoutEffect(() => {
