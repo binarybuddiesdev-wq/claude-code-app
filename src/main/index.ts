@@ -23,6 +23,9 @@ import { registerChatChannels } from "./ipc/chats";
 import { registerFolderChannels } from "./ipc/folders";
 import { createInventoryReader, runPluginList } from "./claude/inventory";
 import { registerPluginChannels } from "./ipc/plugins";
+import { registerScheduleChannels } from "./ipc/schedules";
+import { ScheduleService } from "./services/schedule-service";
+import { FileScheduleStore } from "./store/schedule-store";
 import { registerProjectChannels } from "./ipc/projects";
 import { FileProjectStore } from "./store/project-store";
 import { ProjectService } from "./services/project-service";
@@ -177,21 +180,30 @@ function main(): void {
   registerHealthChannels(handle, new HealthService(locator));
   registerFolderChannels(handle, new FolderService(folders, dialogs));
   registerChatChannels(handle, chats, history);
-  registerPluginChannels(
-    handle,
-    createInventoryReader({
-      locator,
-      workspace,
-      timers: systemTimers,
-      factoryFor,
-      pluginList: (executable, cwd) =>
-        __E2E__
-          ? Promise.resolve(
-              '[{"id":"sample@market","version":"1.0.0","enabled":true}]',
-            )
-          : runPluginList(executable, cwd, process.env),
-    }),
-  );
+  const inventory = createInventoryReader({
+    locator,
+    workspace,
+    timers: systemTimers,
+    factoryFor,
+    pluginList: (executable, cwd, signal) =>
+      __E2E__
+        ? Promise.resolve(
+            '[{"id":"sample@market","version":"1.0.0","enabled":true}]',
+          )
+        : runPluginList(executable, cwd, process.env, signal),
+  });
+  registerPluginChannels(handle, inventory);
+  const schedules = new ScheduleService({
+    store: new FileScheduleStore(
+      join(app.getPath("userData"), "schedules.json"),
+    ),
+    folders,
+    chats,
+    clock: systemClock,
+    timers: systemTimers,
+  });
+  registerScheduleChannels(handle, schedules);
+  void schedules.start();
   registerProjectChannels(handle, new ProjectService(projects, folders));
   registerAttachmentChannels(handle, attachments, dialogs);
   const applyTheme = (theme: Theme) => {
@@ -209,8 +221,9 @@ function main(): void {
   app.on("before-quit", (event) => {
     if (isDisposed) return;
     event.preventDefault();
-    void manager
-      .disposeAll()
+    // Nothing may start a process from here on.
+    schedules.stop();
+    void Promise.all([manager.disposeAll(), inventory.dispose()])
       .then(() => chats.close())
       .then(() => chatStore.list())
       .finally(() => {

@@ -14,6 +14,12 @@ const api: Api = {
     listRecent: () => call(CHANNELS.foldersListRecent),
     trust: (folderId) => call(CHANNELS.foldersTrust, { folderId }),
   },
+  schedules: {
+    list: () => call(CHANNELS.schedulesList),
+    save: (draft) => call(CHANNELS.schedulesSave, draft),
+    delete: (taskId) => call(CHANNELS.schedulesDelete, { taskId }),
+    run: (taskId) => call(CHANNELS.schedulesRun, { taskId }),
+  },
   plugins: {
     list: () => call(CHANNELS.pluginsList),
   },

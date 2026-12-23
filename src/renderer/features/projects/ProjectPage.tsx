@@ -1,12 +1,8 @@
 import { useState } from "react";
-import type {
-  ChatSummary,
-  Folder,
-  Project,
-  ProjectDraft,
-} from "../../../shared/ipc";
+import type { ChatSummary, Project, ProjectDraft } from "../../../shared/ipc";
 import { Dialog } from "../../ui/Dialog";
 import { ago } from "../chats/ago";
+import type { FolderActions } from "../folders/folder-actions";
 import { ProjectForm } from "./ProjectForm";
 import styles from "./projects.module.css";
 
@@ -15,7 +11,7 @@ export function ProjectPage(props: {
   readonly chats: readonly ChatSummary[];
   readonly onOpenChat: (chatId: string) => void;
   readonly onNewChat: (project: Project) => void;
-  readonly onPickFolder: () => Promise<Folder | null>;
+  readonly folders: FolderActions;
   readonly onSave: (draft: ProjectDraft) => Promise<Project | undefined>;
   readonly onDelete: (projectId: string) => void;
 }) {
@@ -61,7 +57,7 @@ export function ProjectPage(props: {
           <ProjectForm
             project={project}
             submit="Save"
-            onPickFolder={props.onPickFolder}
+            folders={props.folders}
             onSave={(draft) => {
               void props.onSave(draft).then((saved) => {
                 if (saved !== undefined) setEditing(false);

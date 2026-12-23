@@ -213,6 +213,9 @@ The app installs and signs in to nothing.
 ### F21 · Scheduled messages
 A saved prompt that the app sends on a schedule into a new chat, only while the app is
 open. A request for approval waits for the user like any other.
+A task runs every hour, day or week at a set time, or with "Run now". A time missed while the
+app was closed is skipped. A task whose last chat is still busy or waiting is not started
+again. The chat uses the default model and mode; a folder must be trusted.
 
 ### F22 · The add menu
 The "+" button opens "Upload" (Ctrl+U) and "Add folder".

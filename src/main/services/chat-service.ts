@@ -89,6 +89,38 @@ export class ChatService {
     projectId: string | null = null,
   ): Promise<Result<{ chatId: string }>> {
     const request = ++this.requests;
+    const added = await this.add(folderId, projectId);
+    if (!added.ok) return added;
+    const { chatId } = added.value;
+    // A slow, older request must not stop the process of a newer one.
+    if (request === this.requests) await this.warm(added.value);
+    return ok({ chatId });
+  }
+
+  /** A scheduled message in its own chat; the one started ahead is left alone (F21). */
+  async run(
+    folderId: string | null,
+    prompt: string,
+    title: string,
+  ): Promise<Result<{ chatId: string }>> {
+    const added = await this.add(folderId, null);
+    if (!added.ok) return added;
+    const { chatId } = added.value;
+    this.save(added.value, title);
+    const sent = await this.send(chatId, prompt);
+    return sent.ok ? ok({ chatId }) : sent;
+  }
+
+  /** In a turn, which includes waiting for an approval. */
+  isBusy(chatId: string): boolean {
+    const state = this.deps.manager.find(chatId)?.state;
+    return state !== undefined && BUSY[state] !== undefined;
+  }
+
+  private async add(
+    folderId: string | null,
+    projectId: string | null,
+  ): Promise<Result<OpenChat>> {
     const found = await this.place(folderId);
     if (!found.ok) return found;
     const chatId = crypto.randomUUID();
@@ -113,9 +145,7 @@ export class ChatService {
       effort,
     };
     this.chats.set(chatId, chat);
-    // A slow, older request must not stop the process of a newer one.
-    if (request === this.requests) await this.warm(chat);
-    return ok({ chatId });
+    return ok(chat);
   }
 
   /** At quit: the chat started ahead leaves nothing behind. */

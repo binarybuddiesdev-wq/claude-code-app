@@ -785,3 +785,52 @@ describe("message times (F18)", () => {
     });
   });
 });
+
+describe("a scheduled run (F21)", () => {
+  it("has its own chat and leaves the one started ahead", async () => {
+    const workspace = new FakeWorkspace();
+    const { factory, started } = fakeTransports();
+    const sink = new FakeEventSink();
+    const history = new ChatHistory(
+      new FileChatStore(mkdtempSync(join(tmpdir(), "history-"))),
+      new FakeClock(),
+      sink,
+    );
+    const service = new ChatService({
+      attachments: new FileAttachments(
+        mkdtempSync(join(tmpdir(), "attached-")),
+        () => "data:thumb",
+      ),
+      folders: new FakeFolderStore(),
+      projects: new FileProjectStore(
+        join(mkdtempSync(join(tmpdir(), "projects-")), "projects.json"),
+        new FakeClock(),
+      ),
+      workspace,
+      settings: new FakeSettingsStore(),
+      files: new FakeTextFiles(),
+      locator: new FakeLocator(),
+      manager: new DefaultSessionManager(
+        () => factory,
+        new FakeLogger(),
+        new FakeTimers(),
+      ),
+      sink,
+      history,
+    });
+    const ahead = await service.create(null);
+
+    const run = await service.run(null, "Summarise", "Brief");
+
+    expect(run.ok && ahead.ok && run.value.chatId).not.toBe(
+      ahead.ok && ahead.value.chatId,
+    );
+    expect(started[0]?.isKilled).toBe(false);
+    expect(started[1]?.written.join()).toContain("Summarise");
+    expect(service.isBusy(run.ok ? run.value.chatId : "")).toBe(true);
+    expect(await history.list()).toMatchObject({
+      ok: true,
+      value: [{ title: "Brief" }],
+    });
+  });
+});

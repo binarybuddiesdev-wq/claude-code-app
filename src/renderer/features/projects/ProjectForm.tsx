@@ -1,13 +1,14 @@
 import { useState } from "react";
-import type { Folder, Project, ProjectDraft } from "../../../shared/ipc";
-import { Icon } from "../../ui/icons";
+import type { Project, ProjectDraft } from "../../../shared/ipc";
+import { FolderField } from "../folders/FolderField";
+import type { FolderActions } from "../folders/folder-actions";
 import styles from "./projects.module.css";
 
 /** Name, folder and instructions of a new or an existing project. */
 export function ProjectForm(props: {
   readonly project?: Project;
   readonly submit: string;
-  readonly onPickFolder: () => Promise<Folder | null>;
+  readonly folders: FolderActions;
   readonly onSave: (draft: ProjectDraft) => void;
   readonly onCancel?: () => void;
 }) {
@@ -52,31 +53,12 @@ export function ProjectForm(props: {
           }}
         />
       </label>
-      <div className={styles["folder"]}>
-        <button
-          type="button"
-          onClick={() => {
-            void props.onPickFolder().then((picked) => {
-              if (picked !== null) setFolder(picked);
-            });
-          }}
-        >
-          <Icon name="folder" />
-          {folder === null ? "Choose folder" : "Change folder"}
-        </button>
-        <span title={folder?.path}>{folder?.path ?? "No folder"}</span>
-        {folder !== null && (
-          <button
-            type="button"
-            aria-label="Remove folder"
-            onClick={() => {
-              setFolder(null);
-            }}
-          >
-            <Icon name="close" />
-          </button>
-        )}
-      </div>
+      <FolderField
+        folder={folder}
+        onPick={props.folders.pick}
+        onTrust={props.folders.trust}
+        onChange={setFolder}
+      />
       <div className={styles["actions"]}>
         {props.onCancel !== undefined && (
           <button type="button" onClick={props.onCancel}>

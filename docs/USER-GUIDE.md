@@ -29,6 +29,11 @@ chat" on a project's page starts a chat that follows them. Deleting a project ke
 Plugins in the sidebar lists the plugins, connectors and skills your Claude Code has. It is
 read-only: add, remove or sign in to them with Claude Code in a terminal.
 
+## Scheduled
+
+Scheduled sends a saved message into a new chat every hour, day or week, only while the app
+is open. Times missed while it was closed are skipped. An approval waits for you in that chat.
+
 ## Permissions
 
 The mode button under the message box decides what Claude may do without asking.

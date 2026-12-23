@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createInventoryReader,
+  type InventoryDependencies,
   parsePlugins,
 } from "../../../../src/main/claude/inventory";
 import {
@@ -22,7 +23,9 @@ const connectors = (status: string) =>
     mcpServers: [{ name: "docs", status, config: { token: "secret" } }],
   });
 
-function setup(pluginList = () => Promise.resolve(LIST)) {
+function setup(
+  pluginList: InventoryDependencies["pluginList"] = () => Promise.resolve(LIST),
+) {
   const { factory, started } = fakeTransports();
   const timers = new FakeTimers();
   const reader = createInventoryReader({
@@ -73,6 +76,24 @@ describe("the installed inventory (F20)", () => {
 
     expect(await read).toMatchObject({ ok: false });
     expect(process.isKilled).toBe(true);
+  });
+
+  it("shares one read, and ends it at quit (S22)", async () => {
+    let listed: AbortSignal | undefined;
+    const { reader, cli } = setup((_executable, _cwd, signal) => {
+      listed = signal;
+      return Promise.resolve(LIST);
+    });
+    const first = reader.read();
+    const second = reader.read();
+    const process = await cli();
+
+    await reader.dispose();
+
+    expect(await second).toBe(await first);
+    expect(process.isKilled).toBe(true);
+    expect(listed?.aborted).toBe(true);
+    expect(await reader.read()).toMatchObject({ ok: false });
   });
 
   it("does not take unreadable plugin output for none", () => {

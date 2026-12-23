@@ -1,7 +1,8 @@
 import { useState } from "react";
-import type { Folder, Project, ProjectDraft } from "../../../shared/ipc";
+import type { Project, ProjectDraft } from "../../../shared/ipc";
 import { Icon } from "../../ui/icons";
 import { ago } from "../chats/ago";
+import type { FolderActions } from "../folders/folder-actions";
 import { ProjectForm } from "./ProjectForm";
 import styles from "./projects.module.css";
 
@@ -9,7 +10,7 @@ import styles from "./projects.module.css";
 export function ProjectsPage(props: {
   readonly projects: readonly Project[];
   readonly onOpen: (projectId: string) => void;
-  readonly onPickFolder: () => Promise<Folder | null>;
+  readonly folders: FolderActions;
   readonly onSave: (draft: ProjectDraft) => Promise<Project | undefined>;
 }) {
   const [isAdding, setAdding] = useState(false);
@@ -34,7 +35,7 @@ export function ProjectsPage(props: {
         {isAdding && (
           <ProjectForm
             submit="Create project"
-            onPickFolder={props.onPickFolder}
+            folders={props.folders}
             onSave={(draft) => {
               void props.onSave(draft).then((saved) => {
                 if (saved !== undefined) props.onOpen(saved.projectId);

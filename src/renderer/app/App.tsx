@@ -6,6 +6,7 @@ import { ChatsPage } from "../features/chats/ChatsPage";
 import { PluginsPage } from "../features/plugins/PluginsPage";
 import { ProjectPage } from "../features/projects/ProjectPage";
 import { ProjectsPage } from "../features/projects/ProjectsPage";
+import { ScheduledPage } from "../features/scheduled/ScheduledPage";
 import { SearchDialog } from "../features/search/SearchDialog";
 import { TopBar } from "../features/sidebar/TopBar";
 import { SettingsDialog } from "../features/settings/SettingsDialog";
@@ -32,6 +33,7 @@ export function App({ store }: { readonly store: AppStore }) {
   const trail = useSelector(store, (state) => state.trail);
   const place = trail.places[trail.at];
   const page = place?.page ?? "chat";
+  const tasks = useSelector(store, (state) => state.tasks);
   const inventory = useSelector(store, (state) => state.inventory);
   const projects = useSelector(store, (state) => state.projects);
   const shownProject =
@@ -140,6 +142,7 @@ export function App({ store }: { readonly store: AppStore }) {
             onShowChats={store.showChats}
             onShowProjects={store.showProjects}
             onShowPlugins={store.showPlugins}
+            onShowScheduled={store.showScheduled}
           />
         )}
         <div className={styles["main"]}>
@@ -190,9 +193,17 @@ export function App({ store }: { readonly store: AppStore }) {
               chats={chats}
               onOpenChat={store.openChat}
               onNewChat={store.newProjectChat}
-              onPickFolder={store.pickProjectFolder}
+              folders={store.folders}
               onSave={store.saveProject}
               onDelete={store.deleteProject}
+            />
+          ) : page === "scheduled" ? (
+            <ScheduledPage
+              tasks={tasks}
+              folders={store.folders}
+              onSave={store.saveSchedule}
+              onRun={store.runSchedule}
+              onDelete={store.deleteSchedule}
             />
           ) : page === "plugins" ? (
             <PluginsPage
@@ -203,7 +214,7 @@ export function App({ store }: { readonly store: AppStore }) {
             <ProjectsPage
               projects={projects}
               onOpen={store.showProject}
-              onPickFolder={store.pickProjectFolder}
+              folders={store.folders}
               onSave={store.saveProject}
             />
           ) : (

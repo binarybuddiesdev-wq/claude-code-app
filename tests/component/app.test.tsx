@@ -1608,3 +1608,42 @@ describe("plugins (F20)", () => {
     expect(screen.getByRole("alert")).toBeDefined();
   });
 });
+
+describe("scheduled messages (F21)", () => {
+  const ID = "66666666-6666-4666-8666-666666666666";
+  const create = async () => {
+    const context = await open();
+    await context.user.click(button("Scheduled"));
+    await context.user.click(button("New task"));
+    await context.user.type(
+      screen.getByRole("textbox", { name: "Name" }),
+      "Brief",
+    );
+    await context.user.type(
+      screen.getByRole("textbox", { name: "Message to send" }),
+      "Summarise my notes",
+    );
+    await context.user.click(button("Save"));
+    return context;
+  };
+
+  it("saves, runs, switches off and deletes a task", async () => {
+    const { user, api } = await create();
+    expect(api.calls).toContain("schedules.save Brief daily true");
+    expect(screen.getByText(/Every day at 09:00/)).toBeDefined();
+
+    await user.click(button("Run now"));
+    expect(api.calls).toContain(`schedules.run ${ID}`);
+
+    await user.click(screen.getByRole("switch", { name: "Brief is on" }));
+    expect(api.calls).toContain("schedules.save Brief daily false");
+
+    await user.click(button("Delete"));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    expect(api.calls).toContain(`schedules.delete ${ID}`);
+  });
+});

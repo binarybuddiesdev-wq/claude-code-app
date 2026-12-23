@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { registerChatChannels } from "../../../../src/main/ipc/chats";
 import { registerPluginChannels } from "../../../../src/main/ipc/plugins";
 import { ok } from "../../../../src/shared/errors";
+import { registerScheduleChannels } from "../../../../src/main/ipc/schedules";
+import { ScheduleService } from "../../../../src/main/services/schedule-service";
+import { FileScheduleStore } from "../../../../src/main/store/schedule-store";
 import { registerProjectChannels } from "../../../../src/main/ipc/projects";
 import { ProjectService } from "../../../../src/main/services/project-service";
 import { FileProjectStore } from "../../../../src/main/store/project-store";
@@ -65,7 +68,23 @@ function setup() {
   registerPluginChannels(handle, {
     read: () =>
       Promise.resolve(ok({ plugins: [], connectors: [], skills: [] })),
+    dispose: () => Promise.resolve(),
   });
+  registerScheduleChannels(
+    handle,
+    new ScheduleService({
+      store: new FileScheduleStore(
+        join(mkdtempSync(join(tmpdir(), "schedules-")), "schedules.json"),
+      ),
+      folders,
+      chats: {
+        isBusy: () => false,
+        run: () => Promise.resolve(ok({ chatId: ID })),
+      },
+      clock: new FakeClock(),
+      timers: new FakeTimers(),
+    }),
+  );
   registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
   const sink = new FakeEventSink();
   const history = new ChatHistory(
@@ -107,6 +126,32 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.foldersListRecent, undefined, 1],
   [CHANNELS.foldersTrust, { folderId: ID }, { folderId: "C:\\x" }],
   [CHANNELS.chatsCreate, { folderId: ID }, { folderId: ID, cwd: "C:\\x" }],
+  [CHANNELS.schedulesList, undefined, 1],
+  [
+    CHANNELS.schedulesSave,
+    {
+      taskId: null,
+      name: "Brief",
+      prompt: "hi",
+      folderId: null,
+      every: "daily",
+      time: "09:00",
+      weekday: 1,
+      isOn: true,
+    },
+    {
+      taskId: null,
+      name: "Brief",
+      prompt: "hi",
+      folderId: null,
+      every: "daily",
+      time: "25:00",
+      weekday: 1,
+      isOn: true,
+    },
+  ],
+  [CHANNELS.schedulesDelete, { taskId: ID }, { taskId: "../x" }],
+  [CHANNELS.schedulesRun, { taskId: ID }, {}],
   [CHANNELS.pluginsList, undefined, { path: "C:\\x" }],
   [CHANNELS.projectsList, undefined, { all: true }],
   [

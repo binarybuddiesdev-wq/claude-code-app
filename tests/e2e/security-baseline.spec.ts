@@ -35,6 +35,7 @@ test("the preload exposes only the typed api object (S14)", async ({
     keys: [
       "health",
       "folders",
+      "schedules",
       "plugins",
       "projects",
       "chats",

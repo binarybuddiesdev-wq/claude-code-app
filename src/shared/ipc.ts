@@ -17,7 +17,7 @@ import {
   type EffortChoice,
   type Catalog,
 } from "./chat";
-import type { AppError, Result } from "./errors";
+import type { AppError, Result, AppErrorCode } from "./errors";
 
 export const CHANNELS = {
   healthCheck: "health:check",
@@ -34,6 +34,10 @@ export const CHANNELS = {
   chatsDelete: "chats:delete",
   chatsSetFlag: "chats:set-flag",
   pluginsList: "plugins:list",
+  schedulesList: "schedules:list",
+  schedulesSave: "schedules:save",
+  schedulesDelete: "schedules:delete",
+  schedulesRun: "schedules:run",
   projectsList: "projects:list",
   projectsSave: "projects:save",
   projectsDelete: "projects:delete",
@@ -146,6 +150,35 @@ export interface ChatSummary extends Readonly<Record<ChatFlag, boolean>> {
   readonly projectId: string | null;
 }
 
+export const REPEATS = ["hourly", "daily", "weekly"] as const;
+export const ScheduleSaveRequestSchema = z.strictObject({
+  /** Null makes a new task. */
+  taskId: z.uuid().nullable(),
+  name: z.string().trim().min(1).max(100),
+  prompt: z.string().trim().min(1).max(20_000),
+  folderId: z.uuid().nullable(),
+  every: z.enum(REPEATS),
+  /** Local time, "HH:MM"; an hourly task uses the minutes only. */
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  /** 0 is Sunday; read for a weekly task only. */
+  weekday: z.number().int().min(0).max(6),
+  isOn: z.boolean(),
+});
+export type ScheduleDraft = z.infer<typeof ScheduleSaveRequestSchema>;
+export const ScheduleIdRequestSchema = z.strictObject({ taskId: z.uuid() });
+
+/** F21. */
+export interface ScheduledTask extends Readonly<
+  Omit<ScheduleDraft, "taskId" | "folderId">
+> {
+  readonly taskId: string;
+  readonly folder: Folder | null;
+  readonly nextRunAt: string;
+  readonly lastRunAt: string | null;
+  /** Why the last run could not start. */
+  readonly lastError: AppErrorCode | null;
+}
+
 /** What the installed Claude Code reports (F20). */
 export interface Inventory {
   readonly plugins: readonly {
@@ -225,6 +258,12 @@ export interface Api {
     pick(): Promise<Result<Folder | null>>;
     listRecent(): Promise<Result<readonly Folder[]>>;
     trust(folderId: string): Promise<Result<Folder>>;
+  };
+  readonly schedules: {
+    list(): Promise<Result<readonly ScheduledTask[]>>;
+    save(draft: ScheduleDraft): Promise<Result<void>>;
+    delete(taskId: string): Promise<Result<void>>;
+    run(taskId: string): Promise<Result<void>>;
   };
   readonly plugins: {
     list(): Promise<Result<Inventory>>;

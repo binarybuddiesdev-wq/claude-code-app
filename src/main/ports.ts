@@ -9,7 +9,7 @@ import type {
   Theme,
 } from "../shared/chat";
 import type { Result } from "../shared/errors";
-import type { Folder, Inventory } from "../shared/ipc";
+import type { Folder, Inventory, ScheduledTask } from "../shared/ipc";
 
 /** Values a log entry may carry: event names, IDs, timings and error codes, never chat content (S39). */
 export type LogFields = Readonly<
@@ -218,9 +218,24 @@ export interface ChatRecord extends Omit<Settings, "theme"> {
   readonly projectId: string | null;
 }
 
+export interface StoredTask extends Omit<ScheduledTask, "folder"> {
+  readonly folderId: string | null;
+  /** Its latest chat, looked at before starting another. */
+  readonly lastChatId: string | null;
+}
+
+export interface ScheduleStore {
+  list(): Promise<Result<readonly StoredTask[]>>;
+  /** Adds the task, or replaces the one with its id. */
+  put(task: StoredTask): Promise<Result<void>>;
+  remove(taskId: string): Promise<Result<void>>;
+}
+
 export interface InventoryReader {
   /** Plugins, connectors and skills; CLAUDE_NOT_FOUND or IO_ERROR when it cannot ask. */
   read(): Promise<Result<Inventory>>;
+  /** Ends a read in progress and refuses later ones (S22). */
+  dispose(): Promise<void>;
 }
 
 export interface StoredProject {

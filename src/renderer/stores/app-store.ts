@@ -18,6 +18,8 @@ import type {
   Inventory,
   Project,
   ProjectDraft,
+  ScheduledTask,
+  ScheduleDraft,
 } from "../../shared/ipc";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
 import { createStore, type Store } from "./create-store";
@@ -68,6 +70,7 @@ export interface AppState {
   /** Where the window is, and where it has been (F14). */
   readonly trail: Trail;
   readonly projects: readonly Project[];
+  readonly tasks: readonly ScheduledTask[];
   /** Null while it is being read (F20). */
   readonly inventory: Result<Inventory> | null;
   /** The project a new chat will belong to (F19). */
@@ -100,6 +103,7 @@ const initial: AppState = {
   isSettingsOpen: false,
   trail: atStart,
   projects: [],
+  tasks: [],
   inventory: null,
   project: null,
   draft: null,
@@ -217,6 +221,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   api.chats.onEvent(({ chatId, event }) => {
     mark(chatId, event);
+    // A chat this window did not start: a scheduled one (F21).
+    const isNewHere = !getState().chats.some((chat) => chat.chatId === chatId);
+    if (event.kind === "user_message" && isNewHere) void loadChats();
     // The order in the list is by last message.
     if (event.kind === "turn_end") void loadChats();
     if (chatId !== getState().chatId) return;
@@ -433,6 +440,25 @@ export function createAppStore(api: Api, schedule: Schedule) {
     await showNewChat();
   }
 
+  async function loadSchedules(): Promise<void> {
+    const listed = await api.schedules.list();
+    if (listed.ok) setState({ tasks: listed.value });
+  }
+
+  /** Shows what went wrong, and what the tasks are now. */
+  async function changeSchedules(change: Promise<Result<void>>) {
+    const done = await change;
+    if (!done.ok) fail(done.error);
+    await loadSchedules();
+    return done.ok;
+  }
+
+  async function trustFolder(folderId: string): Promise<Folder | null> {
+    const trusted = await api.folders.trust(folderId);
+    await loadRecent();
+    return trusted.ok ? trusted.value : null;
+  }
+
   async function loadInventory(): Promise<void> {
     setState({ inventory: null });
     setState({ inventory: await api.plugins.list() });
@@ -607,7 +633,17 @@ export function createAppStore(api: Api, schedule: Schedule) {
       setState({ draft: { id: (getState().draft?.id ?? 0) + 1, text } });
     },
     saveProject,
-    pickProjectFolder,
+    folders: { pick: pickProjectFolder, trust: trustFolder },
+    saveSchedule: (draft: ScheduleDraft) =>
+      changeSchedules(api.schedules.save(draft)),
+    runSchedule: (taskId: string) =>
+      void changeSchedules(api.schedules.run(taskId)),
+    deleteSchedule: (taskId: string) =>
+      void changeSchedules(api.schedules.delete(taskId)),
+    showScheduled: () => {
+      visitPlace({ page: "scheduled" });
+      void loadSchedules();
+    },
     newProjectChat: (project: Project) => void newProjectChat(project),
     deleteProject: (projectId: string) => void deleteProject(projectId),
     loadInventory: () => void loadInventory(),

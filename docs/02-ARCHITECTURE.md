@@ -243,3 +243,9 @@ holds `projectId` or null, and `chats.create` takes it.
 Channel `plugins.list`, read on demand and kept only in memory. `src/main/claude/inventory.ts`
 asks Claude Code: `plugin list --json` for plugins, and a short process in the app workspace,
 sent no message, for connectors and skills.
+
+## Scheduled messages (F21)
+
+`schedules.json` in the data folder; `services/schedule-service.ts` looks every 30 seconds
+while the app is open. Channels: `schedules.list`, `.save`, `.delete`, `.run`. A run uses
+`ChatService.run`, which starts no process ahead and leaves the window's one alone.

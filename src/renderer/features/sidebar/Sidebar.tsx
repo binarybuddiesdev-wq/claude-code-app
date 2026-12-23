@@ -14,6 +14,7 @@ export function Sidebar(
     readonly page: Place["page"];
     readonly onShowProjects: () => void;
     readonly onShowPlugins: () => void;
+    readonly onShowScheduled: () => void;
     readonly shownChatId: string | null;
     readonly activity: Readonly<Record<string, Activity>>;
     readonly onOpen: (chatId: string) => void;
@@ -67,6 +68,14 @@ export function Sidebar(
       >
         <Icon name="project" />
         Projects
+      </button>
+      <button
+        type="button"
+        className={styles[props.page === "scheduled" ? "selected" : "row"]}
+        onClick={props.onShowScheduled}
+      >
+        <Icon name="clock" />
+        Scheduled
       </button>
       <button
         type="button"

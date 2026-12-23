@@ -9,7 +9,7 @@ Asked for by the owner on 2026-12-23. Phases 2 to 7 are not yet reviewed.
       rewind a session, so "edit" and "send again" add a new message.
 - [x] F19: local projects
 - [x] F20: plugins page
-- [ ] F21: scheduled messages
+- [x] F21: scheduled messages
 
 ## Notes
 

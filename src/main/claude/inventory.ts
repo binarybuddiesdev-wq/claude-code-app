@@ -43,6 +43,7 @@ export async function runPluginList(
   executable: string,
   cwd: string,
   env: Readonly<Record<string, string | undefined>>,
+  signal: AbortSignal,
 ): Promise<string> {
   const { stdout } = await promisify(execFile)(
     executable,
@@ -51,6 +52,7 @@ export async function runPluginList(
       cwd,
       env: buildEnv(env),
       timeout: TIMEOUT_MS,
+      signal,
       windowsHide: true,
       maxBuffer: 4 * 1024 * 1024,
     },
@@ -63,29 +65,50 @@ export interface InventoryDependencies {
   readonly workspace: Workspace;
   readonly timers: Timers;
   readonly factoryFor: (executable: string) => TransportFactory;
-  readonly pluginList: (executable: string, cwd: string) => Promise<string>;
+  readonly pluginList: (
+    executable: string,
+    cwd: string,
+    signal: AbortSignal,
+  ) => Promise<string>;
 }
 
 export function createInventoryReader(
   deps: InventoryDependencies,
 ): InventoryReader {
+  const quitting = new AbortController();
+  /** Ends each running process; a second Refresh joins the read in progress. */
+  const running = new Set<() => Promise<void>>();
+  let current: ReturnType<InventoryReader["read"]> | undefined;
+
+  async function read(): ReturnType<InventoryReader["read"]> {
+    // The app's own folder, which needs no trust prompt (S29).
+    const cwd = await deps.workspace.ensure();
+    if (!cwd.ok) return cwd;
+    const found = await deps.locator.locate(cwd.value);
+    if (!found.ok) return found;
+    if (quitting.signal.aborted) return err("IO_ERROR", "The app is closing");
+    const { path } = found.value;
+    const [output, reported] = await Promise.all([
+      deps.pluginList(path, cwd.value, quitting.signal).catch(() => ""),
+      ask(deps, path, cwd.value, running),
+    ]);
+    const plugins = parsePlugins(output);
+    if (plugins === undefined || !reported.ok) {
+      return err("IO_ERROR", "Claude Code did not say what is installed");
+    }
+    return ok({ plugins, ...reported.value });
+  }
+
   return {
-    async read() {
-      // The app's own folder, which needs no trust prompt (S29).
-      const cwd = await deps.workspace.ensure();
-      if (!cwd.ok) return cwd;
-      const found = await deps.locator.locate(cwd.value);
-      if (!found.ok) return found;
-      const { path } = found.value;
-      const [output, reported] = await Promise.all([
-        deps.pluginList(path, cwd.value).catch(() => ""),
-        ask(deps, path, cwd.value),
-      ]);
-      const plugins = parsePlugins(output);
-      if (plugins === undefined || !reported.ok) {
-        return err("IO_ERROR", "Claude Code did not say what is installed");
-      }
-      return ok({ plugins, ...reported.value });
+    read() {
+      current ??= read().finally(() => {
+        current = undefined;
+      });
+      return current;
+    },
+    async dispose() {
+      quitting.abort();
+      await Promise.all([...running].map((end) => end()));
     },
   };
 }
@@ -97,6 +120,7 @@ function ask(
   deps: InventoryDependencies,
   executable: string,
   cwd: string,
+  running: Set<() => Promise<void>>,
 ): Promise<Result<Reported>> {
   const transport = deps.factoryFor(executable)({
     cwd,
@@ -122,6 +146,7 @@ function ask(
       isDone = true;
       cancelTimeout();
       cancelRetry();
+      running.delete(end);
       void transport.kill();
       resolve(
         skills === undefined && connectors === undefined
@@ -130,6 +155,12 @@ function ask(
       );
     };
     const cancelTimeout = deps.timers.after(TIMEOUT_MS, finish);
+    const end = async () => {
+      const gone = transport.kill();
+      finish();
+      await gone;
+    };
+    running.add(end);
     transport.onExit(finish);
     transport.onLine((line) => {
       const message = parseLine(line);

@@ -19,6 +19,8 @@ import type {
   Inventory,
   Project,
   ProjectDraft,
+  ScheduledTask,
+  ScheduleDraft,
 } from "../../src/shared/ipc";
 
 export const FOLDER: Folder = {
@@ -107,6 +109,37 @@ export class FakeApi implements Api {
   });
   readonly plugins = {
     list: () => this.record("plugins.list", this.inventory),
+  };
+  tasks: ScheduledTask[] = [];
+  readonly schedules = {
+    list: () => this.record("schedules.list", ok(this.tasks)),
+    save: (draft: ScheduleDraft) => {
+      const { name, prompt, every, time, weekday, isOn, taskId } = draft;
+      this.tasks = [
+        {
+          name,
+          prompt,
+          every,
+          time,
+          weekday,
+          isOn,
+          taskId: taskId ?? "66666666-6666-4666-8666-666666666666",
+          folder: null,
+          nextRunAt: "2030-01-01T09:00:00.000Z",
+          lastRunAt: null,
+          lastError: null,
+        },
+      ];
+      return this.record(
+        `schedules.save ${draft.name} ${draft.every} ${String(draft.isOn)}`,
+        ok(undefined),
+      );
+    },
+    delete: (id: string) => {
+      this.tasks = [];
+      return this.record(`schedules.delete ${id}`, ok(undefined));
+    },
+    run: (id: string) => this.record(`schedules.run ${id}`, ok(undefined)),
   };
   savedProjects: Project[] = [];
   readonly projects = {
