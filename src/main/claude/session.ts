@@ -239,7 +239,8 @@ export class Session implements ChatSession {
         this.asked?.receive(message);
         break;
       case "connectors":
-        // Only the inventory asks for them (F20).
+      case "usage":
+        // Only the inventory asks for them (F20, F25).
         break;
       case "result":
         this.finished(message);

@@ -26,6 +26,15 @@ export const SAMPLE_REPLY = [
   "[site](https://example.com/) [file](file:///C:/Windows/win.ini)",
 ].join("\n");
 
+const model = (value: string, displayName: string) => ({
+  value,
+  displayName,
+  resolvedModel: value,
+  supportedEffortLevels: ["low", "medium", "high"],
+});
+const soon = (hours: number) =>
+  new Date(Date.now() + hours * 3_600_000).toISOString();
+
 export const scriptedTransports: TransportFactory = () => {
   let onLine: (line: string) => void = () => undefined;
   let onExit: (info: ExitInfo) => void = () => undefined;
@@ -72,15 +81,35 @@ export const scriptedTransports: TransportFactory = () => {
       };
       if (line.includes('"initialize"')) {
         answer({
-          models: [],
-          commands: [{ name: "review", description: "Reviews a change" }],
+          models: [
+            model("fable", "Fable 9"),
+            model("opus", "Opus 9"),
+            model("sonnet", "Sonnet 9"),
+            model("haiku", "Haiku 9"),
+            { ...model("claude-opus-8", "Opus 8"), overflow: true },
+          ],
+          commands: [
+            { name: "review", description: "Reviews a change" },
+            { name: "compact", description: "Shortens the history" },
+          ],
+        });
+      }
+      if (line.includes('"get_usage"')) {
+        answer({
+          subscription_type: "pro",
+          rate_limits: {
+            limits: [
+              { group: "session", percent: 18, resets_at: soon(2) },
+              { group: "weekly", percent: 96, resets_at: soon(48) },
+            ],
+          },
         });
       }
       if (line.includes('"mcp_status"')) {
         answer({ mcpServers: [{ name: "docs", status: "connected" }] });
       }
       if (line.includes('"get_settings"')) {
-        answer({ applied: { model: "scripted", effort: null } });
+        answer({ applied: { model: "scripted", effort: "medium" } });
       }
       if (!line.startsWith('{"type":"user"')) return;
       say({ type: "system", subtype: "init" });

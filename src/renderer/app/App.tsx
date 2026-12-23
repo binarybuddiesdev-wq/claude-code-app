@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, Suspense } from "react";
 import { TrustDialog } from "../features/folders/TrustDialog";
 import { ERROR_MESSAGES } from "../features/health/error-messages";
 import { HealthScreen } from "../features/health/HealthScreen";
@@ -10,7 +10,7 @@ import { ProjectsPage } from "../features/projects/ProjectsPage";
 import { ScheduledPage } from "../features/scheduled/ScheduledPage";
 import { SearchDialog } from "../features/search/SearchDialog";
 import { TopBar } from "../features/sidebar/TopBar";
-import { SettingsDialog } from "../features/settings/SettingsDialog";
+import { LazySettings } from "../features/settings/lazy-settings";
 import { Sidebar } from "../features/sidebar/Sidebar";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
@@ -52,15 +52,19 @@ export function App({ store }: { readonly store: AppStore }) {
   const savedChat = chats.find((chat) => chat.chatId === chatId);
   const isSettingsOpen = useSelector(store, (state) => state.isSettingsOpen);
   const pageError = useSelector(store, (state) => state.pageError);
-  const chatFont = useSelector(store, (state) => state.preferences.chatFont);
+  const preferences = useSelector(store, (state) => state.preferences);
   const sidebar = useSidebar();
   const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
   const chatKey = useSelector(store, (state) => state.chatId ?? "new");
 
   useEffect(() => {
-    document.documentElement.dataset["chatFont"] = chatFont;
-  }, [chatFont]);
+    const root = document.documentElement;
+    root.dataset["chatFont"] = preferences.chatFont;
+    root.dataset["width"] = preferences.transcriptWidth;
+    root.dataset["motion"] = preferences.motion;
+    root.style.setProperty("--code-size", `${preferences.codeFontSize}px`);
+  }, [preferences]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -250,12 +254,19 @@ export function App({ store }: { readonly store: AppStore }) {
         </div>
       )}
       {isSettingsOpen && (
-        <SettingsDialog
-          store={store}
-          onClose={() => {
-            store.showSettings(false);
-          }}
-        />
+        <Suspense fallback={null}>
+          <LazySettings
+            store={store}
+            plugins={store.plugins}
+            onFindPlugins={() => {
+              store.showSettings(false);
+              store.showPlugins();
+            }}
+            onClose={() => {
+              store.showSettings(false);
+            }}
+          />
+        </Suspense>
       )}
       {pendingTrust !== null && (
         <TrustDialog

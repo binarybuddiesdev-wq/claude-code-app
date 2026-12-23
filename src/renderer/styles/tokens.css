@@ -16,6 +16,7 @@
   --bg-user-bubble: #f0eee6;
   --bg-code: #f5f4ee;
   --bg-hover: rgba(0, 0, 0, 0.06);
+  --bg-hover-soft: rgba(0, 0, 0, 0.035);
   --bg-active: rgba(0, 0, 0, 0.09);
   --border: rgba(31, 30, 29, 0.14);
   --text: #141413;
@@ -51,6 +52,7 @@
     --bg-user-bubble: #252525;
     --bg-code: #1f1f1f;
     --bg-hover: #3a3a3a;
+    --bg-hover-soft: #262626;
     --bg-active: #404040;
     --border: #353535;
     --text: #f2f2f2;
@@ -70,4 +72,14 @@
 /* F13: a serif for the conversation itself, from the fonts Windows has. */
 :root[data-chat-font="serif"] [role="log"] {
   font-family: Georgia, "Times New Roman", serif;
+}
+
+:root[data-width="wide"] {
+  --content-width: 960px;
+}
+
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::after {
+  animation: none !important;
+  transition: none !important;
 }

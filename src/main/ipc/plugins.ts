@@ -26,6 +26,9 @@ export function registerPluginChannels(
   handle(CHANNELS.pluginsChange, PluginChangeSchema, (change) =>
     inventory.change(change),
   );
+  handle(CHANNELS.usageGet, ReportedRequestSchema, ({ isFresh }) =>
+    inventory.usage(isFresh),
+  );
   // Asked here, in a native dialog, so no page script can answer for the user (S16).
   handle(CHANNELS.pluginsAdd, PluginAddSchema, async (addition) => {
     const url = new URL(addition.url).href;

@@ -195,7 +195,7 @@ test("the model menu stays inside the window (05 §6)", async ({
   appPage: page,
 }) => {
   await page.getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("button", { name: "Default", exact: true }).click();
+  await page.getByRole("button", { name: /^Default/ }).click();
 
   await expect(page.getByRole("menu")).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
@@ -205,7 +205,7 @@ test("effort is chosen inside the model menu (F10)", async ({
   appPage: page,
 }) => {
   await page.getByRole("button", { name: "New", exact: true }).click();
-  await page.getByRole("button", { name: "Default", exact: true }).click();
+  await page.getByRole("button", { name: /^Default/ }).click();
   await page.getByRole("menuitem", { name: /^Effort/ }).click();
   await page.getByRole("menuitemradio", { name: "High", exact: true }).click();
 
@@ -236,12 +236,13 @@ test("the chosen theme reaches the page (F11)", async ({ appPage: page }) => {
     page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
   await page.keyboard.press("Control+,");
   await page.getByRole("button", { name: "Appearance" }).click();
-  const theme = page.getByRole("combobox", { name: "Theme" });
+  const theme = (name: string) =>
+    page.getByRole("group", { name: "Theme" }).getByRole("button", { name });
 
-  for (const chosen of ["dark", "light"]) {
-    await theme.selectOption(chosen);
-    await expect.poll(isDark).toBe(chosen === "dark");
+  for (const chosen of ["Dark", "Light"]) {
+    await theme(chosen).click();
+    await expect.poll(isDark).toBe(chosen === "Dark");
   }
-  await theme.selectOption("system");
-  await page.getByRole("button", { name: "Done" }).click();
+  await theme("Match system").click();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
 });

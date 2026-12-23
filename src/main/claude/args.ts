@@ -26,6 +26,10 @@ export function buildArgs(start: SessionStart): string[] {
     "--output-format",
     "stream-json",
     "--verbose",
+    // Hooks alone take a minute to start, and a question about limits needs none.
+    ...(start.isUsageOnly === true
+      ? ["--setting-sources", "", "--strict-mcp-config"]
+      : []),
     "--include-partial-messages",
     "--permission-prompt-tool",
     "stdio",

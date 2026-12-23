@@ -22,6 +22,7 @@ import type {
   Health,
   PluginChange,
   InstalledList,
+  Usage,
   PluginAddition,
   Project,
   ProjectDraft,
@@ -65,6 +66,18 @@ export class FakeApi implements Api {
       ),
     set: (change: Partial<Preferences>) =>
       this.record(`preferences.set ${JSON.stringify(change)}`, ok(undefined)),
+  };
+  usageValue: Usage = {
+    plan: "pro",
+    asOf: "2026-12-23T10:00:00.000Z",
+    limits: [
+      { kind: "session", scope: null, percent: 18, resetsAt: null },
+      { kind: "weekly", scope: null, percent: 96, resetsAt: null },
+    ],
+  };
+  readonly usage = {
+    get: (isFresh: boolean) =>
+      this.record(`usage.get ${String(isFresh)}`, ok(this.usageValue)),
   };
   readonly health = {
     check: () => this.record("health.check", this.healthResult),

@@ -659,7 +659,7 @@ describe("models and effort (F10)", () => {
     expect(await first).toEqual({
       models: [
         { value: "opus", name: "Opus 9", effortLevels: ["low", "max"] },
-        { value: "old", name: "Old 1", effortLevels: [] },
+        { value: "old", name: "Old 1", effortLevels: [], isOlder: true },
       ],
       defaultModel: "Old 1",
       defaultEffort: "medium",

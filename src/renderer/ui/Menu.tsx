@@ -17,6 +17,8 @@ export interface MenuItem {
   /** Shown on hover, for labels that are shortened. */
   readonly hint?: string;
   readonly isSelected?: boolean;
+  /** A small tag after the label. */
+  readonly badge?: string;
   /** Does something, rather than being one of a set of choices. */
   readonly isAction?: boolean;
   readonly onSelect: () => void;
@@ -30,10 +32,12 @@ export function Menu(props: {
   readonly button: ReactNode;
   readonly items: readonly MenuItem[];
   readonly heading?: string;
-  /** Further lists, each opened from a last row that shows its current value. */
+  /** Further lists, each opened beside this one from a row showing its value. */
   readonly submenus?: readonly {
     readonly label: string;
     readonly value: string;
+    /** Says what the choice means. */
+    readonly note?: string;
     readonly items: readonly MenuItem[];
   }[];
   readonly opens?: "up" | "down";
@@ -45,8 +49,9 @@ export function Menu(props: {
   const list = useRef<HTMLDivElement>(null);
   const [isFlipped, setFlipped] = useState(false);
   const [at, setAt] = useState<number | null>(null);
+  const side = useRef<HTMLDivElement>(null);
+  const rows = useRef<(HTMLButtonElement | null)[]>([]);
   const submenu = at === null ? undefined : props.submenus?.[at];
-  const shown = submenu?.items ?? props.items;
 
   // Measured before painting: a list with no room below opens upwards.
   useLayoutEffect(() => {
@@ -56,17 +61,27 @@ export function Menu(props: {
     if (box !== undefined && box.bottom > bottom) setFlipped(true);
   }, [isOpen]);
 
-  // The list was focused while its rows were swapped; now the first row is.
+  // Level with its row, and on whichever side of the list has room.
   useLayoutEffect(() => {
-    if (document.activeElement === list.current) {
-      list.current?.querySelector("button")?.focus();
-    }
+    const panel = side.current;
+    const row = at === null ? null : rows.current[at];
+    const box = list.current?.getBoundingClientRect();
+    if (panel === null || row == null || box === undefined) return;
+    const { offsetWidth: width, offsetHeight: height } = panel;
+    const right = box.right + 4;
+    const left =
+      right + width > window.innerWidth ? box.left - width - 4 : right;
+    const top = Math.min(
+      row.getBoundingClientRect().top,
+      window.innerHeight - height - 8,
+    );
+    panel.style.left = `${String(left)}px`;
+    panel.style.top = `${String(Math.max(top, 8))}px`;
   }, [at]);
 
-  const swap = (to: number | null) => {
-    // Removing the focused row would blur the menu and close it.
-    list.current?.focus();
-    setAt(to);
+  const enter = () => {
+    // After the panel exists.
+    requestAnimationFrame(() => side.current?.querySelector("button")?.focus());
   };
 
   const close = () => {
@@ -75,19 +90,60 @@ export function Menu(props: {
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (!isOpen) return;
-    if (event.key === "Escape") {
+    const isAside = side.current?.contains(document.activeElement) === true;
+    if (event.key === "Escape" || (event.key === "ArrowLeft" && isAside)) {
       // Escape also stops a reply; with a menu open it only closes the menu.
       event.stopPropagation();
-      close();
+      if (!isAside || at === null) {
+        close();
+        return;
+      }
+      rows.current[at]?.focus();
+      setAt(null);
+      return;
+    }
+    if (event.key === "ArrowRight") {
+      const row = rows.current.findIndex((r) => r === document.activeElement);
+      if (row === -1) return;
+      setAt(row);
+      enter();
       return;
     }
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step === undefined) return;
     event.preventDefault();
-    const items = [...(list.current?.querySelectorAll("button") ?? [])];
-    const at = items.findIndex((item) => item === document.activeElement);
-    items.at((at + step + items.length) % items.length)?.focus();
+    const panel = isAside ? side.current : list.current;
+    const items = [...(panel?.querySelectorAll("button") ?? [])];
+    const now = items.findIndex((item) => item === document.activeElement);
+    items.at((now + step + items.length) % items.length)?.focus();
   };
+
+  const row = (item: MenuItem, isFirst: boolean) => (
+    <button
+      key={item.id}
+      type="button"
+      role={item.isAction === true ? "menuitem" : "menuitemradio"}
+      aria-checked={
+        item.isAction === true ? undefined : (item.isSelected ?? false)
+      }
+      title={item.hint}
+      autoFocus={isFirst}
+      onClick={() => {
+        close();
+        item.onSelect();
+      }}
+    >
+      {item.icon}
+      <span>
+        {item.label}
+        {item.badge !== undefined && (
+          <em className={styles["badge"]}>{item.badge}</em>
+        )}
+        {item.description !== undefined && <small>{item.description}</small>}
+      </span>
+      {item.isSelected === true && <Icon name="check" />}
+    </button>
+  );
 
   return (
     <div
@@ -131,61 +187,50 @@ export function Menu(props: {
               {props.heading}
             </div>
           )}
-          {submenu !== undefined && (
+          <div
+            onMouseEnter={() => {
+              setAt(null);
+            }}
+          >
+            {props.items.map((item, index) => row(item, index === 0))}
+          </div>
+          {props.submenus?.map((each, index) => (
             <button
+              key={each.label}
+              ref={(element) => {
+                rows.current[index] = element;
+              }}
               type="button"
               role="menuitem"
-              className={styles["back"]}
+              aria-haspopup="menu"
+              aria-expanded={at === index}
+              className={styles["more"]}
+              onMouseEnter={() => {
+                setAt(index);
+              }}
               onClick={() => {
-                swap(null);
+                setAt(index);
+                enter();
               }}
             >
-              <Icon name="chevronDown" />
-              <span>{submenu.label}</span>
-            </button>
-          )}
-          {shown.map((item, index) => (
-            <button
-              key={item.id}
-              type="button"
-              role={item.isAction === true ? "menuitem" : "menuitemradio"}
-              aria-checked={
-                item.isAction === true ? undefined : (item.isSelected ?? false)
-              }
-              title={item.hint}
-              autoFocus={index === 0}
-              onClick={() => {
-                close();
-                item.onSelect();
-              }}
-            >
-              {item.icon}
-              <span>
-                {item.label}
-                {item.description !== undefined && (
-                  <small>{item.description}</small>
-                )}
-              </span>
-              {item.isSelected === true && <Icon name="check" />}
+              <span>{each.label}</span>
+              {each.value}
+              <Icon name="forward" />
             </button>
           ))}
-          {submenu === undefined &&
-            props.submenus?.map((each, index) => (
-              <button
-                key={each.label}
-                type="button"
-                role="menuitem"
-                aria-haspopup="menu"
-                className={styles["more"]}
-                onClick={() => {
-                  swap(index);
-                }}
-              >
-                <span>{each.label}</span>
-                {each.value}
-                <Icon name="chevronDown" />
-              </button>
-            ))}
+        </div>
+      )}
+      {isOpen && submenu !== undefined && (
+        <div
+          className={[styles["list"], styles["side"]].join(" ")}
+          role="menu"
+          aria-label={submenu.label}
+          ref={side}
+        >
+          {submenu.note !== undefined && (
+            <p className={styles["note"]}>{submenu.note}</p>
+          )}
+          {submenu.items.map((item) => row(item, false))}
         </div>
       )}
     </div>

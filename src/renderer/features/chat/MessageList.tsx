@@ -22,6 +22,7 @@ export function MessageList(props: {
   readonly onCopy: Copy;
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
   readonly readFile: ReadFile;
+  readonly scrollsOnSend: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
@@ -50,6 +51,12 @@ export function MessageList(props: {
   );
 
   const lastSaid = props.items.findLast((item) => item.kind === "user");
+  // A new message of yours brings the end back into view (F13).
+  const [seen, setSeen] = useState(lastSaid?.id);
+  if (lastSaid?.id !== seen) {
+    setSeen(lastSaid?.id);
+    if (props.scrollsOnSend) setFollowing(true);
+  }
   // Sending again would leave the attached files behind, so it is not offered then.
   const lastReply =
     lastSaid?.kind === "user" && lastSaid.attachments === undefined

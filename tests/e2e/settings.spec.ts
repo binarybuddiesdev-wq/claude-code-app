@@ -1,0 +1,138 @@
+import { expect, test } from "./fixtures";
+
+/** Settings, Usage, the model menu and commands, as a user meets them. */
+test.describe.configure({ mode: "serial" });
+
+// Each starts from a fresh page: an earlier spec leaves a blocked navigation behind,
+// and a key pressed before the app is up is lost.
+test.beforeEach(async ({ appPage: page }) => {
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible({
+    timeout: 30_000,
+  });
+});
+
+test.afterEach(async ({ appPage: page }) => {
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+});
+
+test("Settings opens on Usage and closes without a Done button (F13)", async ({
+  appPage: page,
+}) => {
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+
+  await page.keyboard.press("Control+,");
+  await expect(
+    dialog.getByRole("heading", { name: /Your usage/ }),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Done" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.keyboard.press("Control+,");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  await page.keyboard.press("Control+,");
+  await page.mouse.click(5, 200);
+  await expect(dialog).toBeHidden();
+});
+
+test("only one section looks selected while another is hovered", async ({
+  appPage: page,
+}) => {
+  await page.keyboard.press("Control+,");
+  const nav = page.getByRole("navigation", { name: "Settings sections" });
+  const background = (name: string) =>
+    nav
+      .getByRole("button", { name })
+      .evaluate((button) => getComputedStyle(button).backgroundColor);
+
+  await nav.getByRole("button", { name: "Account" }).hover();
+
+  await expect(nav.locator("[aria-current]")).toHaveCount(1);
+  expect(await background("Account")).not.toBe(await background("Usage"));
+});
+
+test("the section search keeps the cursor while typing (F13)", async ({
+  appPage: page,
+}) => {
+  await page.keyboard.press("Control+,");
+  const search = page.getByRole("searchbox", { name: "Search settings" });
+  const nav = page.getByRole("navigation", { name: "Settings sections" });
+
+  await search.click();
+  await page.keyboard.type("week");
+
+  await expect(search).toHaveValue("week");
+  await expect(nav.getByRole("button")).toHaveText(["Usage"]);
+});
+
+test("usage shows the plan's limits with 12-hour times (F25)", async ({
+  appPage: page,
+}) => {
+  await page.keyboard.press("Control+,");
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+
+  await expect(
+    dialog.getByRole("progressbar", { name: "This week" }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByText(/Resets .*\d{1,2}:\d{2} [AP]M/).first(),
+  ).toBeVisible();
+  await expect(dialog.getByText(/Last updated: /)).toBeVisible();
+});
+
+test("the name from Settings reaches the greeting (F24)", async ({
+  appPage: page,
+}) => {
+  const open = async () => {
+    await page.keyboard.press("Control+,");
+    await page.getByRole("button", { name: "Account" }).click();
+    return page.getByRole("textbox", { name: "What should Claude call you?" });
+  };
+
+  await (await open()).fill("Sam");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(", Sam");
+
+  await (await open()).fill("");
+});
+
+test("the model menu names versions and opens its lists beside it (F10)", async ({
+  appPage: page,
+}) => {
+  await page.getByRole("button", { name: /^(scripted|Default|\w+ 9)/ }).click();
+  const menu = page.getByRole("menu", { name: "Model", exact: true });
+  await expect(
+    menu.getByRole("menuitemradio", { name: /^Opus \d/ }),
+  ).toBeVisible();
+  await expect(menu.getByRole("menuitemradio")).toHaveCount(4);
+
+  await menu.getByRole("menuitem", { name: /^More models/ }).hover();
+  const older = page.getByRole("menu", { name: "More models" });
+  await expect(older.getByRole("menuitemradio").first()).toBeVisible();
+  const [list, side] = [await menu.boundingBox(), await older.boundingBox()];
+  expect(
+    side !== null &&
+      list !== null &&
+      (side.x >= list.x + list.width || side.x + side.width <= list.x),
+  ).toBe(true);
+
+  await menu.getByRole("menuitem", { name: /^Effort/ }).hover();
+  await expect(
+    page.getByRole("menu", { name: "Effort" }).getByText("Default"),
+  ).toBeVisible();
+});
+
+test("typing a slash lists the commands (F23)", async ({ appPage: page }) => {
+  const box = page.getByRole("textbox", { name: "Message" });
+
+  await box.fill("/comp");
+
+  await expect(
+    page.getByRole("option", { name: /compact/ }).first(),
+  ).toBeVisible();
+  await box.fill("");
+});

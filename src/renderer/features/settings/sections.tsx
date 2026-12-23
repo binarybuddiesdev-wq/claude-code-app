@@ -3,6 +3,7 @@ import type { ModelChoice } from "../../../shared/chat";
 import type { AppStore } from "../../stores/app-store";
 import { useSelector } from "../../stores/create-store";
 import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/icons";
 import { MODES } from "../composer/ModeMenu";
 import { MODELS } from "../composer/ModelMenu";
 import { Choice, Row, Toggle } from "./controls";
@@ -12,14 +13,15 @@ interface Section {
   readonly store: AppStore;
 }
 
-export function General({ store }: Section) {
+export function Account({ store }: Section) {
   const preferences = useSelector(store, (state) => state.preferences);
   return (
     <>
-      <Row title="Your name" hint="Used to greet you on a new chat">
+      <h3>Profile</h3>
+      <Row title="What should Claude call you?">
         <input
           type="text"
-          aria-label="Your name"
+          aria-label="What should Claude call you?"
           maxLength={50}
           value={preferences.name}
           onChange={(event) => {
@@ -27,80 +29,48 @@ export function General({ store }: Section) {
           }}
         />
       </Row>
-      <label className={styles["block"]}>
-        Personal instructions
-        <small>Claude follows these in every new chat.</small>
-        <textarea
-          rows={5}
-          maxLength={20_000}
-          value={preferences.instructions}
-          placeholder="For example: keep answers short."
-          onChange={(event) => {
-            store.setPreferences({ instructions: event.target.value });
-          }}
-        />
-      </label>
-      <Choice
-        label="Send messages with"
-        hint="Shift+Enter always starts a new line"
-        value={preferences.sendKey}
-        options={[
-          { id: "enter", label: "Enter" },
-          { id: "ctrl-enter", label: "Ctrl+Enter" },
-        ]}
-        onChange={(sendKey) => {
-          store.setPreferences({ sendKey });
-        }}
-      />
       <Toggle
-        label="Notifications"
-        hint="When a reply is ready or waits for you, and the window is in the background"
-        isOn={preferences.isNotifying}
-        onChange={(isNotifying) => {
-          store.setPreferences({ isNotifying });
-        }}
-      />
-      <Toggle
-        label="Open at login"
-        hint="Start the app when you sign in to Windows"
-        isOn={preferences.isOpenAtLogin}
-        onChange={(isOpenAtLogin) => {
-          store.setPreferences({ isOpenAtLogin });
+        label="Greet you by name in this app"
+        isOn={preferences.isGreetingByName}
+        onChange={(isGreetingByName) => {
+          store.setPreferences({ isGreetingByName });
         }}
       />
     </>
   );
 }
 
+const THEMES = [
+  { id: "system", label: "Match system", icon: "monitor" },
+  { id: "light", label: "Light", icon: "sun" },
+  { id: "dark", label: "Dark", icon: "moon" },
+] as const;
+
 export function Appearance({ store }: Section) {
   const theme = useSelector(store, (state) => state.theme);
   const preferences = useSelector(store, (state) => state.preferences);
   return (
     <>
+      <h3>General</h3>
+      <Row title="Theme">
+        <div className={styles["segmented"]} role="group" aria-label="Theme">
+          {THEMES.map(({ id, label, icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-label={label}
+              aria-pressed={theme === id}
+              onClick={() => {
+                store.setTheme(id);
+              }}
+            >
+              <Icon name={icon} />
+            </button>
+          ))}
+        </div>
+      </Row>
       <Choice
-        label="Theme"
-        value={theme}
-        options={[
-          { id: "system", label: "Match system" },
-          { id: "light", label: "Light" },
-          { id: "dark", label: "Dark" },
-        ]}
-        onChange={store.setTheme}
-      />
-      <Choice
-        label="Text size"
-        value={preferences.textSize}
-        options={[
-          { id: "small", label: "Small" },
-          { id: "default", label: "Default" },
-          { id: "large", label: "Large" },
-        ]}
-        onChange={(textSize) => {
-          store.setPreferences({ textSize });
-        }}
-      />
-      <Choice
-        label="Chat font"
+        label="Response font"
         value={preferences.chatFont}
         options={[
           { id: "sans", label: "Sans serif" },
@@ -110,94 +80,123 @@ export function Appearance({ store }: Section) {
           store.setPreferences({ chatFont });
         }}
       />
-    </>
-  );
-}
-
-export function Models({ store }: Section) {
-  const model = useSelector(store, (state) => state.model);
-  const mode = useSelector(store, (state) => state.mode);
-  const catalog = useSelector(store, (state) => state.catalog);
-  const listed = (value: string) =>
-    catalog.models.find((each) => each.value === value)?.name;
-  const models: readonly {
-    readonly id: ModelChoice;
-    readonly label: string;
-  }[] = [
-    ...MODELS.map(({ id, label }) => ({ id, label: listed(id) ?? label })),
-    ...catalog.models
-      .filter((each) => each.isOlder === true)
-      .map(({ value, name }) => ({ id: value, label: name })),
-  ];
-  return (
-    <>
       <Choice
-        label="Default model"
-        value={model}
-        options={models}
-        onChange={store.setModel}
+        label="Transcript width"
+        value={preferences.transcriptWidth}
+        options={[
+          { id: "narrow", label: "Narrow" },
+          { id: "wide", label: "Wide" },
+        ]}
+        onChange={(transcriptWidth) => {
+          store.setPreferences({ transcriptWidth });
+        }}
       />
       <Choice
-        label="Default permission mode"
-        hint={MODES.find(({ id }) => id === mode)?.description}
-        value={mode}
-        options={MODES}
-        onChange={store.setMode}
+        label="Zoom"
+        value={preferences.textSize}
+        options={[
+          { id: "small", label: "90%" },
+          { id: "default", label: "100%" },
+          { id: "large", label: "115%" },
+        ]}
+        onChange={(textSize) => {
+          store.setPreferences({ textSize });
+        }}
+      />
+      <h3>Accessibility</h3>
+      <Choice
+        label="Motion"
+        value={preferences.motion}
+        options={[
+          { id: "system", label: "System" },
+          { id: "reduced", label: "Reduced" },
+        ]}
+        onChange={(motion) => {
+          store.setPreferences({ motion });
+        }}
+      />
+      <Toggle
+        label="Scroll to the bottom on send"
+        hint="Turn this off to stay where you are reading."
+        isOn={preferences.isScrollingOnSend}
+        onChange={(isScrollingOnSend) => {
+          store.setPreferences({ isScrollingOnSend });
+        }}
+      />
+      <h3>Code</h3>
+      <Choice
+        label="Code font size"
+        value={preferences.codeFontSize}
+        options={[
+          { id: "12", label: "12 px" },
+          { id: "13", label: "Default · 13 px" },
+          { id: "14", label: "14 px" },
+          { id: "16", label: "16 px" },
+        ]}
+        onChange={(codeFontSize) => {
+          store.setPreferences({ codeFontSize });
+        }}
       />
     </>
   );
 }
 
-export function ClaudeCode({ store }: Section) {
-  const health = useSelector(store, (state) => state.health);
-  if (health.kind !== "ready") return null;
+export function YourClaude({ store }: Section) {
+  const preferences = useSelector(store, (state) => state.preferences);
   return (
     <>
-      <Row title="Program" hint={health.path}>
-        <button type="button" onClick={store.redetect}>
-          Re-detect
-        </button>
-      </Row>
-      <Row title="Version">
-        <span>{health.version}</span>
-      </Row>
+      <h3>Instructions</h3>
+      <p>Claude keeps these in mind in every new chat.</p>
+      <textarea
+        aria-label="Instructions"
+        rows={4}
+        maxLength={20_000}
+        value={preferences.instructions}
+        placeholder="e.g. keep explanations brief and to the point"
+        onChange={(event) => {
+          store.setPreferences({ instructions: event.target.value });
+        }}
+      />
     </>
   );
 }
 
-const SHORTCUTS = [
-  ["New chat", "Ctrl+N"],
-  ["Search chats", "Ctrl+K"],
-  ["Show or hide the sidebar", "Ctrl+B"],
-  ["Attach files", "Ctrl+U"],
-  ["Settings", "Ctrl+,"],
-  ["Stop the reply", "Esc"],
-  ["Back and forward", "Alt+← and Alt+→"],
-  ["Commands", "/"],
-] as const;
-
-export function Shortcuts() {
+export function Notifications({ store }: Section) {
+  const preferences = useSelector(store, (state) => state.preferences);
   return (
     <>
-      {SHORTCUTS.map(([action, keys]) => (
-        <Row key={action} title={action}>
-          <kbd>{keys}</kbd>
-        </Row>
-      ))}
+      <h3>Notifications</h3>
+      <p>Shown while the window is in the background.</p>
+      <Toggle
+        label="Finished responses"
+        isOn={preferences.isNotifyingReplies}
+        onChange={(isNotifyingReplies) => {
+          store.setPreferences({ isNotifyingReplies });
+        }}
+      />
+      <Toggle
+        label="Questions and permission requests"
+        isOn={preferences.isNotifyingApprovals}
+        onChange={(isNotifyingApprovals) => {
+          store.setPreferences({ isNotifyingApprovals });
+        }}
+      />
     </>
   );
 }
 
-export function Data({ store }: Section) {
+export function Privacy({ store }: Section) {
   const chats = useSelector(store, (state) => state.chats);
-  const version = useSelector(store, (state) => state.appVersion);
   const [isAsking, setAsking] = useState(false);
   return (
     <>
-      <Row
-        title="Your data"
-        hint="Chats and settings are kept on this PC. The app sends nothing anywhere itself."
-      >
+      <h3>Privacy</h3>
+      <p>
+        Chats and settings are kept on this PC. The app sends nothing anywhere
+        itself; only Claude Code talks to the network.
+      </p>
+      <h3>Your data</h3>
+      <Row title="Data folder">
         <button type="button" onClick={store.openDataFolder}>
           Open data folder
         </button>
@@ -213,9 +212,6 @@ export function Data({ store }: Section) {
         >
           Delete all
         </button>
-      </Row>
-      <Row title="Claude Code App">
-        <span>{version}</span>
       </Row>
       {isAsking && (
         <Dialog
@@ -233,6 +229,129 @@ export function Data({ store }: Section) {
           <p>Every chat and its attachments are removed from this PC.</p>
         </Dialog>
       )}
+    </>
+  );
+}
+
+export function Code({
+  store,
+  onEditInstructions,
+}: Section & { readonly onEditInstructions: () => void }) {
+  const model = useSelector(store, (state) => state.model);
+  const mode = useSelector(store, (state) => state.mode);
+  const catalog = useSelector(store, (state) => state.catalog);
+  const health = useSelector(store, (state) => state.health);
+  const sendKey = useSelector(store, (state) => state.preferences.sendKey);
+  const listed = (value: string) =>
+    catalog.models.find((each) => each.value === value)?.name;
+  const models: readonly {
+    readonly id: ModelChoice;
+    readonly label: string;
+  }[] = [
+    ...MODELS.map(({ id, label }) => ({ id, label: listed(id) ?? label })),
+    ...catalog.models
+      .filter((each) => each.isOlder === true)
+      .map(({ value, name }) => ({ id: value, label: name })),
+  ];
+  return (
+    <>
+      <h3>Your setup</h3>
+      <Row title="Personal instructions">
+        <button type="button" onClick={onEditInstructions}>
+          Edit
+        </button>
+      </Row>
+      <h3>Claude Code</h3>
+      <Choice
+        label="Default model"
+        value={model}
+        options={models}
+        onChange={store.setModel}
+      />
+      <Choice
+        label="Default permission mode"
+        hint={MODES.find(({ id }) => id === mode)?.description}
+        value={mode}
+        options={MODES}
+        onChange={store.setMode}
+      />
+      <Choice
+        label="Send messages with"
+        hint="Shift+Enter always starts a new line"
+        value={sendKey}
+        options={[
+          { id: "enter", label: "Enter" },
+          { id: "ctrl-enter", label: "Ctrl+Enter" },
+        ]}
+        onChange={(chosen) => {
+          store.setPreferences({ sendKey: chosen });
+        }}
+      />
+      {health.kind === "ready" && (
+        <Row title={`Claude Code ${health.version}`} hint={health.path}>
+          <button type="button" onClick={store.redetect}>
+            Re-detect
+          </button>
+        </Row>
+      )}
+    </>
+  );
+}
+
+const SHORTCUTS = [
+  ["New chat", "Ctrl+N"],
+  ["Search chats", "Ctrl+K"],
+  ["Show or hide the sidebar", "Ctrl+B"],
+  ["Attach files", "Ctrl+U"],
+  ["Settings", "Ctrl+,"],
+  ["Stop the reply", "Esc"],
+  ["Back and forward", "Alt+← and Alt+→"],
+  ["Commands", "/"],
+] as const;
+
+export function DesktopApp({ store }: Section) {
+  const preferences = useSelector(store, (state) => state.preferences);
+  const version = useSelector(store, (state) => state.appVersion);
+  const [isListing, setListing] = useState(false);
+  return (
+    <>
+      <h3>Desktop app</h3>
+      <Row title="Claude Code App version">
+        <span>{version}</span>
+      </Row>
+      <Toggle
+        label="Run on startup"
+        hint="Start the app when you sign in to Windows"
+        isOn={preferences.isOpenAtLogin}
+        onChange={(isOpenAtLogin) => {
+          store.setPreferences({ isOpenAtLogin });
+        }}
+      />
+      <Toggle
+        label="Keep computer awake"
+        hint="So scheduled tasks can run while you are away"
+        isOn={preferences.isKeepingAwake}
+        onChange={(isKeepingAwake) => {
+          store.setPreferences({ isKeepingAwake });
+        }}
+      />
+      <Row title="Keyboard shortcuts">
+        <button
+          type="button"
+          aria-expanded={isListing}
+          onClick={() => {
+            setListing(!isListing);
+          }}
+        >
+          {isListing ? "Hide" : "Show"}
+        </button>
+      </Row>
+      {isListing &&
+        SHORTCUTS.map(([action, keys]) => (
+          <Row key={action} title={action}>
+            <kbd>{keys}</kbd>
+          </Row>
+        ))}
     </>
   );
 }

@@ -7,6 +7,7 @@ import {
   ipcMain,
   nativeImage,
   nativeTheme,
+  powerSaveBlocker,
   net,
   protocol,
   session,
@@ -141,8 +142,8 @@ function main(): void {
   const sink: EventSink = {
     emit: (chatId, event) => {
       mainWindow?.webContents.send(CHANNELS.chatEvent, { chatId, event });
-      if (preferences.isNotifying && mainWindow !== null) {
-        notify(mainWindow, event);
+      if (mainWindow !== null) {
+        notify(mainWindow, event, preferences);
       }
     },
   };
@@ -194,6 +195,7 @@ function main(): void {
     locator,
     workspace,
     timers: systemTimers,
+    clock: systemClock,
     factoryFor,
     cache: createPluginCache(
       join(app.getPath("userData"), "plugin-cache.json"),
@@ -208,7 +210,11 @@ function main(): void {
   registerPluginChannels(handle, inventory, dialogs);
   // Not in the end-to-end build, where the answers are made up.
   // Later, so it does not slow the first chat.
-  if (!__E2E__) systemTimers.after(10_000, () => void inventory.warm());
+  if (!__E2E__) {
+    // Early, because the CLI takes some seconds to start (F25).
+    systemTimers.after(1_000, () => void inventory.usage(true));
+    systemTimers.after(10_000, () => void inventory.warm());
+  }
   const schedules = new ScheduleService({
     store: new FileScheduleStore(
       join(app.getPath("userData"), "schedules.json"),
@@ -232,7 +238,17 @@ function main(): void {
     app.getPath("userData"),
   );
 
+  let awake: number | undefined;
+  const keepAwake = (isWanted: boolean) => {
+    if (isWanted === (awake !== undefined)) return;
+    if (isWanted) awake = powerSaveBlocker.start("prevent-app-suspension");
+    else if (awake !== undefined) {
+      powerSaveBlocker.stop(awake);
+      awake = undefined;
+    }
+  };
   const applyPreferences = (next: Preferences) => {
+    keepAwake(next.isKeepingAwake);
     preferences = next;
     mainWindow?.webContents.setZoomFactor(ZOOM[next.textSize]);
     // Unpackaged, this would register Electron itself to start with Windows.
@@ -269,6 +285,7 @@ function main(): void {
     const saved = await settings.get();
     applyTheme(saved.theme);
     preferences = saved;
+    keepAwake(saved.isKeepingAwake);
     // Windows shows a notification only for a named app.
     app.setAppUserModelId("claude-code-app");
     applyPermissionDenials(session.defaultSession);

@@ -24,7 +24,26 @@ const SettingsSchema = z.object({
   name: shape.name.default(DEFAULT_PREFERENCES.name),
   instructions: shape.instructions.default(DEFAULT_PREFERENCES.instructions),
   sendKey: shape.sendKey.default(DEFAULT_PREFERENCES.sendKey),
-  isNotifying: shape.isNotifying.default(DEFAULT_PREFERENCES.isNotifying),
+  isGreetingByName: shape.isGreetingByName.default(
+    DEFAULT_PREFERENCES.isGreetingByName,
+  ),
+  isNotifyingReplies: shape.isNotifyingReplies.default(
+    DEFAULT_PREFERENCES.isNotifyingReplies,
+  ),
+  isNotifyingApprovals: shape.isNotifyingApprovals.default(
+    DEFAULT_PREFERENCES.isNotifyingApprovals,
+  ),
+  isKeepingAwake: shape.isKeepingAwake.default(
+    DEFAULT_PREFERENCES.isKeepingAwake,
+  ),
+  transcriptWidth: shape.transcriptWidth.default(
+    DEFAULT_PREFERENCES.transcriptWidth,
+  ),
+  motion: shape.motion.default(DEFAULT_PREFERENCES.motion),
+  isScrollingOnSend: shape.isScrollingOnSend.default(
+    DEFAULT_PREFERENCES.isScrollingOnSend,
+  ),
+  codeFontSize: shape.codeFontSize.default(DEFAULT_PREFERENCES.codeFontSize),
   isOpenAtLogin: shape.isOpenAtLogin.default(DEFAULT_PREFERENCES.isOpenAtLogin),
   textSize: shape.textSize.default(DEFAULT_PREFERENCES.textSize),
   chatFont: shape.chatFont.default(DEFAULT_PREFERENCES.chatFont),

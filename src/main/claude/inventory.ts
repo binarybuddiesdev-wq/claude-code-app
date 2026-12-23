@@ -6,6 +6,7 @@ import type {
   InstalledList,
   PluginChange,
   Reported,
+  Usage,
 } from "../../shared/ipc";
 import type {
   ClaudeLocator,
@@ -14,11 +15,17 @@ import type {
   PluginAnswers,
   PluginCache,
   Timers,
+  Clock,
   TransportFactory,
   Workspace,
 } from "../ports";
 import { buildEnv } from "./env";
-import { initializeLine, mcpStatusLine, parseLine } from "./protocol";
+import {
+  initializeLine,
+  usageLine,
+  mcpStatusLine,
+  parseLine,
+} from "./protocol";
 import { killTree } from "./transport";
 
 /** Claude Code can take over twenty seconds to answer on a busy PC. */
@@ -141,6 +148,7 @@ export interface InventoryDependencies {
   readonly locator: ClaudeLocator;
   readonly workspace: Workspace;
   readonly timers: Timers;
+  readonly clock: Clock;
   readonly cache: PluginCache;
   readonly factoryFor: (executable: string) => TransportFactory;
   readonly command: RunCommand;
@@ -243,6 +251,15 @@ export function createInventoryReader(
   }
   const askReported = once(report);
 
+  const askUsage = once(async (): Promise<Result<Usage>> => {
+    const found = await claude();
+    if (!found.ok) return found;
+    const { path, cwd } = found.value;
+    const usage = await askForUsage(deps, path, cwd, running);
+    if (usage.ok) await deps.cache.write({ usage: usage.value });
+    return usage;
+  });
+
   /** The arguments of a change, or undefined for an item never listed (S16). */
   async function argumentsFor(change: PluginChange) {
     const cache = await deps.cache.read();
@@ -290,6 +307,10 @@ export function createInventoryReader(
       generation += 1;
       return done.ok ? ok(undefined) : done;
     },
+    async usage(isFresh) {
+      const kept = isFresh ? undefined : (await deps.cache.read()).usage;
+      return kept === undefined ? askUsage() : ok(kept);
+    },
     async add(addition) {
       const url = new URL(addition.url).href;
       const args =
@@ -316,14 +337,56 @@ export function createInventoryReader(
   };
 }
 
-/** A process that is sent no message, so no chat is created. */
-function ask(
+/** One process that is sent no message, only asked, then ended. */
+function askForUsage(
   deps: InventoryDependencies,
   executable: string,
   cwd: string,
   running: Set<() => Promise<void>>,
-): Promise<Result<Reported>> {
+): Promise<Result<Usage>> {
   const transport = deps.factoryFor(executable)({
+    ...idle(cwd),
+    isUsageOnly: true,
+  });
+  return new Promise((resolve) => {
+    let isDone = false;
+    const finish = (usage?: Usage) => {
+      if (isDone) return;
+      isDone = true;
+      cancelTimeout();
+      running.delete(end);
+      void transport.kill();
+      resolve(
+        usage === undefined
+          ? err("IO_ERROR", "Claude Code did not answer")
+          : ok(usage),
+      );
+    };
+    const cancelTimeout = deps.timers.after(TIMEOUT_MS, () => {
+      finish();
+    });
+    const end = async () => {
+      const gone = transport.kill();
+      finish();
+      await gone;
+    };
+    running.add(end);
+    transport.onExit(() => {
+      finish();
+    });
+    transport.onLine((line) => {
+      const message = parseLine(line);
+      if (message.kind !== "usage") return;
+      const { plan, limits } = message;
+      finish({ plan, limits, asOf: deps.clock.now().toISOString() });
+    });
+    transport.write(usageLine("usage"));
+  });
+}
+
+/** A start that is sent no message, so no chat is created. */
+function idle(cwd: string) {
+  return {
     cwd,
     sessionId: crypto.randomUUID(),
     isResume: false,
@@ -331,7 +394,17 @@ function ask(
     model: "default",
     effort: "default",
     addDir: undefined,
-  });
+  } as const;
+}
+
+/** A process that is sent no message, so no chat is created. */
+function ask(
+  deps: InventoryDependencies,
+  executable: string,
+  cwd: string,
+  running: Set<() => Promise<void>>,
+): Promise<Result<Reported>> {
+  const transport = deps.factoryFor(executable)(idle(cwd));
   return new Promise((resolve) => {
     let skills: Reported["skills"] | undefined;
     let connectors: Reported["connectors"] | undefined;

@@ -1,3 +1,4 @@
+import { dateTimeOf } from "../../ui/clock";
 import { useState, type ReactNode } from "react";
 import { ago } from "../chats/ago";
 import styles from "./chat.module.css";
@@ -21,7 +22,7 @@ export function MessageActions(props: {
         <time
           className={styles["time"]}
           dateTime={props.at}
-          title={new Date(props.at).toLocaleString()}
+          title={dateTimeOf(new Date(props.at))}
         >
           {ago(props.at, now)}
         </time>

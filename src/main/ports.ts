@@ -17,6 +17,7 @@ import type {
   DiscoverList,
   InstalledList,
   Reported,
+  Usage,
 } from "../shared/ipc";
 
 /** Values a log entry may carry: event names, IDs, timings and error codes, never chat content (S39). */
@@ -53,6 +54,8 @@ export interface SessionStart {
   readonly model: ModelChoice;
   readonly effort: EffortChoice;
   readonly addDir: string | undefined;
+  /** Asked about the plan only: the user's hooks and servers are not started. */
+  readonly isUsageOnly?: boolean;
   /** A project's standing instructions (F19). */
   readonly instructions?: string;
 }
@@ -268,6 +271,7 @@ export interface PluginAnswers {
   readonly installed?: readonly InstalledPlugin[] | undefined;
   readonly available?: DiscoverList | undefined;
   readonly reported?: Reported | undefined;
+  readonly usage?: Usage | undefined;
 }
 
 export interface PluginCache {
@@ -283,6 +287,8 @@ export interface InventoryReader {
   change(change: PluginChange): Promise<Result<void>>;
   /** Asks for everything in the background, so the page is ready when opened. */
   warm(): Promise<void>;
+  /** The plan's limits (F25). No model is called. */
+  usage(isFresh: boolean): Promise<Result<Usage>>;
   /** CHANGE_FAILED. Only for an addition the user has confirmed (S16). */
   add(addition: PluginAddition): Promise<Result<void>>;
   /** Ends what is running and refuses later calls (S22). */

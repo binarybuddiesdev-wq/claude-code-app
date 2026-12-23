@@ -869,13 +869,16 @@ describe("model versions and effort (F10)", () => {
   };
   const item = (name: RegExp) => screen.getByRole("menuitemradio", { name });
 
-  it("names versions, and what Default means", async () => {
+  it("names versions, and ticks the model Default stands for", async () => {
     const { user } = await listed();
 
     await user.click(button("Sonnet 9.2 Medium"));
 
     expect(item(/^Opus 9\.1/)).toBeDefined();
-    expect(item(/^Default/).textContent).toContain("Sonnet 9.2");
+    expect(item(/^Sonnet 9\.2/).getAttribute("aria-checked")).toBe("true");
+    expect(
+      screen.queryByRole("menuitemradio", { name: /^Default/ }),
+    ).toBeNull();
   });
 
   it("offers older models under More models", async () => {
@@ -1261,6 +1264,7 @@ describe("settings (F11, F13)", () => {
     await context.user.click(
       screen.getByRole("menuitem", { name: "Settings" }),
     );
+    await screen.findByRole("dialog", { name: "Settings" });
     return context;
   };
   const choose = (name: string) =>
@@ -1270,8 +1274,8 @@ describe("settings (F11, F13)", () => {
     const { user, api } = await openSettings();
 
     await user.click(button("Appearance"));
-    await user.selectOptions(choose("Theme"), "dark");
-    await user.click(button("Models"));
+    await user.click(button("Dark"));
+    await user.click(button("Code"));
     await user.selectOptions(choose("Default model"), "opus");
     await user.selectOptions(choose("Default permission mode"), "manual");
 
@@ -1288,10 +1292,10 @@ describe("settings (F11, F13)", () => {
     const { user, api } = await openSettings();
 
     const before = api.calls.filter((call) => call === "health.check").length;
-    await user.click(button("Claude Code"));
+    await user.click(button("Code"));
     expect(screen.getByRole("dialog").textContent).toContain("claude.exe");
     await user.click(button("Re-detect"));
-    await user.click(button("Data"));
+    await user.click(button("Privacy"));
     await user.click(button("Open data folder"));
 
     expect(api.calls.filter((call) => call === "health.check")).toHaveLength(
@@ -1304,10 +1308,41 @@ describe("settings (F11, F13)", () => {
     const { user } = await open();
 
     await user.keyboard("{Control>},{/Control}");
+    await screen.findByRole("dialog", { name: "Settings" });
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeDefined();
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("usage (F25)", () => {
+  it("opens on the plan's limits, asking for newer ones", async () => {
+    const { user, api } = await open();
+
+    await user.keyboard("{Control>},{/Control}");
+    await screen.findByRole("dialog", { name: "Settings" });
+
+    const bar = await screen.findByRole("progressbar", { name: "This week" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("96");
+    expect(screen.getByRole("dialog").textContent).toContain("Current session");
+    expect(api.calls).toEqual(
+      expect.arrayContaining(["usage.get false", "usage.get true"]),
+    );
+  });
+
+  it("is found by searching the sections", async () => {
+    const { user } = await open();
+    await user.keyboard("{Control>},{/Control}");
+    await screen.findByRole("dialog", { name: "Settings" });
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search settings" }),
+      "week",
+    );
+
+    const nav = screen.getByRole("navigation", { name: "Settings sections" });
+    expect(nav.textContent).toBe("Usage");
   });
 });
 
@@ -1355,7 +1390,8 @@ describe("what a mode will no longer ask (S28)", () => {
   it("is said under the choice in Settings", async () => {
     const { user } = await open();
     await user.keyboard("{Control>},{/Control}");
-    await user.click(button("Models"));
+    await screen.findByRole("dialog", { name: "Settings" });
+    await user.click(button("Code"));
 
     await user.selectOptions(
       screen.getByRole("combobox", { name: "Default permission mode" }),
@@ -1467,6 +1503,7 @@ describe("desktop parity (F14 to F17)", () => {
 
     await user.click(button("App menu"));
     await user.click(screen.getByRole("menuitem", { name: /Settings/ }));
+    await screen.findByRole("dialog", { name: "Settings" });
 
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeDefined();
   });
@@ -1614,8 +1651,13 @@ describe("settings and greeting (F13, F24)", () => {
     const { user, api } = await open();
 
     await user.keyboard("{Control>},{/Control}");
-    await user.type(screen.getByRole("textbox", { name: "Your name" }), "Sam");
-    await user.click(button("Done"));
+    await screen.findByRole("dialog", { name: "Settings" });
+    await user.click(button("Account"));
+    await user.type(
+      screen.getByRole("textbox", { name: "What should Claude call you?" }),
+      "Sam",
+    );
+    await user.click(button("Close"));
 
     expect(api.calls).toContain('preferences.set {"name":"Sam"}');
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(

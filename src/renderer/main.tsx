@@ -10,9 +10,13 @@ const container = document.getElementById("root");
 if (container === null) {
   throw new Error("index.html has no #root element");
 }
-const store = createAppStore(windowApi(), (flush) => {
-  requestAnimationFrame(flush);
-});
+const store = createAppStore(
+  windowApi(),
+  (flush) => {
+    requestAnimationFrame(flush);
+  },
+  window.localStorage,
+);
 void store.start();
 createRoot(container).render(
   <StrictMode>

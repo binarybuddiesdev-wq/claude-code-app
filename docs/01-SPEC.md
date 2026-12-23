@@ -171,15 +171,25 @@ At start-up the app checks that `claude.exe` exists and reports a version. Messa
 | Usage limit reached (CLI reports it) | The CLI's message, shown in the chat |
 
 ### F13 · Settings
-A dialog with a side menu. General: your name, personal instructions added to every chat,
-whether Enter or Ctrl+Enter sends, notifications (when a reply is ready or waits for you and
-the window is in the background; they never quote it), open at login. Appearance: theme
-(F11), text size, sans or serif chat font. Models: default model (F10) and permission mode
-(F5). Claude Code: the path to `claude.exe` (auto-detected, read-only, "Re-detect") and its
-version. Shortcuts: the list. Data: open the data folder, delete all chats (asks first), the
-app's version.
+A dialog over the window, laid out as the desktop app's: a title with a close button, a
+searchable list of sections on the left in groups, and rows of settings on the right.
+Escape, the close button and a click outside close it; there is no "Done" button. It opens
+on Usage. Changes apply at once.
 
-Added by the owner on 2026-12-23, after comparing with the reference screenshots:
+- **Account:** the name Claude uses, and whether to greet by it.
+- **Usage:** F25.
+- **Appearance:** theme, response font, transcript width, zoom, motion, scroll to the
+  bottom on send, code font size.
+- **Your Claude:** instructions added to every new chat.
+- **Notifications:** finished replies; questions and permission requests.
+- **Privacy:** open the data folder; delete all chats, after asking.
+- **Plugins:** what is in use, filtered by name and kind, with a link to the Plugins page.
+- **Code:** default model and permission mode, send key, Claude Code's version and path,
+  re-detect.
+- **Desktop app:** version, run on startup, keep the computer awake, keyboard shortcuts.
+
+Not offered, because they belong to the claude.ai account and not to this app: billing,
+capabilities, wellbeing, profile photo, sign-in sessions and memory.
 
 ### F14 · Navigation
 The top of the sidebar (and of the window when the sidebar is closed) has an app menu,
@@ -238,6 +248,10 @@ The command is then sent like any message, and Claude Code carries it out.
 
 ### F24 · Greeting
 A new chat greets by the time of day, with some variety, and by name when one is set.
+
+### F25 · Usage
+Settings shows the plan's limits as Claude Code reports them: the current session and the
+week, each with its share used and when it resets. No model is called to read them.
 
 ## 8. Later features (agreed, not in the first release)
 

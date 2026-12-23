@@ -298,3 +298,9 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
 
 - A command (F23) is sent as an ordinary user message. A built-in one is answered without
   streaming: one `assistant` message with model `<synthetic>`, then `result`.
+
+- `get_usage` (a control request, F25) answers with `subscription_type` and
+  `rate_limits.limits[]` (`group` session or weekly, `percent`, `resets_at`, `scope`). No
+  model is called. Other fields are not read.
+- The usage question uses its own short process with `--setting-sources ""` and
+  `--strict-mcp-config`, without `initialize`: the user's hooks would take up to a minute.

@@ -38,7 +38,13 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const attachments = useSelector(store, (state) => state.attachments);
   const attachError = useSelector(store, (state) => state.attachError);
   const isReadOnly = useSelector(store, (state) => state.isReadOnly);
-  const name = useSelector(store, (state) => state.preferences.name);
+  const name = useSelector(store, (state) =>
+    state.preferences.isGreetingByName ? state.preferences.name : "",
+  );
+  const scrollsOnSend = useSelector(
+    store,
+    (state) => state.preferences.isScrollingOnSend,
+  );
   const sendKey = useSelector(store, (state) => state.preferences.sendKey);
   // Chosen once per screen, so the greeting does not change while you type.
   const [pick] = useState(() => Math.random());
@@ -131,6 +137,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         onCopy={store.copy}
         onAnswer={store.answer}
         readFile={store.currentFile}
+        scrollsOnSend={scrollsOnSend}
       />
       {isReadOnly ? (
         <div className={styles["readOnly"]}>

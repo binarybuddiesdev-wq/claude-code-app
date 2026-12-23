@@ -59,6 +59,7 @@ function setup() {
     locator: new FakeLocator(),
     workspace: new FakeWorkspace(),
     timers,
+    clock: { now: () => new Date("2026-12-23T10:00:00Z") },
     cache: createPluginCache(
       join(mkdtempSync(join(tmpdir(), "plugins-")), "plugin-cache.json"),
     ),
@@ -78,6 +79,48 @@ const change = (action: "disable" | "install", id: string) =>
   ({ kind: "plugin", action, id }) as const;
 
 describe("the installed inventory (F20)", () => {
+  it("reads the plan's limits and nothing about the account (F25)", async () => {
+    const { reader, cli } = setup();
+
+    const asked = reader.usage(true);
+    const transport = await cli();
+    // Nothing of the user's is started to answer this.
+    expect(transport.start.isUsageOnly).toBe(true);
+    transport.say(
+      reply({
+        subscription_type: "pro",
+        account_uuid: "secret",
+        rate_limits: {
+          limits: [
+            {
+              group: "session",
+              percent: 18,
+              resets_at: "2026-12-23T12:00:00Z",
+            },
+            { group: "weekly", percent: 96, scope: null },
+          ],
+        },
+      }),
+    );
+
+    expect(await asked).toEqual({
+      ok: true,
+      value: {
+        plan: "pro",
+        asOf: "2026-12-23T10:00:00.000Z",
+        limits: [
+          {
+            kind: "session",
+            scope: null,
+            percent: 18,
+            resetsAt: "2026-12-23T12:00:00Z",
+          },
+          { kind: "weekly", scope: null, percent: 96, resetsAt: null },
+        ],
+      },
+    });
+  });
+
   it("does not give a list asked before a change for one asked after", async () => {
     const { reader, ran } = setup();
     await reader.installed(false);

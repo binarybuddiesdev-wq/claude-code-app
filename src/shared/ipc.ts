@@ -59,6 +59,7 @@ export const CHANNELS = {
   modelList: "model:list",
   effortGet: "effort:get",
   effortSet: "effort:set",
+  usageGet: "usage:get",
   preferencesGet: "preferences:get",
   preferencesSet: "preferences:set",
   themeGet: "theme:get",
@@ -246,6 +247,21 @@ export type DiscoverList = readonly {
   readonly installs: number;
 }[];
 
+/** The plan's limits, as Claude Code reports them (F25). */
+export interface Usage {
+  /** Such as "pro" or "team"; null when Claude Code does not say. */
+  readonly plan: string | null;
+  /** Empty when the sign-in has no plan limits, such as an API key. */
+  readonly limits: readonly {
+    readonly kind: "session" | "weekly" | "other";
+    /** A model the limit is for, when it is not for all. */
+    readonly scope: string | null;
+    readonly percent: number;
+    readonly resetsAt: string | null;
+  }[];
+  readonly asOf: string;
+}
+
 export interface Reported {
   readonly connectors: readonly {
     readonly name: string;
@@ -315,6 +331,10 @@ export type ChatEventMessage = z.infer<typeof ChatEventMessageSchema>;
 /** The typed object the preload exposes as `window.claudeCodeApp`. */
 export interface Api {
   readonly health: { check(): Promise<Result<Health>> };
+  readonly usage: {
+    /** False gives the last figures at once; true asks Claude Code again. */
+    get(isFresh: boolean): Promise<Result<Usage>>;
+  };
   readonly preferences: {
     get(): Promise<Result<Preferences & { readonly appVersion: string }>>;
     set(change: Partial<Preferences>): Promise<Result<void>>;

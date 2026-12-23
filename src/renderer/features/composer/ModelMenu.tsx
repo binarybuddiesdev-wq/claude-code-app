@@ -6,6 +6,7 @@ import {
   type ModelChoice,
 } from "../../../shared/chat";
 import { Menu } from "../../ui/Menu";
+import { byFamily } from "./model-order";
 import styles from "./composer.module.css";
 
 /** The names are used until Claude Code reports its own, with versions. */
@@ -37,7 +38,7 @@ const EFFORT_NAMES: Readonly<Record<EffortLevel, string>> = {
   low: "Low",
   medium: "Medium",
   high: "High",
-  xhigh: "Extra high",
+  xhigh: "Extra",
   max: "Max",
 };
 
@@ -53,7 +54,7 @@ export function ModelMenu(props: {
   const listed = (value: string) => models.find((each) => each.value === value);
   const nameOf = (id: ModelChoice, label: string) => listed(id)?.name ?? label;
 
-  const older = models.filter((each) => each.isOlder === true);
+  const older = byFamily(models.filter((each) => each.isOlder === true));
   const current = MODELS.find(({ id }) => id === props.model);
   const name =
     props.model === "default"
@@ -64,7 +65,6 @@ export function ModelMenu(props: {
     listed(props.model)?.effortLevels ??
     models.find((each) => each.name === name)?.effortLevels ??
     EFFORT_LEVELS;
-  const choices: readonly EffortChoice[] = ["default", ...levels];
 
   return (
     <Menu
@@ -79,16 +79,14 @@ export function ModelMenu(props: {
           )}
         </>
       }
-      items={MODELS.map((each) => ({
+      // "Default" is a setting, not a model; the model it stands for is ticked.
+      items={MODELS.filter(({ id }) => id !== "default").map((each) => ({
         id: each.id,
-        label: each.id === "default" ? "Default" : nameOf(each.id, each.label),
-        description:
-          each.id !== "default"
-            ? each.description
-            : defaultModel === undefined
-              ? "The model Claude Code is set to use"
-              : `${defaultModel}, as set in Claude Code`,
-        isSelected: each.id === props.model,
+        label: nameOf(each.id, each.label),
+        description: each.description,
+        isSelected:
+          each.id === props.model ||
+          (props.model === "default" && nameOf(each.id, each.label) === name),
         onSelect: () => {
           props.onSelectModel(each.id);
         },
@@ -99,12 +97,13 @@ export function ModelMenu(props: {
           : [
               {
                 label: "Effort",
-                value: level === undefined ? "Default" : EFFORT_NAMES[level],
-                items: choices.map((choice) => ({
+                value: level === undefined ? "" : EFFORT_NAMES[level],
+                note: "Higher effort means more thorough responses, but takes longer and uses your limits faster.",
+                items: levels.map((choice) => ({
                   id: choice,
-                  label:
-                    choice === "default" ? "Default" : EFFORT_NAMES[choice],
-                  isSelected: choice === props.effort,
+                  label: EFFORT_NAMES[choice],
+                  ...(choice === defaultEffort ? { badge: "Default" } : {}),
+                  isSelected: choice === level,
                   onSelect: () => {
                     props.onSelectEffort(choice);
                   },

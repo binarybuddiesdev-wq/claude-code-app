@@ -20,6 +20,18 @@ const Available = z.array(
     installs: z.number(),
   }),
 );
+const Usage = z.object({
+  plan: z.string().nullable(),
+  limits: z.array(
+    z.object({
+      kind: z.enum(["session", "weekly", "other"]),
+      scope: z.string().nullable(),
+      percent: z.number(),
+      resetsAt: z.string().nullable(),
+    }),
+  ),
+  asOf: z.string(),
+});
 const Reported = z.object({
   connectors: z.array(
     z.object({
@@ -34,6 +46,7 @@ const Cache = z.object({
   installed: Installed.optional(),
   available: Available.optional(),
   reported: Reported.optional(),
+  usage: Usage.optional(),
 });
 
 /** `plugin-cache.json`: only a copy, so an unreadable one is simply asked for again. */

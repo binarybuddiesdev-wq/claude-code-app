@@ -1,3 +1,4 @@
+import { dateTimeOf } from "../../ui/clock";
 import { useState } from "react";
 import type { ScheduledTask, ScheduleDraft } from "../../../shared/ipc";
 import { Dialog } from "../../ui/Dialog";
@@ -16,11 +17,6 @@ const draftOf = (task: ScheduledTask, isOn: boolean): ScheduleDraft => ({
   weekday: task.weekday,
   folderId: task.folder?.folderId ?? null,
   isOn,
-});
-
-const NEXT_TIME = new Intl.DateTimeFormat(undefined, {
-  dateStyle: "medium",
-  timeStyle: "short",
 });
 
 /** F21. */
@@ -87,7 +83,7 @@ export function ScheduledPage(props: {
                 <span>
                   {when(task)}
                   {task.isOn &&
-                    ` · next ${NEXT_TIME.format(new Date(task.nextRunAt))}`}
+                    ` · next ${dateTimeOf(new Date(task.nextRunAt))}`}
                 </span>
                 {task.lastError !== null && (
                   <em>{ERROR_MESSAGES[task.lastError]}</em>

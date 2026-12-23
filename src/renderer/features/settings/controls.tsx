@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon } from "../../ui/icons";
 import toggle from "../../ui/switch.module.css";
 import styles from "./settings.module.css";
 
@@ -19,34 +20,39 @@ export function Row(props: {
   );
 }
 
+interface Option<Value> {
+  readonly id: Value;
+  readonly label: string;
+}
+
 export function Choice<Value extends string>(props: {
   readonly label: string;
   readonly hint?: string | undefined;
   readonly value: Value;
-  readonly options: readonly {
-    readonly id: Value;
-    readonly label: string;
-  }[];
+  readonly options: readonly Option<Value>[];
   readonly onChange: (value: Value) => void;
 }) {
   return (
     <Row title={props.label} hint={props.hint}>
-      <select
-        aria-label={props.label}
-        value={props.value}
-        onChange={(event) => {
-          const chosen = props.options.find(
-            (option) => option.id === event.target.value,
-          );
-          if (chosen !== undefined) props.onChange(chosen.id);
-        }}
-      >
-        {props.options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <span className={styles["select"]}>
+        <select
+          aria-label={props.label}
+          value={props.value}
+          onChange={(event) => {
+            const chosen = props.options.find(
+              (option) => option.id === event.target.value,
+            );
+            if (chosen !== undefined) props.onChange(chosen.id);
+          }}
+        >
+          {props.options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <Icon name="chevronDown" />
+      </span>
     </Row>
   );
 }

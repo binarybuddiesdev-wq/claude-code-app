@@ -88,10 +88,6 @@
   outline: 0;
 }
 
-.back svg {
-  transform: rotate(90deg);
-}
-
 .list .more {
   margin-top: 6px;
   border-top: 1px solid var(--border);
@@ -103,6 +99,32 @@
   color: var(--text);
 }
 
-.more svg {
-  transform: rotate(-90deg);
+.list button:hover,
+.list .more[aria-expanded="true"] {
+  background: var(--bg-hover);
+}
+
+.list.side {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  width: 220px;
+  max-height: min(380px, 70vh);
+}
+
+.note {
+  margin: 0;
+  padding: 6px 10px 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.badge {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-active);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-style: normal;
 }

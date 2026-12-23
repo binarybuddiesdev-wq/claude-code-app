@@ -12,6 +12,7 @@ import {
   DEFAULT_PREFERENCES,
   type Preferences,
 } from "../../shared/preferences";
+import type { Usage } from "../../shared/ipc";
 import type { AppError, AppErrorCode, Result } from "../../shared/errors";
 import type {
   Api,
@@ -35,6 +36,7 @@ import {
   type Place,
   type Trail,
 } from "./navigation";
+import { readCatalog, writeCatalog, type Keep } from "./catalog-cache";
 import { createPluginStore } from "./plugin-store";
 
 export type HealthState =
@@ -78,6 +80,9 @@ export interface AppState {
   /** The project a new chat will belong to (F19). */
   readonly project: Project | null;
   readonly preferences: Preferences;
+  /** The plan's limits, once asked for (F25). */
+  readonly usage: Usage | null;
+  readonly isReadingUsage: boolean;
   readonly appVersion: string;
   /** Something that is not the shown chat's turn went wrong. */
   readonly pageError: AppErrorCode | null;
@@ -114,6 +119,8 @@ const initial: AppState = {
   draft: null,
   pageError: null,
   preferences: DEFAULT_PREFERENCES,
+  usage: null,
+  isReadingUsage: false,
   appVersion: "",
 };
 
@@ -133,9 +140,12 @@ function activityAfter(
 /** Runs `flush` once per screen frame. */
 export type Schedule = (flush: () => void) => void;
 
-export function createAppStore(api: Api, schedule: Schedule) {
+export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   const store: Store<AppState> = createStore(initial);
   const { getState, setState } = store;
+  const kept = keep === undefined ? undefined : readCatalog(keep);
+  if (kept !== undefined) setState({ catalog: kept });
+  let isCatalogFresh = false;
   const plugins = createPluginStore(api);
   let waiting: ChatEvent[] = [];
   /** The chat created ahead of the first message, so Claude Code is already starting. */
@@ -198,9 +208,14 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   /** Model versions come from the started process, so they arrive a little later. */
   async function loadCatalog(): Promise<void> {
-    if (getState().catalog.defaultModel !== undefined) return;
+    if (isCatalogFresh) return;
     const listed = await api.model.list();
-    if (listed.ok) setState({ catalog: listed.value });
+    if (!listed.ok) return;
+    isCatalogFresh = listed.value.defaultModel !== undefined;
+    // Before the process has answered, the list is empty: keep the last one.
+    if (listed.value.models.length === 0) return;
+    setState({ catalog: listed.value });
+    if (keep !== undefined) writeCatalog(keep, listed.value);
   }
 
   /** The prepared chat for this folder, or a new one when there is none that worked. */
@@ -251,6 +266,18 @@ export function createAppStore(api: Api, schedule: Schedule) {
       { kind: "notice", text: error.message, code: error.code },
       { kind: "status", status: "idle" },
     ]);
+  }
+
+  /** The kept figures show at once; newer ones replace them. */
+  async function loadUsage(): Promise<void> {
+    if (getState().isReadingUsage) return;
+    setState({ isReadingUsage: true });
+    for (const isFresh of [false, true]) {
+      const got = await api.usage.get(isFresh);
+      if (got.ok) setState({ usage: got.value });
+      else setState({ pageError: got.error.code });
+    }
+    setState({ isReadingUsage: false });
   }
 
   async function loadPreferences(): Promise<void> {
@@ -681,6 +708,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     redetect: () => void redetect(),
     openDataFolder: () => void api.shell.openDataFolder(),
     showSettings,
+    loadUsage: () => void loadUsage(),
     setPreferences: (change: Partial<Preferences>) =>
       void setPreferences(change),
     pickAttachments: () => void pickAttachments(),

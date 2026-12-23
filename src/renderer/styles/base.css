@@ -47,7 +47,7 @@ a {
 
 code,
 pre {
-  font: 13px var(--font-mono);
+  font: var(--code-size, 13px) var(--font-mono);
 }
 
 ::-webkit-scrollbar {

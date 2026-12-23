@@ -33,10 +33,12 @@ export class CatalogRequest {
       (each) => each.resolved === this.applied?.model,
     )?.name;
     this.resolve({
-      models: models.map(({ value, name, effortLevels }) => ({
+      // Everything but the resolved id, which only names the default.
+      models: models.map(({ value, name, effortLevels, isOlder }) => ({
         value,
         name,
         effortLevels,
+        ...(isOlder === undefined ? {} : { isOlder }),
       })),
       ...(model && name !== undefined ? { defaultModel: name } : {}),
       ...(effort && this.applied?.effort !== undefined

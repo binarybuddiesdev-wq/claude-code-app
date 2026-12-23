@@ -47,12 +47,12 @@ describe("FileSettingsStore", () => {
     const store = new FileSettingsStore(file);
 
     await store.setPreferences({ name: "Sam", textSize: "large" });
-    await store.setPreferences({ isNotifying: false });
+    await store.setPreferences({ isNotifyingReplies: false });
 
     expect(await new FileSettingsStore(file).get()).toMatchObject({
       name: "Sam",
       textSize: "large",
-      isNotifying: false,
+      isNotifyingReplies: false,
       sendKey: "enter",
       mode: "auto",
     });

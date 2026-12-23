@@ -140,3 +140,5 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F21 | `services/schedule-service` (next run, due, missed, busy), `services/services` (own chat), channels, ui |
 | F23 | ui (slash menu: filter, keys, send) | |
 | F13, F24 | ui (sections, name greeting, send key), channels, `store/settings-store` |
+| F25 | `claude/inventory` (only limits are read), channels, `usage-text`, component, e2e `settings` |
+| F15 | `model-order`, `catalog-cache` |

@@ -72,6 +72,7 @@ function setup() {
     reported: () => Promise.resolve(ok({ connectors: [], skills: [] })),
     change: () => Promise.resolve(ok(undefined)),
     add: () => Promise.resolve(ok(undefined)),
+    usage: () => Promise.resolve(ok({ plan: null, limits: [], asOf: "" })),
     dispose: () => Promise.resolve(),
   };
   registerPluginChannels(handle, inventory, new FakeDialogs());
@@ -163,6 +164,7 @@ const CASES: [string, unknown, unknown][] = [
     { kind: "marketplace", url: "https://example.com" },
     { kind: "marketplace", url: "file:///C:/x" },
   ],
+  [CHANNELS.usageGet, { isFresh: true }, { isFresh: "yes" }],
   [CHANNELS.pluginsDiscover, { query: "", isFresh: false }, { query: 1 }],
   [CHANNELS.pluginsReported, { isFresh: true }, {}],
   [

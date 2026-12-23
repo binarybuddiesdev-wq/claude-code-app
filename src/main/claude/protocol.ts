@@ -2,7 +2,7 @@
  * Every CLI message shape and field name (03-CLI-PROTOCOL §4 to §7). Parsing is
  * tolerant: unknown types and extra fields are ignored and nothing throws.
  */
-import type { Reported } from "../../shared/ipc";
+import type { Reported, Usage as PlanUsage } from "../../shared/ipc";
 import { z } from "zod";
 import {
   EffortLevelSchema,
@@ -39,6 +39,11 @@ export type CliMessage =
       readonly models: readonly CliModel[];
       /** Skills and commands, from the same reply. */
       readonly skills?: Reported["skills"];
+    }
+  | {
+      readonly kind: "usage";
+      readonly plan: PlanUsage["plan"];
+      readonly limits: PlanUsage["limits"];
     }
   | {
       readonly kind: "connectors";
@@ -326,7 +331,48 @@ function parseControlResponse(json: unknown): CliMessage {
   return parseAnswer(response?.response) ?? ignored("control_response");
 }
 
+// Only the plan's name and its limits; nothing about the account is read.
+const Usage = z.object({
+  subscription_type: z.string().nullish(),
+  rate_limits: z
+    .object({
+      limits: z.array(
+        z.object({
+          group: z.string(),
+          percent: z.number(),
+          resets_at: z.string().nullish(),
+          scope: z
+            .object({
+              model: z.object({ display_name: z.string().nullish() }).nullish(),
+            })
+            .nullish(),
+        }),
+      ),
+    })
+    .nullable(),
+});
+
+function parseUsage(body: unknown): CliMessage | undefined {
+  const usage = Usage.safeParse(body).data;
+  if (usage === undefined) return undefined;
+  return {
+    kind: "usage",
+    plan: usage.subscription_type ?? null,
+    limits: (usage.rate_limits?.limits ?? []).map((limit) => ({
+      kind:
+        limit.group === "session" || limit.group === "weekly"
+          ? limit.group
+          : "other",
+      scope: limit.scope?.model?.display_name ?? null,
+      percent: limit.percent,
+      resetsAt: limit.resets_at ?? null,
+    })),
+  };
+}
+
 function parseAnswer(body: unknown): CliMessage | undefined {
+  const usage = parseUsage(body);
+  if (usage !== undefined) return usage;
   const listed = Models.safeParse(body);
   if (listed.success) {
     const models = listed.data.models
@@ -474,6 +520,10 @@ export function initializeLine(
     subtype: "initialize",
     ...(instructions === undefined ? {} : { appendSystemPrompt: instructions }),
   });
+}
+
+export function usageLine(requestId: string): string {
+  return requestLine(requestId, { subtype: "get_usage" });
 }
 
 export function mcpStatusLine(requestId: string): string {
