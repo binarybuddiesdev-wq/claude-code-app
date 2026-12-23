@@ -129,6 +129,7 @@ const Models = z.object({
       resolvedModel: z.string().optional(),
       displayName: z.string(),
       supportedEffortLevels: z.array(z.string()).optional(),
+      overflow: z.boolean().optional(),
     }),
   ),
 });
@@ -334,6 +335,7 @@ function parseAnswer(body: unknown): CliMessage | undefined {
         value: model.value,
         name: model.displayName,
         resolved: model.resolvedModel,
+        ...(model.overflow === true ? { isOlder: true } : {}),
         effortLevels: (model.supportedEffortLevels ?? []).flatMap(
           (level) => effortLevel(level) ?? [],
         ),

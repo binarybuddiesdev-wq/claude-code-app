@@ -24,7 +24,11 @@ export const MODEL_CHOICES = [
   "sonnet",
   "haiku",
 ] as const;
-export const ModelChoiceSchema = z.enum(MODEL_CHOICES);
+/** An alias, or the full name of an older model. It can never read as a flag. */
+export const ModelChoiceSchema = z.union([
+  z.enum(MODEL_CHOICES),
+  z.string().regex(/^claude-[a-z0-9-]{1,60}$/),
+]);
 export type ModelChoice = z.infer<typeof ModelChoiceSchema>;
 
 /** Spec F10. `default` leaves the effort to Claude Code. */
@@ -40,6 +44,8 @@ export interface Catalog {
     readonly value: string;
     readonly name: string;
     readonly effortLevels: readonly EffortLevel[];
+    /** Listed under "More models". */
+    readonly isOlder?: boolean;
   }[];
   readonly defaultModel?: string;
   readonly defaultEffort?: EffortLevel;

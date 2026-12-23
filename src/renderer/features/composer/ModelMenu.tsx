@@ -53,6 +53,7 @@ export function ModelMenu(props: {
   const listed = (value: string) => models.find((each) => each.value === value);
   const nameOf = (id: ModelChoice, label: string) => listed(id)?.name ?? label;
 
+  const older = models.filter((each) => each.isOlder === true);
   const current = MODELS.find(({ id }) => id === props.model);
   const name =
     props.model === "default"
@@ -92,22 +93,41 @@ export function ModelMenu(props: {
           props.onSelectModel(each.id);
         },
       }))}
-      {...(levels.length === 0
-        ? {}
-        : {
-            submenu: {
-              label: "Effort",
-              value: level === undefined ? "Default" : EFFORT_NAMES[level],
-              items: choices.map((choice) => ({
-                id: choice,
-                label: choice === "default" ? "Default" : EFFORT_NAMES[choice],
-                isSelected: choice === props.effort,
-                onSelect: () => {
-                  props.onSelectEffort(choice);
-                },
-              })),
-            },
-          })}
+      submenus={[
+        ...(levels.length === 0
+          ? []
+          : [
+              {
+                label: "Effort",
+                value: level === undefined ? "Default" : EFFORT_NAMES[level],
+                items: choices.map((choice) => ({
+                  id: choice,
+                  label:
+                    choice === "default" ? "Default" : EFFORT_NAMES[choice],
+                  isSelected: choice === props.effort,
+                  onSelect: () => {
+                    props.onSelectEffort(choice);
+                  },
+                })),
+              },
+            ]),
+        ...(older.length === 0
+          ? []
+          : [
+              {
+                label: "More models",
+                value: "",
+                items: older.map((each) => ({
+                  id: each.value,
+                  label: each.name,
+                  isSelected: each.value === props.model,
+                  onSelect: () => {
+                    props.onSelectModel(each.value);
+                  },
+                })),
+              },
+            ]),
+      ]}
     />
   );
 }

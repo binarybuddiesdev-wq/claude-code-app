@@ -878,6 +878,30 @@ describe("model versions and effort (F10)", () => {
     expect(item(/^Default/).textContent).toContain("Sonnet 9.2");
   });
 
+  it("offers older models under More models", async () => {
+    const api = new FakeApi();
+    api.currentCatalog = {
+      ...catalog,
+      models: [
+        ...catalog.models,
+        {
+          value: "claude-opus-8-1",
+          name: "Opus 8.1",
+          effortLevels: [],
+          isOlder: true,
+        },
+      ],
+    };
+    const { user } = await open(api);
+
+    await user.click(button("Sonnet 9.2 Medium"));
+    expect(screen.queryByRole("menuitemradio", { name: /8\.1/ })).toBeNull();
+    await user.click(screen.getByRole("menuitem", { name: /^More models/ }));
+    await user.click(item(/^Opus 8\.1/));
+
+    expect(api.calls.join()).toContain("model.set claude-opus-8-1");
+  });
+
   it("changes effort from its own list, offering what the model supports", async () => {
     const { user, api } = await listed();
 

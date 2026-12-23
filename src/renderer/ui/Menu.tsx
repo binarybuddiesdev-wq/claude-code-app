@@ -30,12 +30,12 @@ export function Menu(props: {
   readonly button: ReactNode;
   readonly items: readonly MenuItem[];
   readonly heading?: string;
-  /** A second list, opened from a last row that shows its current value. */
-  readonly submenu?: {
+  /** Further lists, each opened from a last row that shows its current value. */
+  readonly submenus?: readonly {
     readonly label: string;
     readonly value: string;
     readonly items: readonly MenuItem[];
-  };
+  }[];
   readonly opens?: "up" | "down";
   /** Which edge of the button the list lines up with. */
   readonly align?: "start" | "end";
@@ -44,9 +44,9 @@ export function Menu(props: {
   const trigger = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [isFlipped, setFlipped] = useState(false);
-  const [isInSubmenu, setInSubmenu] = useState(false);
-  const shown =
-    isInSubmenu && props.submenu ? props.submenu.items : props.items;
+  const [at, setAt] = useState<number | null>(null);
+  const submenu = at === null ? undefined : props.submenus?.[at];
+  const shown = submenu?.items ?? props.items;
 
   // Measured before painting: a list with no room below opens upwards.
   useLayoutEffect(() => {
@@ -61,12 +61,12 @@ export function Menu(props: {
     if (document.activeElement === list.current) {
       list.current?.querySelector("button")?.focus();
     }
-  }, [isInSubmenu]);
+  }, [at]);
 
-  const swap = (toSubmenu: boolean) => {
+  const swap = (to: number | null) => {
     // Removing the focused row would blur the menu and close it.
     list.current?.focus();
-    setInSubmenu(toSubmenu);
+    setAt(to);
   };
 
   const close = () => {
@@ -107,7 +107,7 @@ export function Menu(props: {
         onClick={() => {
           setOpen(!isOpen);
           setFlipped(false);
-          setInSubmenu(false);
+          setAt(null);
         }}
       >
         {props.button}
@@ -131,17 +131,17 @@ export function Menu(props: {
               {props.heading}
             </div>
           )}
-          {isInSubmenu && (
+          {submenu !== undefined && (
             <button
               type="button"
               role="menuitem"
               className={styles["back"]}
               onClick={() => {
-                swap(false);
+                swap(null);
               }}
             >
               <Icon name="chevronDown" />
-              <span>{props.submenu?.label}</span>
+              <span>{submenu.label}</span>
             </button>
           )}
           {shown.map((item, index) => (
@@ -169,21 +169,23 @@ export function Menu(props: {
               {item.isSelected === true && <Icon name="check" />}
             </button>
           ))}
-          {!isInSubmenu && props.submenu !== undefined && (
-            <button
-              type="button"
-              role="menuitem"
-              aria-haspopup="menu"
-              className={styles["more"]}
-              onClick={() => {
-                swap(true);
-              }}
-            >
-              <span>{props.submenu.label}</span>
-              {props.submenu.value}
-              <Icon name="chevronDown" />
-            </button>
-          )}
+          {submenu === undefined &&
+            props.submenus?.map((each, index) => (
+              <button
+                key={each.label}
+                type="button"
+                role="menuitem"
+                aria-haspopup="menu"
+                className={styles["more"]}
+                onClick={() => {
+                  swap(index);
+                }}
+              >
+                <span>{each.label}</span>
+                {each.value}
+                <Icon name="chevronDown" />
+              </button>
+            ))}
         </div>
       )}
     </div>
