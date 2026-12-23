@@ -18,6 +18,8 @@ const STATUS_TEXT: Readonly<Record<ChatStatus, string>> = {
   idle: "",
 };
 
+const NONE: readonly never[] = [];
+
 export function ChatScreen({ store }: { readonly store: AppStore }) {
   const items = useSelector(store, (state) => state.chat.items);
   const status = useSelector(store, (state) => state.chat.status);
@@ -34,6 +36,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const attachments = useSelector(store, (state) => state.attachments);
   const attachError = useSelector(store, (state) => state.attachError);
   const isReadOnly = useSelector(store, (state) => state.isReadOnly);
+  const reported = useSelector(store.plugins, (state) => state.reported);
 
   const statusLine = (
     <p className={styles["status"]} aria-live="polite">
@@ -70,6 +73,8 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         onRemove={store.removeAttachment}
         onSend={(text) => void store.send(text)}
         onStop={() => void store.stop()}
+        commands={reported?.skills ?? NONE}
+        onSlash={store.plugins.loadCommands}
       />
       {attachError !== null && (
         <p role="alert" className={styles["attachError"]}>

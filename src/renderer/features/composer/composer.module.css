@@ -16,6 +16,7 @@
 }
 
 .reply {
+  position: relative;
   flex-wrap: wrap;
   gap: 8px;
   align-items: flex-end;
@@ -106,4 +107,63 @@
   color: var(--on-accent);
   font-size: 18px;
   pointer-events: none;
+}
+
+.commandsUp,
+.commandsDown {
+  position: absolute;
+  z-index: 12;
+  right: 0;
+  left: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  box-shadow: var(--shadow);
+}
+
+.commandsUp {
+  bottom: calc(100% + 8px);
+}
+
+.commandsDown {
+  top: calc(100% + 8px);
+}
+
+.commandsUp button,
+.commandsDown button {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: baseline;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.commandsUp button:hover,
+.commandsDown button:hover,
+.commandsUp button[aria-selected="true"],
+.commandsDown button[aria-selected="true"] {
+  background: var(--bg-hover);
+}
+
+.commandsUp strong,
+.commandsDown strong {
+  flex: none;
+  font-weight: 500;
+}
+
+.commandsUp span,
+.commandsDown span {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -35,6 +35,8 @@ export function createPluginStore(api: Api) {
   });
   const { getState, setState } = store;
 
+  let isAsking = false;
+
   async function loadInstalled(isFresh: boolean): Promise<void> {
     const listed = await api.plugins.list(isFresh);
     if (listed.ok) setState({ installed: listed.value });
@@ -102,6 +104,14 @@ export function createPluginStore(api: Api) {
   return {
     ...store,
     load: () => void load(),
+    /** For the slash menu (F23): what was last kept is enough. */
+    loadCommands: () => {
+      if (getState().reported !== null || isAsking) return;
+      isAsking = true;
+      void loadReported(false).then(() => {
+        isAsking = false;
+      });
+    },
     add: (wanted: PluginAddition) => void add(wanted),
     change: (wanted: PluginChange) => void change(wanted),
     search: (query: string) => {

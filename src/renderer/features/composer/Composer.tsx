@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Attachment } from "../../../shared/chat";
 import { Icon } from "../../ui/icons";
 import { Menu } from "../../ui/Menu";
 import { Attachments } from "./Attachments";
+import { CommandMenu, matching, type Command } from "./CommandMenu";
 import styles from "./composer.module.css";
 
 export function Composer(props: {
@@ -19,6 +20,9 @@ export function Composer(props: {
   readonly onRemove: (attachmentId: string) => void;
   readonly onSend: (text: string) => void;
   readonly onStop: () => void;
+  /** Claude Code's commands and skills (F23); empty until asked for. */
+  readonly commands: readonly Command[];
+  readonly onSlash: () => void;
 }) {
   const [text, setText] = useState("");
   const [taken, setTaken] = useState(props.draft?.id);
@@ -26,12 +30,47 @@ export function Composer(props: {
     setTaken(props.draft.id);
     setText(props.draft.text);
   }
+  const [at, setAt] = useState(0);
+  /** The text for which Escape closed the command list. */
+  const [closed, setClosed] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     box.current?.focus();
   }, [taken]);
   const hasContent = text.trim() !== "" || props.attachments.length > 0;
   const isReady = !props.isBusy && hasContent;
+  const typed = /^\/(\S*)$/.exec(text)?.[1];
+  const commands =
+    typed === undefined || closed === text
+      ? []
+      : matching(props.commands, typed);
+  const chosen = commands[Math.min(at, commands.length - 1)];
+  const pick = (name: string) => {
+    setText(`/${name} `);
+    box.current?.focus();
+  };
+  /** True when the key belonged to the command list. */
+  const steer = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (chosen === undefined) return false;
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (step !== undefined) {
+      setAt(
+        (commands.indexOf(chosen) + step + commands.length) % commands.length,
+      );
+    } else if (event.key === "Escape") {
+      // It must not also stop the reply.
+      event.stopPropagation();
+      setClosed(text);
+    } else if (
+      // A command typed in full is sent by Enter.
+      event.key === "Tab" ||
+      (event.key === "Enter" && !event.shiftKey && chosen.name !== typed)
+    ) {
+      pick(chosen.name);
+    } else return false;
+    event.preventDefault();
+    return true;
+  };
   const send = () => {
     if (!isReady) return;
     props.onSend(text);
@@ -41,6 +80,14 @@ export function Composer(props: {
     <div className={styles[props.layout]}>
       {props.attachments.length > 0 && (
         <Attachments items={props.attachments} onRemove={props.onRemove} />
+      )}
+      {chosen !== undefined && (
+        <CommandMenu
+          commands={commands}
+          at={commands.indexOf(chosen)}
+          opens={props.layout === "new" ? "down" : "up"}
+          onPick={pick}
+        />
       )}
       <div className={styles["attach"]}>
         <Menu
@@ -79,8 +126,15 @@ export function Composer(props: {
           props.layout === "new" ? "How can I help you today?" : "Reply…"
         }
         value={text}
+        aria-controls={chosen === undefined ? undefined : "commands"}
+        aria-activedescendant={
+          chosen === undefined ? undefined : `command-${chosen.name}`
+        }
         onChange={(event) => {
-          setText(event.target.value);
+          const next = event.target.value;
+          if (next.startsWith("/")) props.onSlash();
+          setText(next);
+          setAt(0);
         }}
         onPaste={(event) => {
           const files = [...event.clipboardData.files];
@@ -89,6 +143,7 @@ export function Composer(props: {
           props.onAddFiles(files);
         }}
         onKeyDown={(event) => {
+          if (steer(event)) return;
           // Enter while an input method is composing picks a word; it does not send.
           if (event.key !== "Enter" || event.shiftKey) return;
           if (event.nativeEvent.isComposing) return;

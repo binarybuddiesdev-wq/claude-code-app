@@ -295,3 +295,6 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
 
 - Adding (F20): `claude mcp add --transport http --scope user <name> <url>` and
   `claude plugin marketplace add <url>`.
+
+- A command (F23) is sent as an ordinary user message. A built-in one is answered without
+  streaming: one `assistant` message with model `<synthetic>`, then `result`.

@@ -227,9 +227,14 @@ again. The chat uses the default model and mode; a folder must be trusted.
 ### F22 · The add menu
 The "+" button opens "Upload" (Ctrl+U) and "Add folder".
 
+### F23 · Commands
+Typing `/` at the start of a message lists Claude Code's commands and skills, filtered as
+you type. Arrows choose, Enter or Tab puts the command in the box, Escape closes the list.
+The command is then sent like any message, and Claude Code carries it out.
+
 ## 8. Later features (agreed, not in the first release)
 
-Slash-command and `@file` suggestions in the input; a task-list panel; several chats
+`@file` suggestions in the input; a task-list panel; several chats
 running at once beyond the first-release limit; desktop notifications; a usage and
 context meter; "open in editor" links; export a chat to markdown; editing a message older than the last
 one. See Phase 8 in `06-PLAN.md`.

@@ -1604,6 +1604,44 @@ describe("projects (F19)", () => {
   });
 });
 
+describe("commands (F23)", () => {
+  const typing = async () => {
+    const context = await open();
+    context.api.plugins.reported = () =>
+      Promise.resolve({
+        ok: true,
+        value: {
+          connectors: [],
+          skills: [
+            { name: "compact", description: "Shorten the history" },
+            { name: "context", description: "Show what is used" },
+          ],
+        },
+      });
+    const box = screen.getByRole("textbox", { name: "Message" });
+    await context.user.type(box, "/con");
+    return { ...context, box };
+  };
+
+  it("lists what matches and puts the choice in the box", async () => {
+    const { user, box, api } = await typing();
+
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await user.keyboard("{Enter}");
+
+    expect(box).toHaveProperty("value", "/context ");
+    expect(api.calls.join()).not.toContain("chats.send");
+  });
+
+  it("closes on Escape", async () => {
+    const { user } = await typing();
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("listbox", { name: "Commands" })).toBeNull();
+  });
+});
+
 describe("errors outside the chat", () => {
   it("leaves a reply running when a page action fails", async () => {
     const api = new FakeApi();
