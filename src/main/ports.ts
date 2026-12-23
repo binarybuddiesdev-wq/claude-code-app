@@ -228,6 +228,11 @@ export interface ScheduleStore {
   list(): Promise<Result<readonly StoredTask[]>>;
   /** Adds the task, or replaces the one with its id. */
   put(task: StoredTask): Promise<Result<void>>;
+  /** Changes a task that is still there; one since removed is not brought back. */
+  update(
+    taskId: string,
+    change: (task: StoredTask) => StoredTask,
+  ): Promise<Result<void>>;
   remove(taskId: string): Promise<Result<void>>;
 }
 

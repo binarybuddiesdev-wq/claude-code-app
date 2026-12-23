@@ -34,7 +34,7 @@ export class ScheduleService {
   private cancel: () => void = () => undefined;
   private isStopped = false;
   /** So a second look or "Run now" cannot start the same task meanwhile. */
-  private readonly starting = new Set<string>();
+  private readonly starting = new Map<string, Promise<unknown>>();
 
   constructor(private readonly deps: ScheduleDependencies) {}
 
@@ -45,18 +45,17 @@ export class ScheduleService {
       const now = this.deps.clock.now();
       for (const task of all.value) {
         if (new Date(task.nextRunAt) > now) continue;
-        await this.deps.store.put({
-          ...task,
-          nextRunAt: nextRun(task, now).toISOString(),
-        });
+        await this.skip(task.taskId, now);
       }
     }
     this.wait();
   }
 
-  stop(): void {
+  /** Resolves when no run is starting, so quit can end everything started (S22). */
+  async stop(): Promise<void> {
     this.isStopped = true;
     this.cancel();
+    await Promise.allSettled(this.starting.values());
   }
 
   /** Starts what is due, then sets the next time. */
@@ -64,8 +63,11 @@ export class ScheduleService {
     const all = await this.deps.store.list();
     if (!all.ok) return;
     const now = this.deps.clock.now();
-    for (const task of all.value) {
-      if (task.isOn && new Date(task.nextRunAt) <= now) await this.fire(task);
+    for (const { taskId } of all.value) {
+      // Read now: it may have been switched off or deleted during this pass.
+      const task = await this.find(taskId);
+      if (!task.ok || !task.value.isOn) continue;
+      if (new Date(task.value.nextRunAt) <= now) await this.fire(task.value);
     }
   }
 
@@ -143,34 +145,42 @@ export class ScheduleService {
 
   private async fire(task: StoredTask): Promise<Result<void>> {
     const { taskId, lastChatId } = task;
-    const now = this.deps.clock.now();
-    const nextRunAt = nextRun(task, now).toISOString();
+    if (this.isStopped) return err("IO_ERROR", "The app is closing");
     const isBusy =
       this.starting.has(taskId) ||
       (lastChatId !== null && this.deps.chats.isBusy(lastChatId));
     if (isBusy) {
-      await this.deps.store.put({ ...task, nextRunAt });
+      await this.skip(taskId, this.deps.clock.now());
       return err("SESSION_BUSY", "Its last chat is still busy");
     }
-    this.starting.add(taskId);
+    const run = this.send(task);
+    this.starting.set(taskId, run);
+    return run.finally(() => this.starting.delete(taskId));
+  }
+
+  private async send(task: StoredTask): Promise<Result<void>> {
+    const now = this.deps.clock.now();
     const sent = await this.deps.chats.run(
       task.folderId,
       task.prompt,
       task.name,
     );
-    // Read again: it may have been changed or deleted while the chat started.
-    const current = await this.find(taskId);
-    if (current.ok) {
-      await this.deps.store.put({
-        ...current.value,
-        nextRunAt,
-        lastRunAt: now.toISOString(),
-        lastError: sent.ok ? null : sent.error.code,
-        lastChatId: sent.ok ? sent.value.chatId : current.value.lastChatId,
-      });
-    }
-    this.starting.delete(taskId);
+    await this.deps.store.update(task.taskId, (current) => ({
+      ...current,
+      nextRunAt: nextRun(current, now).toISOString(),
+      lastRunAt: now.toISOString(),
+      lastError: sent.ok ? null : sent.error.code,
+      lastChatId: sent.ok ? sent.value.chatId : current.lastChatId,
+    }));
     return sent.ok ? ok(undefined) : sent;
+  }
+
+  /** Moves to the next time without running. */
+  private async skip(taskId: string, now: Date): Promise<void> {
+    await this.deps.store.update(taskId, (task) => ({
+      ...task,
+      nextRunAt: nextRun(task, now).toISOString(),
+    }));
   }
 
   private wait(): void {

@@ -42,6 +42,7 @@ async function setup() {
   const busy = new Set<string>();
   const answer = ok({ chatId: "33333333-3333-4333-8333-333333333333" });
   let failure: ReturnType<typeof err> | undefined;
+  const during = { run: () => Promise.resolve() };
   const store = new FileScheduleStore(
     join(mkdtempSync(join(tmpdir(), "schedules-")), "schedules.json"),
   );
@@ -53,9 +54,10 @@ async function setup() {
     clock: { now: () => now },
     chats: {
       isBusy: (id) => busy.has(id),
-      run: (_folder, prompt) => {
+      run: async (_folder, prompt) => {
         ran.push(prompt);
-        return Promise.resolve(failure ?? answer);
+        await during.run();
+        return failure ?? answer;
       },
     },
   });
@@ -69,6 +71,7 @@ async function setup() {
   return {
     service,
     store,
+    during,
     ran,
     busy,
     task,
@@ -102,7 +105,7 @@ describe("scheduled messages (F21)", () => {
 
     await service.start();
     await service.look();
-    service.stop();
+    await service.stop();
 
     expect(ran).toEqual([]);
     expect((await task()).nextRunAt).toBe(at(27, 9).toISOString());
@@ -128,5 +131,46 @@ describe("scheduled messages (F21)", () => {
 
     expect(run.ok).toBe(false);
     expect((await task()).lastError).toBe("FOLDER_NOT_TRUSTED");
+  });
+
+  it("does not run or bring back a task deleted during the same look", async () => {
+    const { service, store, during, ran, goTo } = await setup();
+    await service.save({ ...draft, name: "Second", prompt: "second" });
+    goTo(at(23, 9));
+    during.run = async () => {
+      const all = await store.list();
+      for (const task of all.ok ? all.value : []) {
+        await service.delete(task.taskId);
+      }
+    };
+
+    await service.look();
+
+    expect(ran).toEqual(["Summarise"]);
+    expect(await store.list()).toEqual({ ok: true, value: [] });
+  });
+
+  it("on stop, waits for a run that is starting and starts no other (S22)", async () => {
+    const { service, during, ran, goTo } = await setup();
+    await service.save({ ...draft, name: "Second", prompt: "second" });
+    goTo(at(23, 9));
+    let release: () => void = () => undefined;
+    during.run = () =>
+      new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    const looking = service.look();
+    await expect.poll(() => ran.length).toBe(1);
+
+    let isStopped = false;
+    const stopping = service.stop().then(() => {
+      isStopped = true;
+    });
+    await Promise.resolve();
+    expect(isStopped).toBe(false);
+    release();
+    await Promise.all([stopping, looking]);
+
+    expect(ran).toEqual(["Summarise"]);
   });
 });

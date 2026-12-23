@@ -221,9 +221,10 @@ function main(): void {
   app.on("before-quit", (event) => {
     if (isDisposed) return;
     event.preventDefault();
-    // Nothing may start a process from here on.
-    schedules.stop();
-    void Promise.all([manager.disposeAll(), inventory.dispose()])
+    // First, so no scheduled run starts a process after they are ended.
+    void schedules
+      .stop()
+      .then(() => Promise.all([manager.disposeAll(), inventory.dispose()]))
       .then(() => chats.close())
       .then(() => chatStore.list())
       .finally(() => {

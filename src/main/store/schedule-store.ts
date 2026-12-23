@@ -45,6 +45,20 @@ export class FileScheduleStore implements ScheduleStore {
     });
   }
 
+  update(
+    taskId: string,
+    change: (task: StoredTask) => StoredTask,
+  ): Promise<Result<void>> {
+    return this.inTurn(async () => {
+      const all = await this.read();
+      if (!all.ok) return all;
+      return writeJson(
+        this.file,
+        all.value.map((task) => (task.taskId === taskId ? change(task) : task)),
+      );
+    });
+  }
+
   remove(taskId: string): Promise<Result<void>> {
     return this.inTurn(async () => {
       const all = await this.read();
