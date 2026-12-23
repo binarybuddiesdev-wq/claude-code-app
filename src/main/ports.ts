@@ -9,7 +9,14 @@ import type {
   Theme,
 } from "../shared/chat";
 import type { Result } from "../shared/errors";
-import type { Folder, Inventory, ScheduledTask } from "../shared/ipc";
+import type {
+  Folder,
+  ScheduledTask,
+  PluginChange,
+  DiscoverList,
+  InstalledList,
+  Reported,
+} from "../shared/ipc";
 
 /** Values a log entry may carry: event names, IDs, timings and error codes, never chat content (S39). */
 export type LogFields = Readonly<
@@ -236,10 +243,34 @@ export interface ScheduleStore {
   remove(taskId: string): Promise<Result<void>>;
 }
 
+export interface InstalledPlugin {
+  readonly id: string;
+  readonly version: string;
+  readonly isEnabled: boolean;
+  readonly scope: string;
+}
+
+/** What Claude Code last said, so the page opens at once (F20). */
+export interface PluginAnswers {
+  readonly installed?: readonly InstalledPlugin[] | undefined;
+  readonly available?: DiscoverList | undefined;
+  readonly reported?: Reported | undefined;
+}
+
+export interface PluginCache {
+  read(): Promise<PluginAnswers>;
+  write(part: PluginAnswers): Promise<void>;
+}
+
 export interface InventoryReader {
-  /** Plugins, connectors and skills; CLAUDE_NOT_FOUND or IO_ERROR when it cannot ask. */
-  read(): Promise<Result<Inventory>>;
-  /** Ends a read in progress and refuses later ones (S22). */
+  installed(isFresh: boolean): Promise<Result<InstalledList>>;
+  discover(query: string, isFresh: boolean): Promise<Result<DiscoverList>>;
+  reported(isFresh: boolean): Promise<Result<Reported>>;
+  /** Only for an item listed before; NOT_FOUND otherwise (S16). */
+  change(change: PluginChange): Promise<Result<void>>;
+  /** Asks for everything in the background, so the page is ready when opened. */
+  warm(): Promise<void>;
+  /** Ends what is running and refuses later calls (S22). */
   dispose(): Promise<void>;
 }
 

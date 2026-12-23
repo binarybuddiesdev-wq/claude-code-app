@@ -27,3 +27,10 @@ services; the app talks only to `claude.exe`, so they are not built.
 - For the reviewer: the run of `plugin list --json` is a second way of starting `claude.exe`
   besides the chat transport; `appendSystemPrompt` goes over the input stream, not as an
   argument.
+
+## Plugins page rework (2026-12-23)
+
+The owner asked for changes to be possible and the page to be fast. Real app: saved lists in
+under 1 s; the first ever open about 10 s for plugins and 45 s for connectors and skills, which
+is Claude Code's own time. Enable, disable, update, install, uninstall and `mcp remove` were
+run by hand in a throwaway configuration, not through the page. Sign-in was not tried.

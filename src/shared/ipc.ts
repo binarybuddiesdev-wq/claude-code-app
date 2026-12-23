@@ -34,6 +34,9 @@ export const CHANNELS = {
   chatsDelete: "chats:delete",
   chatsSetFlag: "chats:set-flag",
   pluginsList: "plugins:list",
+  pluginsDiscover: "plugins:discover",
+  pluginsReported: "plugins:reported",
+  pluginsChange: "plugins:change",
   schedulesList: "schedules:list",
   schedulesSave: "schedules:save",
   schedulesDelete: "schedules:delete",
@@ -179,17 +182,53 @@ export interface ScheduledTask extends Readonly<
   readonly lastError: AppErrorCode | null;
 }
 
-/** What the installed Claude Code reports (F20). */
-export interface Inventory {
-  readonly plugins: readonly {
-    readonly name: string;
-    readonly source: string;
-    readonly version: string;
-    readonly isEnabled: boolean;
-  }[];
+/** F20. */
+/** False gives the last answer at once; true asks Claude Code again. */
+export const PluginDiscoverRequestSchema = z.strictObject({
+  /** Words to find among the plugins that can be installed. */
+  query: z.string().max(200),
+  isFresh: z.boolean(),
+});
+export const ReportedRequestSchema = z.strictObject({ isFresh: z.boolean() });
+export const PluginChangeSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("plugin"),
+    action: z.enum(["enable", "disable", "install", "uninstall", "update"]),
+    id: z.string().min(1).max(200),
+  }),
+  z.strictObject({
+    kind: z.literal("connector"),
+    action: z.enum(["login", "remove"]),
+    id: z.string().min(1).max(200),
+  }),
+]);
+export type PluginChange = z.infer<typeof PluginChangeSchema>;
+
+export type InstalledList = readonly {
+  readonly id: string;
+  readonly name: string;
+  readonly source: string;
+  readonly version: string;
+  readonly isEnabled: boolean;
+  /** False for one set by an organization or synced from the account. */
+  readonly canChange: boolean;
+}[];
+
+/** The most installed of those that match, at most 40. */
+export type DiscoverList = readonly {
+  readonly id: string;
+  readonly name: string;
+  readonly source: string;
+  readonly description: string;
+  readonly installs: number;
+}[];
+
+export interface Reported {
   readonly connectors: readonly {
     readonly name: string;
     readonly status: string;
+    /** Added by the user, so it can be removed. */
+    readonly canRemove: boolean;
   }[];
   readonly skills: readonly {
     readonly name: string;
@@ -266,7 +305,10 @@ export interface Api {
     run(taskId: string): Promise<Result<void>>;
   };
   readonly plugins: {
-    list(): Promise<Result<Inventory>>;
+    list(isFresh: boolean): Promise<Result<InstalledList>>;
+    discover(query: string, isFresh: boolean): Promise<Result<DiscoverList>>;
+    reported(isFresh: boolean): Promise<Result<Reported>>;
+    change(change: PluginChange): Promise<Result<void>>;
   };
   readonly projects: {
     list(): Promise<Result<readonly Project[]>>;

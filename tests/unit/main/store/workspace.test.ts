@@ -34,6 +34,16 @@ describe("createWorkspace", () => {
     expect(statSync(path).isDirectory()).toBe(true);
   });
 
+  it("answers several askers at once", async () => {
+    const shared = workspace();
+
+    const all = await Promise.all(
+      Array.from({ length: 20 }, () => shared.ensure()),
+    );
+
+    expect(all).toEqual(Array(20).fill({ ok: true, value: path }));
+  });
+
   it("keeps using the folder it made once it holds files", async () => {
     await workspace().ensure();
     mkdirSync(join(path, ".claude"));

@@ -15,7 +15,6 @@ import type {
   ChatSummary,
   Folder,
   Health,
-  Inventory,
   Project,
   ProjectDraft,
   ScheduledTask,
@@ -32,6 +31,7 @@ import {
   type Place,
   type Trail,
 } from "./navigation";
+import { createPluginStore } from "./plugin-store";
 
 export type HealthState =
   | { readonly kind: "checking" }
@@ -71,8 +71,6 @@ export interface AppState {
   readonly trail: Trail;
   readonly projects: readonly Project[];
   readonly tasks: readonly ScheduledTask[];
-  /** Null while it is being read (F20). */
-  readonly inventory: Result<Inventory> | null;
   /** The project a new chat will belong to (F19). */
   readonly project: Project | null;
   /** A message put back into the composer to be changed (F18). */
@@ -104,7 +102,6 @@ const initial: AppState = {
   trail: atStart,
   projects: [],
   tasks: [],
-  inventory: null,
   project: null,
   draft: null,
 };
@@ -128,6 +125,7 @@ export type Schedule = (flush: () => void) => void;
 export function createAppStore(api: Api, schedule: Schedule) {
   const store: Store<AppState> = createStore(initial);
   const { getState, setState } = store;
+  const plugins = createPluginStore(api);
   let waiting: ChatEvent[] = [];
   /** The chat created ahead of the first message, so Claude Code is already starting. */
   let ahead:
@@ -459,11 +457,6 @@ export function createAppStore(api: Api, schedule: Schedule) {
     return trusted.ok ? trusted.value : null;
   }
 
-  async function loadInventory(): Promise<void> {
-    setState({ inventory: null });
-    setState({ inventory: await api.plugins.list() });
-  }
-
   async function loadProjects(): Promise<void> {
     const listed = await api.projects.list();
     if (listed.ok) setState({ projects: listed.value });
@@ -605,6 +598,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   return {
     ...store,
+    plugins,
     copy,
     currentFile,
     start,
@@ -646,10 +640,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
     },
     newProjectChat: (project: Project) => void newProjectChat(project),
     deleteProject: (projectId: string) => void deleteProject(projectId),
-    loadInventory: () => void loadInventory(),
     showPlugins: () => {
       visitPlace({ page: "plugins" });
-      void loadInventory();
+      plugins.load();
     },
     showProjects: () => {
       visitPlace({ page: "projects" });

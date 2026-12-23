@@ -21,7 +21,11 @@ const api: Api = {
     run: (taskId) => call(CHANNELS.schedulesRun, { taskId }),
   },
   plugins: {
-    list: () => call(CHANNELS.pluginsList),
+    list: (isFresh) => call(CHANNELS.pluginsList, { isFresh }),
+    discover: (query, isFresh) =>
+      call(CHANNELS.pluginsDiscover, { query, isFresh }),
+    reported: (isFresh) => call(CHANNELS.pluginsReported, { isFresh }),
+    change: (change) => call(CHANNELS.pluginsChange, change),
   },
   projects: {
     list: () => call(CHANNELS.projectsList),

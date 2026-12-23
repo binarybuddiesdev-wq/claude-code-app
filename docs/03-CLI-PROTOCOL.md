@@ -285,3 +285,10 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
   (`name`, `description`): skills and commands together. The control request `mcp_status`
   gives `mcpServers` (`name`, `status`; `pending` while still connecting). Its other fields
   can hold connection settings and are not read.
+
+- **Tested (2026-12-23):** `plugin list --json --available` gives `{ installed, available }`
+  in about 3 s; `available` leaves out installed ones. `installed[].scope` is `user`,
+  `project`, `local`, `synced` or `managed`; only the first three can be changed.
+- Changes are `plugin enable|disable|install|uninstall|update <id>` and
+  `mcp login|remove <name>`. `-y` is never passed, so an install that needs a command
+  confirmed fails and is done in a terminal.

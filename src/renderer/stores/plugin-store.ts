@@ -1,0 +1,97 @@
+import type { AppErrorCode } from "../../shared/errors";
+import type {
+  Api,
+  DiscoverList,
+  InstalledList,
+  PluginChange,
+  Reported,
+} from "../../shared/ipc";
+import { createStore } from "./create-store";
+
+export interface PluginState {
+  /** Each null until its first answer. */
+  readonly installed: InstalledList | null;
+  readonly discover: DiscoverList | null;
+  readonly reported: Reported | null;
+  readonly query: string;
+  /** The item being changed, so its buttons wait. */
+  readonly busy: string | null;
+  /** What is shown is the last answer, and a new one is on its way. */
+  readonly isUpdating: boolean;
+  readonly error: AppErrorCode | null;
+}
+
+/** F20. The two lists arrive on their own, so neither waits for the other. */
+export function createPluginStore(api: Api) {
+  const store = createStore<PluginState>({
+    installed: null,
+    discover: null,
+    reported: null,
+    query: "",
+    busy: null,
+    isUpdating: false,
+    error: null,
+  });
+  const { getState, setState } = store;
+
+  async function loadInstalled(isFresh: boolean): Promise<void> {
+    const listed = await api.plugins.list(isFresh);
+    if (listed.ok) setState({ installed: listed.value });
+    else setState({ error: listed.error.code });
+  }
+
+  async function loadDiscover(isFresh: boolean): Promise<void> {
+    const { query } = getState();
+    const listed = await api.plugins.discover(query, isFresh);
+    // A later keystroke has its own answer on the way.
+    if (getState().query !== query) return;
+    if (listed.ok) setState({ discover: listed.value });
+    else setState({ error: listed.error.code });
+  }
+
+  async function loadReported(isFresh: boolean): Promise<void> {
+    const reported = await api.plugins.reported(isFresh);
+    if (reported.ok) setState({ reported: reported.value });
+    else setState({ error: reported.error.code });
+  }
+
+  /** The last answer at once, then what is true now. */
+  async function load(): Promise<void> {
+    setState({ error: null, isUpdating: true });
+    await Promise.all(
+      [loadInstalled, loadDiscover, loadReported].map(async (part) => {
+        await part(false);
+        await part(true);
+      }),
+    );
+    setState({ isUpdating: false });
+  }
+
+  async function change(wanted: PluginChange): Promise<void> {
+    if (getState().busy !== null) return;
+    setState({ busy: wanted.id, error: null });
+    const done = await api.plugins.change(wanted);
+    if (wanted.kind === "connector") await loadReported(true);
+    else {
+      await loadInstalled(true);
+      // Installing and uninstalling move it between the two lists.
+      await loadDiscover(true);
+    }
+    setState({
+      busy: null,
+      error: done.ok ? getState().error : done.error.code,
+    });
+  }
+
+  return {
+    ...store,
+    load: () => void load(),
+    change: (wanted: PluginChange) => void change(wanted),
+    search: (query: string) => {
+      setState({ query });
+      void loadDiscover(false);
+    },
+  };
+}
+
+export type PluginStore = ReturnType<typeof createPluginStore>;

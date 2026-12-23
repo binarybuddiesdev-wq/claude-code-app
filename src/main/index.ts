@@ -21,7 +21,8 @@ import { DefaultSessionManager } from "./claude/manager";
 import { createTransportFactory } from "./claude/transport";
 import { registerChatChannels } from "./ipc/chats";
 import { registerFolderChannels } from "./ipc/folders";
-import { createInventoryReader, runPluginList } from "./claude/inventory";
+import { createCommandRunner, createInventoryReader } from "./claude/inventory";
+import { createPluginCache } from "./store/plugin-cache";
 import { registerPluginChannels } from "./ipc/plugins";
 import { registerScheduleChannels } from "./ipc/schedules";
 import { ScheduleService } from "./services/schedule-service";
@@ -185,14 +186,19 @@ function main(): void {
     workspace,
     timers: systemTimers,
     factoryFor,
-    pluginList: (executable, cwd, signal) =>
-      __E2E__
-        ? Promise.resolve(
-            '[{"id":"sample@market","version":"1.0.0","enabled":true}]',
+    cache: createPluginCache(
+      join(app.getPath("userData"), "plugin-cache.json"),
+    ),
+    command: __E2E__
+      ? () =>
+          Promise.resolve(
+            '[{"id":"sample@market","version":"1.0.0","enabled":true,"scope":"user"}]',
           )
-        : runPluginList(executable, cwd, process.env, signal),
+      : createCommandRunner(process.env),
   });
   registerPluginChannels(handle, inventory);
+  // Not in the end-to-end build, where the answers are made up.
+  if (!__E2E__) void inventory.warm();
   const schedules = new ScheduleService({
     store: new FileScheduleStore(
       join(app.getPath("userData"), "schedules.json"),

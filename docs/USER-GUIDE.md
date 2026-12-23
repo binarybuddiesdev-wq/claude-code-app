@@ -26,8 +26,9 @@ chat" on a project's page starts a chat that follows them. Deleting a project ke
 
 ## Plugins
 
-Plugins in the sidebar lists the plugins, connectors and skills your Claude Code has. It is
-read-only: add, remove or sign in to them with Claude Code in a terminal.
+Plugins in the sidebar lists the plugins, connectors and skills your Claude Code has. Turn a
+plugin on or off, update or uninstall it, or install one found by search. Sign in to or remove
+a connector. Adding a new marketplace or connector is done in a terminal.
 
 ## Scheduled
 

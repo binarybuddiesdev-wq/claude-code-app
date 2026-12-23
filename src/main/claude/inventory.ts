@@ -2,10 +2,18 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { err, ok, type Result } from "../../shared/errors";
-import type { Inventory } from "../../shared/ipc";
+import type {
+  DiscoverList,
+  InstalledList,
+  PluginChange,
+  Reported,
+} from "../../shared/ipc";
 import type {
   ClaudeLocator,
   InventoryReader,
+  InstalledPlugin,
+  PluginAnswers,
+  PluginCache,
   Timers,
   TransportFactory,
   Workspace,
@@ -13,98 +21,239 @@ import type {
 import { buildEnv } from "./env";
 import { initializeLine, mcpStatusLine, parseLine } from "./protocol";
 
-const TIMEOUT_MS = 30_000;
+/** Claude Code can take over twenty seconds to answer on a busy PC. */
+const TIMEOUT_MS = 90_000;
+/** Signing in waits for the person at the browser. */
+const LOGIN_TIMEOUT_MS = 300_000;
 /** Connectors take a few seconds to connect; they are asked about again meanwhile. */
 const RETRY_MS = 2_000;
 const RETRIES = 5;
+const DISCOVER_LIMIT = 40;
+const CHANGEABLE = new Set(["user", "project", "local"]);
 
-const Plugins = z.array(
-  z.object({ id: z.string(), version: z.string(), enabled: z.boolean() }),
+const Installed = z.array(
+  z.object({
+    id: z.string(),
+    version: z.string(),
+    enabled: z.boolean(),
+    scope: z.string(),
+  }),
 );
+const Available = z.object({
+  available: z.array(
+    z.object({
+      pluginId: z.string(),
+      name: z.string(),
+      description: z.string().default(""),
+      marketplaceName: z.string(),
+      installCount: z.number().default(0),
+    }),
+  ),
+});
 
-export function parsePlugins(output: string): Inventory["plugins"] | undefined {
+/** Undefined for an unexpected shape: said as "cannot be read", not as "none". */
+function parsed<T>(output: string, schema: z.ZodType<T>): T | undefined {
   try {
-    return Plugins.parse(JSON.parse(output)).map((plugin) => {
-      const [name = plugin.id, source = ""] = plugin.id.split("@");
-      return {
-        name,
-        source,
-        version: plugin.version,
-        isEnabled: plugin.enabled,
-      };
-    });
+    return schema.parse(JSON.parse(output));
   } catch {
-    // Not the shape expected: said as "cannot be read", not as "none".
     return undefined;
   }
 }
 
-export async function runPluginList(
+export function parseInstalled(
+  output: string,
+): readonly InstalledPlugin[] | undefined {
+  return parsed(output, Installed)?.map(({ enabled, ...plugin }) => ({
+    ...plugin,
+    isEnabled: enabled,
+  }));
+}
+
+export function parseAvailable(output: string): DiscoverList | undefined {
+  return parsed(output, Available)?.available.map((plugin) => ({
+    id: plugin.pluginId,
+    name: plugin.name,
+    source: plugin.marketplaceName,
+    description: plugin.description.slice(0, 300),
+    installs: plugin.installCount,
+  }));
+}
+
+function listed(plugins: readonly InstalledPlugin[]): InstalledList {
+  return plugins.map(({ id, version, isEnabled, scope }) => {
+    const [name = id, source = ""] = id.split("@");
+    const canChange = CHANGEABLE.has(scope);
+    return { id, name, source, version, isEnabled, canChange };
+  });
+}
+
+function matching(plugins: DiscoverList, query: string): DiscoverList {
+  const wanted = query.trim().toLowerCase();
+  const has = (text: string) => text.toLowerCase().includes(wanted);
+  return plugins
+    .filter((plugin) => has(plugin.name) || has(plugin.description))
+    .sort((a, b) => b.installs - a.installs)
+    .slice(0, DISCOVER_LIMIT);
+}
+
+export type RunCommand = (
   executable: string,
-  cwd: string,
+  args: readonly string[],
+  options: {
+    readonly cwd: string;
+    readonly signal: AbortSignal;
+    readonly timeout: number;
+  },
+) => Promise<string>;
+
+export function createCommandRunner(
   env: Readonly<Record<string, string | undefined>>,
-  signal: AbortSignal,
-): Promise<string> {
-  const { stdout } = await promisify(execFile)(
-    executable,
-    ["plugin", "list", "--json"],
-    {
-      cwd,
+): RunCommand {
+  return async (executable, args, options) => {
+    const { stdout } = await promisify(execFile)(executable, [...args], {
+      ...options,
       env: buildEnv(env),
-      timeout: TIMEOUT_MS,
-      signal,
       windowsHide: true,
-      maxBuffer: 4 * 1024 * 1024,
-    },
-  );
-  return stdout;
+      // Thousands of plugins can be listed.
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return stdout;
+  };
 }
 
 export interface InventoryDependencies {
   readonly locator: ClaudeLocator;
   readonly workspace: Workspace;
   readonly timers: Timers;
+  readonly cache: PluginCache;
   readonly factoryFor: (executable: string) => TransportFactory;
-  readonly pluginList: (
-    executable: string,
-    cwd: string,
-    signal: AbortSignal,
-  ) => Promise<string>;
+  readonly command: RunCommand;
 }
 
 export function createInventoryReader(
   deps: InventoryDependencies,
 ): InventoryReader {
   const quitting = new AbortController();
-  /** Ends each running process; a second Refresh joins the read in progress. */
+  /** Ends each running process. */
   const running = new Set<() => Promise<void>>();
-  let current: ReturnType<InventoryReader["read"]> | undefined;
+  /** A second ask joins the one in progress. */
+  const once = <T>(task: () => Promise<T>) => {
+    let current: Promise<T> | undefined;
+    return () =>
+      (current ??= task().finally(() => {
+        current = undefined;
+      }));
+  };
 
-  async function read(): ReturnType<InventoryReader["read"]> {
-    // The app's own folder, which needs no trust prompt (S29).
+  /** The app's own folder, which needs no trust prompt (S29). */
+  async function claude(): Promise<Result<{ cwd: string; path: string }>> {
     const cwd = await deps.workspace.ensure();
     if (!cwd.ok) return cwd;
     const found = await deps.locator.locate(cwd.value);
     if (!found.ok) return found;
-    if (quitting.signal.aborted) return err("IO_ERROR", "The app is closing");
-    const { path } = found.value;
-    const [output, reported] = await Promise.all([
-      deps.pluginList(path, cwd.value, quitting.signal).catch(() => ""),
-      ask(deps, path, cwd.value, running),
-    ]);
-    const plugins = parsePlugins(output);
-    if (plugins === undefined || !reported.ok) {
-      return err("IO_ERROR", "Claude Code did not say what is installed");
+    return quitting.signal.aborted
+      ? err("IO_ERROR", "The app is closing")
+      : ok({ cwd: cwd.value, path: found.value.path });
+  }
+
+  async function run(
+    args: readonly string[],
+    timeout = TIMEOUT_MS,
+  ): Promise<Result<string>> {
+    const found = await claude();
+    if (!found.ok) return found;
+    const { cwd, path } = found.value;
+    try {
+      const options = { cwd, timeout, signal: quitting.signal };
+      return ok(await deps.command(path, args, options));
+    } catch {
+      return err("CHANGE_FAILED", "Claude Code refused or did not finish");
     }
-    return ok({ plugins, ...reported.value });
+  }
+
+  /** One `plugin list` command, read and kept. */
+  async function list<T>(
+    args: readonly string[],
+    read: (output: string) => T | undefined,
+    keep: (value: T) => PluginAnswers,
+  ): Promise<Result<T>> {
+    const output = await run(["plugin", "list", "--json", ...args]);
+    if (!output.ok) return output;
+    const value = read(output.value);
+    if (value === undefined) {
+      return err("CHANGE_FAILED", "Claude Code did not list its plugins");
+    }
+    await deps.cache.write(keep(value));
+    return ok(value);
+  }
+
+  const askInstalled = once(() =>
+    list([], parseInstalled, (installed) => ({ installed })),
+  );
+  const askAvailable = once(() =>
+    list(["--available"], parseAvailable, (available) => ({ available })),
+  );
+
+  const askReported = once(async (): Promise<Result<Reported>> => {
+    const found = await claude();
+    if (!found.ok) return found;
+    const { path, cwd } = found.value;
+    const reported = await ask(deps, path, cwd, running);
+    if (reported.ok) await deps.cache.write({ reported: reported.value });
+    return reported;
+  });
+
+  /** The arguments of a change, or undefined for an item never listed (S16). */
+  async function argumentsFor(change: PluginChange) {
+    const cache = await deps.cache.read();
+    const { action, id } = change;
+    // A name that reads as a flag is refused, wherever it came from.
+    if (id.startsWith("-")) return undefined;
+    if (change.kind === "connector") {
+      const found = cache.reported?.connectors.find((each) => each.name === id);
+      const isAllowed =
+        found !== undefined && (change.action === "login" || found.canRemove);
+      return isAllowed ? ["mcp", action, id] : undefined;
+    }
+    if (action === "install") {
+      return cache.available?.some((each) => each.id === id)
+        ? ["plugin", "install", id]
+        : undefined;
+    }
+    const found = cache.installed?.find((each) => each.id === id);
+    if (found === undefined || !CHANGEABLE.has(found.scope)) return undefined;
+    return ["plugin", action, id, "--scope", found.scope];
   }
 
   return {
-    read() {
-      current ??= read().finally(() => {
-        current = undefined;
-      });
-      return current;
+    async installed(isFresh) {
+      const kept = isFresh ? undefined : (await deps.cache.read()).installed;
+      if (kept !== undefined) return ok(listed(kept));
+      const asked = await askInstalled();
+      return asked.ok ? ok(listed(asked.value)) : asked;
+    },
+    async discover(query, isFresh) {
+      const kept = isFresh ? undefined : (await deps.cache.read()).available;
+      if (kept !== undefined) return ok(matching(kept, query));
+      const asked = await askAvailable();
+      return asked.ok ? ok(matching(asked.value, query)) : asked;
+    },
+    async reported(isFresh) {
+      const cached = isFresh ? undefined : (await deps.cache.read()).reported;
+      return cached === undefined ? askReported() : ok(cached);
+    },
+    async change(change) {
+      const args = await argumentsFor(change);
+      if (args === undefined) return err("NOT_FOUND", "No such item");
+      const isLogin = change.action === "login";
+      const done = await run(args, isLogin ? LOGIN_TIMEOUT_MS : TIMEOUT_MS * 4);
+      return done.ok ? ok(undefined) : done;
+    },
+    async warm() {
+      // One after another, so starting the app stays light.
+      await askInstalled();
+      await askReported();
+      await askAvailable();
     },
     async dispose() {
       quitting.abort();
@@ -112,8 +261,6 @@ export function createInventoryReader(
     },
   };
 }
-
-type Reported = Pick<Inventory, "connectors" | "skills">;
 
 /** A process that is sent no message, so no chat is created. */
 function ask(
@@ -132,8 +279,8 @@ function ask(
     addDir: undefined,
   });
   return new Promise((resolve) => {
-    let skills: Inventory["skills"] | undefined;
-    let connectors: Inventory["connectors"] | undefined;
+    let skills: Reported["skills"] | undefined;
+    let connectors: Reported["connectors"] | undefined;
     let tries = 0;
     let requests = 0;
     let cancelRetry: () => void = () => undefined;

@@ -240,9 +240,9 @@ holds `projectId` or null, and `chats.create` takes it.
 
 ## Plugins (F20)
 
-Channel `plugins.list`, read on demand and kept only in memory. `src/main/claude/inventory.ts`
-asks Claude Code: `plugin list --json` for plugins, and a short process in the app workspace,
-sent no message, for connectors and skills.
+Channels `plugins.list`, `plugins.reported`, `plugins.change`. `src/main/claude/inventory.ts`
+asks Claude Code and runs the changes; `plugin-cache.json` keeps the last answer so the page
+opens at once. A change names an item from that answer and nothing else (S16).
 
 ## Scheduled messages (F21)
 

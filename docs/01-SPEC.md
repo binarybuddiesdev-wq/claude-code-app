@@ -23,8 +23,8 @@ chat history saved to the Claude account.
 ## 3. Non-goals
 
 The app does not include: Cowork; claude.ai Projects (the app has its own local ones,
-F19); Artifacts, Meetings, Explore or sharing; feedback buttons; connector sign-in or
-integration settings screens; voice input; writing styles; memory screens; account,
+F19); Artifacts, Meetings, Explore or sharing; feedback buttons; integration
+settings screens; voice input; writing styles; memory screens; account,
 login or billing screens; sync between devices; auto-update; macOS or Linux builds;
 multiple user profiles; a mobile or web version.
 
@@ -206,9 +206,12 @@ added to Claude Code's own instructions for the project's chats. Deleting a proj
 its chats.
 
 ### F20 · Plugins
-A read-only page listing what the installed Claude Code reports: plugins, connectors
-(MCP servers) and skills (listed with the commands, as Claude Code reports them together).
-The app installs and signs in to nothing.
+Plugins, connectors (MCP servers) and skills of the installed Claude Code.
+Plugins: turn on or off, update, uninstall, and install one found by search in the known
+marketplaces; installing asks first, because a plugin can run code on this PC. Connectors:
+sign in (Claude Code opens the browser) and remove. Skills are listed with the commands.
+The last lists are shown at once and refreshed behind them. The renderer names only an item
+the main process itself listed.
 
 ### F21 · Scheduled messages
 A saved prompt that the app sends on a schedule into a new chat, only while the app is

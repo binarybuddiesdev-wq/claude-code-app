@@ -1581,29 +1581,56 @@ describe("projects (F19)", () => {
 });
 
 describe("plugins (F20)", () => {
-  it("lists what Claude Code reports, by kind and name", async () => {
-    const { user } = await open();
+  const shown = async (api = new FakeApi()) => {
+    const context = await open(api);
+    await context.user.click(button("Plugins"));
+    return context;
+  };
 
-    await user.click(button("Plugins"));
+  it("shows the last answer, then asks again", async () => {
+    const { api } = await shown();
+
     expect(screen.getByText("sample")).toBeDefined();
+    expect(api.calls).toContain("plugins.list false");
+    expect(api.calls).toContain("plugins.list true");
+  });
+
+  it("turns a plugin off", async () => {
+    const { user, api } = await shown();
+
+    await user.click(screen.getByRole("switch", { name: "sample is on" }));
+
+    expect(api.calls).toContain("plugins.change disable sample@market");
+  });
+
+  it("asks before installing", async () => {
+    const { user, api } = await shown();
+
+    await user.click(button("Install other"));
+    expect(api.calls.join()).not.toContain("plugins.change");
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Install",
+      }),
+    );
+
+    expect(api.calls).toContain("plugins.change install other@market");
+  });
+
+  it("signs in to a connector", async () => {
+    const { user, api } = await shown();
 
     await user.click(screen.getByRole("tab", { name: "Connectors" }));
-    expect(screen.getByText("Needs sign-in")).toBeDefined();
+    await user.click(button("Sign in to docs"));
 
-    await user.click(screen.getByRole("tab", { name: "Skills" }));
-    await user.type(
-      screen.getByRole("searchbox", { name: "Filter by name" }),
-      "zzz",
-    );
-    expect(screen.getByText("Nothing to show")).toBeDefined();
+    expect(api.calls).toContain("plugins.change login docs");
   });
 
   it("says when it cannot be read", async () => {
     const api = new FakeApi();
-    api.inventory = err("IO_ERROR", "no");
-    const { user } = await open(api);
+    api.pluginList = err("CHANGE_FAILED", "no");
 
-    await user.click(button("Plugins"));
+    await shown(api);
 
     expect(screen.getByRole("alert")).toBeDefined();
   });

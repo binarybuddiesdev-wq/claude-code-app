@@ -34,7 +34,6 @@ export function App({ store }: { readonly store: AppStore }) {
   const place = trail.places[trail.at];
   const page = place?.page ?? "chat";
   const tasks = useSelector(store, (state) => state.tasks);
-  const inventory = useSelector(store, (state) => state.inventory);
   const projects = useSelector(store, (state) => state.projects);
   const shownProject =
     place?.page === "project"
@@ -206,10 +205,7 @@ export function App({ store }: { readonly store: AppStore }) {
               onDelete={store.deleteSchedule}
             />
           ) : page === "plugins" ? (
-            <PluginsPage
-              inventory={inventory}
-              onRefresh={store.loadInventory}
-            />
+            <PluginsPage store={store.plugins} />
           ) : page !== "chat" ? (
             <ProjectsPage
               projects={projects}

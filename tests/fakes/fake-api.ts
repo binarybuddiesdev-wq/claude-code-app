@@ -16,7 +16,8 @@ import type {
   ChatEventMessage,
   Folder,
   Health,
-  Inventory,
+  PluginChange,
+  InstalledList,
   Project,
   ProjectDraft,
   ScheduledTask,
@@ -100,15 +101,45 @@ export class FakeApi implements Api {
     remove: (attachmentId: string) =>
       this.record(`attachments.remove ${attachmentId}`, ok(undefined)),
   };
-  inventory: Result<Inventory> = ok({
-    plugins: [
-      { name: "sample", source: "market", version: "1.0.0", isEnabled: true },
-    ],
-    connectors: [{ name: "docs", status: "needs-auth" }],
-    skills: [{ name: "review", description: "Reviews a change" }],
-  });
+  pluginList: Result<InstalledList> = ok([
+    {
+      id: "sample@market",
+      name: "sample",
+      source: "market",
+      version: "1.0.0",
+      isEnabled: true,
+      canChange: true,
+    },
+  ]);
   readonly plugins = {
-    list: () => this.record("plugins.list", this.inventory),
+    list: (isFresh: boolean) =>
+      this.record(`plugins.list ${String(isFresh)}`, this.pluginList),
+    discover: (query: string, isFresh: boolean) =>
+      this.record(
+        `plugins.discover ${query} ${String(isFresh)}`,
+        ok([
+          {
+            id: "other@market",
+            name: "other",
+            source: "market",
+            description: "Another one",
+            installs: 12,
+          },
+        ]),
+      ),
+    reported: (isFresh: boolean) =>
+      this.record(
+        `plugins.reported ${String(isFresh)}`,
+        ok({
+          connectors: [{ name: "docs", status: "needs-auth", canRemove: true }],
+          skills: [{ name: "review", description: "Reviews a change" }],
+        }),
+      ),
+    change: (change: PluginChange) =>
+      this.record(
+        `plugins.change ${change.action} ${change.id}`,
+        ok(undefined),
+      ),
   };
   tasks: ScheduledTask[] = [];
   readonly schedules = {

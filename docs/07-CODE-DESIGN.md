@@ -218,6 +218,7 @@ screen and what is on disk cannot drift.
   `CLAUDE_NOT_FOUND`, `CLAUDE_NOT_LOGGED_IN`, `SESSION_LOST`, `SESSION_BUSY`,
   `FOLDER_NOT_TRUSTED`, `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_BAD_TYPE`,
   `ATTACHMENT_LIMIT`, `NOT_FOUND`, `INVALID_REQUEST`, `UNTRUSTED_SENDER`, `IO_ERROR`,
+  `CHANGE_FAILED`,
   `INTERNAL`),
   `AppError { code; message; detail? }` and
   `Result<T> = { ok: true; value: T } | { ok: false; error: AppError }`.

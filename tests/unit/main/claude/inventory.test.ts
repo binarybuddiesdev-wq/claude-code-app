@@ -1,9 +1,14 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   createInventoryReader,
-  type InventoryDependencies,
-  parsePlugins,
+  parseAvailable,
+  parseInstalled,
+  type RunCommand,
 } from "../../../../src/main/claude/inventory";
+import { createPluginCache } from "../../../../src/main/store/plugin-cache";
 import {
   FakeLocator,
   FakeTimers,
@@ -11,29 +16,53 @@ import {
 } from "../../../fakes/fake-ports";
 import { fakeTransports } from "../../../fakes/fake-transport";
 
+const installed = (id: string, scope: string) => ({
+  id,
+  version: "1",
+  enabled: true,
+  scope,
+  installPath: "C:\\x",
+});
 const LIST = JSON.stringify([
-  { id: "a@b", version: "1", enabled: false, installPath: "C:\\x" },
+  installed("a@b", "user"),
+  installed("org@b", "managed"),
 ]);
+const AVAILABLE = JSON.stringify({
+  available: [
+    { pluginId: "new@b", name: "new", marketplaceName: "b", installCount: 3 },
+    { pluginId: "-x@b", name: "-x", marketplaceName: "b" },
+  ],
+});
 const reply = (response: unknown) => ({
   type: "control_response",
   response: { subtype: "success", request_id: "x", response },
 });
 const connectors = (status: string) =>
   reply({
-    mcpServers: [{ name: "docs", status, config: { token: "secret" } }],
+    mcpServers: [
+      { name: "docs", status, scope: "claudeai", config: { token: "secret" } },
+    ],
   });
 
-function setup(
-  pluginList: InventoryDependencies["pluginList"] = () => Promise.resolve(LIST),
-) {
+function setup() {
   const { factory, started } = fakeTransports();
   const timers = new FakeTimers();
+  const ran: string[] = [];
+  const signals: AbortSignal[] = [];
+  const command: RunCommand = (_executable, args, { signal }) => {
+    ran.push(args.join(" "));
+    signals.push(signal);
+    return Promise.resolve(args.includes("--available") ? AVAILABLE : LIST);
+  };
   const reader = createInventoryReader({
     locator: new FakeLocator(),
     workspace: new FakeWorkspace(),
     timers,
+    cache: createPluginCache(
+      join(mkdtempSync(join(tmpdir(), "plugins-")), "plugin-cache.json"),
+    ),
     factoryFor: () => factory,
-    pluginList,
+    command,
   });
   const cli = async () => {
     await expect.poll(() => started.length).toBe(1);
@@ -41,63 +70,88 @@ function setup(
     if (transport === undefined) throw new Error("no process");
     return transport;
   };
-  return { reader, timers, cli };
+  return { reader, timers, cli, ran, signals };
 }
 
+const change = (action: "disable" | "install", id: string) =>
+  ({ kind: "plugin", action, id }) as const;
+
 describe("the installed inventory (F20)", () => {
-  it("waits for connectors, keeps names and states only, then stops the process", async () => {
+  it("lists once, then answers from what it kept", async () => {
+    const { reader, ran } = setup();
+
+    await reader.discover("", false);
+    const again = await reader.discover("new", false);
+
+    expect(ran).toEqual(["plugin list --json --available"]);
+    expect(again).toMatchObject({
+      ok: true,
+      value: [{ id: "new@b", installs: 3 }],
+    });
+  });
+
+  it("changes only what it listed, with its own scope (S16)", async () => {
+    const { reader, ran } = setup();
+    await reader.installed(false);
+    await reader.discover("", false);
+
+    expect(await reader.change(change("disable", "a@b"))).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(ran.at(-1)).toBe("plugin disable a@b --scope user");
+    for (const refused of [
+      change("disable", "unknown@b"),
+      change("disable", "org@b"),
+      change("install", "-x@b"),
+      change("install", "a@b"),
+    ]) {
+      expect(await reader.change(refused)).toMatchObject({ ok: false });
+    }
+    expect(ran).toHaveLength(3);
+  });
+
+  it("waits for connectors, keeps names and states only", async () => {
     const { reader, timers, cli } = setup();
-    const read = reader.read();
+    const read = reader.reported(false);
     const process = await cli();
 
     process.say(reply({ models: [], commands: [{ name: "review" }] }));
     process.say(connectors("pending"));
     timers.advance(2_000);
-    process.say(connectors("connected"));
+    process.say(connectors("needs-auth"));
 
     expect(await read).toEqual({
       ok: true,
       value: {
-        plugins: [{ name: "a", source: "b", version: "1", isEnabled: false }],
-        connectors: [{ name: "docs", status: "connected" }],
+        connectors: [{ name: "docs", status: "needs-auth", canRemove: false }],
         skills: [{ name: "review", description: "" }],
       },
     });
     expect(process.isKilled).toBe(true);
     expect(process.written.join()).not.toContain('"type":"user"');
+    expect(
+      await reader.change({ kind: "connector", action: "remove", id: "docs" }),
+    ).toMatchObject({ ok: false });
   });
 
-  it("gives up on a process that never answers", async () => {
-    const { reader, timers, cli } = setup();
-    const read = reader.read();
-    const process = await cli();
-
-    timers.advance(30_000);
-
-    expect(await read).toMatchObject({ ok: false });
-    expect(process.isKilled).toBe(true);
-  });
-
-  it("shares one read, and ends it at quit (S22)", async () => {
-    let listed: AbortSignal | undefined;
-    const { reader, cli } = setup((_executable, _cwd, signal) => {
-      listed = signal;
-      return Promise.resolve(LIST);
-    });
-    const first = reader.read();
-    const second = reader.read();
+  it("ends what is running at quit and starts nothing after (S22)", async () => {
+    const { reader, cli, signals, ran } = setup();
+    await reader.installed(false);
+    const read = reader.reported(true);
     const process = await cli();
 
     await reader.dispose();
 
-    expect(await second).toBe(await first);
+    expect(await read).toMatchObject({ ok: false });
     expect(process.isKilled).toBe(true);
-    expect(listed?.aborted).toBe(true);
-    expect(await reader.read()).toMatchObject({ ok: false });
+    expect(signals[0]?.aborted).toBe(true);
+    expect(await reader.installed(true)).toMatchObject({ ok: false });
+    expect(ran).toHaveLength(1);
   });
 
   it("does not take unreadable plugin output for none", () => {
-    expect(parsePlugins("Error: nope")).toBeUndefined();
-    expect(parsePlugins('[{"id":1}]')).toBeUndefined();
+    expect(parseInstalled("Error: nope")).toBeUndefined();
+    expect(parseAvailable("[]")).toBeUndefined();
   });
 });

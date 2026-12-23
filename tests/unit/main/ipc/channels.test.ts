@@ -66,8 +66,11 @@ function setup() {
   );
   registerProjectChannels(handle, new ProjectService(projects, folders));
   registerPluginChannels(handle, {
-    read: () =>
-      Promise.resolve(ok({ plugins: [], connectors: [], skills: [] })),
+    installed: () => Promise.resolve(ok([])),
+    discover: () => Promise.resolve(ok([])),
+    warm: () => Promise.resolve(),
+    reported: () => Promise.resolve(ok({ connectors: [], skills: [] })),
+    change: () => Promise.resolve(ok(undefined)),
     dispose: () => Promise.resolve(),
   });
   registerScheduleChannels(
@@ -152,7 +155,14 @@ const CASES: [string, unknown, unknown][] = [
   ],
   [CHANNELS.schedulesDelete, { taskId: ID }, { taskId: "../x" }],
   [CHANNELS.schedulesRun, { taskId: ID }, {}],
-  [CHANNELS.pluginsList, undefined, { path: "C:\\x" }],
+  [CHANNELS.pluginsList, { isFresh: false }, { isFresh: false, path: "C:\\x" }],
+  [CHANNELS.pluginsDiscover, { query: "", isFresh: false }, { query: 1 }],
+  [CHANNELS.pluginsReported, { isFresh: true }, {}],
+  [
+    CHANNELS.pluginsChange,
+    { kind: "plugin", action: "enable", id: "a@b" },
+    { kind: "plugin", action: "eval", id: "a@b" },
+  ],
   [CHANNELS.projectsList, undefined, { all: true }],
   [
     CHANNELS.projectsSave,
