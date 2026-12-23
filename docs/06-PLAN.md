@@ -201,7 +201,18 @@ Checks
   running after quit.
 - The installer needs no admin rights.
 
-## Phase 8 · Later features
+## Phase 8 · Desktop parity (owner, 2026-12-23)
+
+Covers: spec F14 to F22, in this order, one commit or more each:
+1. Navigation, pin and archive, all-chats page, search panel (F14 to F17).
+2. Chat actions and the add menu (F18, F22).
+3. Projects (F19).
+4. Plugins page (F20).
+5. Scheduled messages (F21).
+
+Each is compared with its reference screenshot in the running app before it is done.
+
+## Phase 9 · Later features
 
 Each is a separate small project. Confirm priority with the owner first. Suggested order:
 

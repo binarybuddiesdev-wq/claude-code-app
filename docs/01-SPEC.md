@@ -22,8 +22,9 @@ chat history saved to the Claude account.
 
 ## 3. Non-goals
 
-The app does not include: Cowork; claude.ai Projects; an artifacts side panel; connector
-or integration settings screens; voice input; writing styles; memory screens; account,
+The app does not include: Cowork; claude.ai Projects (the app has its own local ones,
+F19); Artifacts, Meetings, Explore or sharing; feedback buttons; connector sign-in or
+integration settings screens; voice input; writing styles; memory screens; account,
 login or billing screens; sync between devices; auto-update; macOS or Linux builds;
 multiple user profiles; a mobile or web version.
 
@@ -131,13 +132,13 @@ stays visible, marked as stopped.
 - Attachments appear as removable chips above the input before sending.
 
 ### F8 · Chat history
-- The left sidebar lists the app's chats, newest first, grouped: Today, Yesterday,
-  Previous 7 days, Previous 30 days, Older.
+- The left sidebar lists the app's chats, newest first: pinned ones under "Pinned",
+  the others under "Recents". Archived chats are only on the all-chats page (F16).
 - Each chat has a title: the first 50 characters of the first message. The user can
   rename it.
 - The user can delete a chat after a confirmation. Deleting removes the app's copy and
   its attachments.
-- A search box filters by title and message text.
+- Search (F17) filters by title and message text.
 - Only chats created in this app are listed. Terminal Claude Code sessions never appear.
 - History is stored by the app (see `02-ARCHITECTURE.md` §6) and stays readable after
   Claude Code deletes its own old transcripts.
@@ -173,12 +174,50 @@ Theme (F11), default model (F10), default permission mode (F5), the path to `cla
 (auto-detected, read-only display with a "Re-detect" button), and a "Open data folder"
 button. Nothing else.
 
+Added by the owner on 2026-12-23, after comparing with the reference screenshots:
+
+### F14 · Navigation
+The top of the sidebar (and of the window when the sidebar is closed) has an app menu,
+the sidebar toggle, Back and Forward. Back and Forward (Alt+Left, Alt+Right) move
+between the chats and pages visited.
+
+### F15 · Pin and archive
+A chat can be pinned, which lists it under "Pinned", or archived, which takes it out of
+the sidebar. A new message in an archived chat brings it back.
+
+### F16 · All chats
+"View all" opens a page listing every chat with the time of its last message, in the
+tabs Active and Archived, with a selection mode to archive or delete several at once.
+
+### F17 · Search
+Ctrl+K or "Search" opens a panel over the window with a search box, the matching chats
+and "New chat". Arrow keys choose, Enter opens, Escape closes.
+
+### F18 · Chat actions
+The chat title has a menu (rename, pin, archive, delete). A finished message shows its
+time on hover, and the last message can be sent again or edited.
+
+### F19 · Projects (local)
+A project is a name, a folder and standing instructions, kept by the app on this PC.
+Its page lists its chats and starts new ones in its folder.
+
+### F20 · Plugins
+A read-only page listing what the installed Claude Code reports: plugins, connectors
+(MCP servers) and skills. The app installs and signs in to nothing.
+
+### F21 · Scheduled messages
+A saved prompt that the app sends on a schedule into a new chat, only while the app is
+open. A request for approval waits for the user like any other.
+
+### F22 · The add menu
+The "+" button opens "Upload" (Ctrl+U) and "Add folder".
+
 ## 8. Later features (agreed, not in the first release)
 
 Slash-command and `@file` suggestions in the input; a task-list panel; several chats
 running at once beyond the first-release limit; desktop notifications; a usage and
-context meter; "open in editor" links; export a chat to markdown; pin chats; retry and
-edit an earlier message. See Phase 8 in `06-PLAN.md`.
+context meter; "open in editor" links; export a chat to markdown; editing a message older than the last
+one. See Phase 8 in `06-PLAN.md`.
 
 ## 9. Acceptance criteria for the first release
 
