@@ -198,7 +198,8 @@ function main(): void {
   });
   registerPluginChannels(handle, inventory, dialogs);
   // Not in the end-to-end build, where the answers are made up.
-  if (!__E2E__) void inventory.warm();
+  // Later, so it does not slow the first chat.
+  if (!__E2E__) systemTimers.after(10_000, () => void inventory.warm());
   const schedules = new ScheduleService({
     store: new FileScheduleStore(
       join(app.getPath("userData"), "schedules.json"),

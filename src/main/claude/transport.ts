@@ -72,7 +72,7 @@ export class ChildProcessTransport implements ProcessTransport {
 }
 
 /** Windows has no process groups to signal, so `taskkill /T` walks the tree. */
-function killTree(child: ChildProcess): Promise<void> {
+export function killTree(child: ChildProcess): Promise<void> {
   const { pid } = child;
   if (pid === undefined) return Promise.resolve();
   const taskkill = join(

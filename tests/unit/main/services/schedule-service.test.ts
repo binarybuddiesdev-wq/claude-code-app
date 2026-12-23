@@ -86,6 +86,18 @@ async function setup() {
 }
 
 describe("scheduled messages (F21)", () => {
+  it("sends nothing when the next time cannot be written", async () => {
+    const { service, store, ran } = await setup();
+    const saved = await store.list();
+    const taskId = saved.ok ? (saved.value[0]?.taskId ?? "") : "";
+    store.update = () => Promise.resolve(err("IO_ERROR", "disk full"));
+
+    const run = await service.run(taskId);
+
+    expect(run).toMatchObject({ ok: false });
+    expect(ran).toEqual([]);
+  });
+
   it("sends once when due and sets the next time", async () => {
     const { service, ran, goTo, task } = await setup();
 

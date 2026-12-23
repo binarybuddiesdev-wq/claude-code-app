@@ -1,5 +1,4 @@
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { z } from "zod";
 import { err, ok, type Result } from "../../shared/errors";
 import type {
@@ -20,6 +19,7 @@ import type {
 } from "../ports";
 import { buildEnv } from "./env";
 import { initializeLine, mcpStatusLine, parseLine } from "./protocol";
+import { killTree } from "./transport";
 
 /** Claude Code can take over twenty seconds to answer on a busy PC. */
 const TIMEOUT_MS = 90_000;
@@ -109,16 +109,32 @@ export type RunCommand = (
 export function createCommandRunner(
   env: Readonly<Record<string, string | undefined>>,
 ): RunCommand {
-  return async (executable, args, options) => {
-    const { stdout } = await promisify(execFile)(executable, [...args], {
-      ...options,
-      env: buildEnv(env),
-      windowsHide: true,
-      // Thousands of plugins can be listed.
-      maxBuffer: 64 * 1024 * 1024,
+  return (executable, args, { cwd, timeout, signal }) =>
+    new Promise((resolve, reject) => {
+      const child = execFile(
+        executable,
+        [...args],
+        {
+          cwd,
+          env: buildEnv(env),
+          windowsHide: true,
+          // Thousands of plugins can be listed.
+          maxBuffer: 64 * 1024 * 1024,
+        },
+        (error, stdout) => {
+          clearTimeout(timer);
+          signal.removeEventListener("abort", end);
+          if (error === null) resolve(stdout);
+          else
+            reject(new Error("The command did not finish", { cause: error }));
+        },
+      );
+      // Its git and node children too (S22), which `signal` and `timeout` would leave.
+      const end = () => void killTree(child);
+      const timer = setTimeout(end, timeout);
+      signal.addEventListener("abort", end);
+      if (signal.aborted) end();
     });
-    return stdout;
-  };
 }
 
 export interface InventoryDependencies {
@@ -136,13 +152,21 @@ export function createInventoryReader(
   const quitting = new AbortController();
   /** Ends each running process. */
   const running = new Set<() => Promise<void>>();
-  /** A second ask joins the one in progress. */
+  /** Goes up with each change, so nothing asked before it is taken for new. */
+  let generation = 0;
+  /** A second ask joins the one in progress, unless something changed since. */
   const once = <T>(task: () => Promise<T>) => {
     let current: Promise<T> | undefined;
-    return () =>
-      (current ??= task().finally(() => {
-        current = undefined;
-      }));
+    let askedAt = 0;
+    return (): Promise<T> => {
+      if (current !== undefined && askedAt === generation) return current;
+      askedAt = generation;
+      const mine = task().finally(() => {
+        if (current === mine) current = undefined;
+      });
+      current = mine;
+      return mine;
+    };
   };
 
   /** The app's own folder, which needs no trust prompt (S29). */
@@ -163,11 +187,21 @@ export function createInventoryReader(
     const found = await claude();
     if (!found.ok) return found;
     const { cwd, path } = found.value;
+    const options = { cwd, timeout, signal: quitting.signal };
+    const ran = deps.command(path, args, options);
+    // So that quitting waits until the process is gone.
+    const gone = () =>
+      ran.then(
+        () => undefined,
+        () => undefined,
+      );
+    running.add(gone);
     try {
-      const options = { cwd, timeout, signal: quitting.signal };
-      return ok(await deps.command(path, args, options));
+      return ok(await ran);
     } catch {
       return err("CHANGE_FAILED", "Claude Code refused or did not finish");
+    } finally {
+      running.delete(gone);
     }
   }
 
@@ -177,8 +211,11 @@ export function createInventoryReader(
     read: (output: string) => T | undefined,
     keep: (value: T) => PluginAnswers,
   ): Promise<Result<T>> {
+    const at = generation;
     const output = await run(["plugin", "list", "--json", ...args]);
     if (!output.ok) return output;
+    // A change was made meanwhile: what came back may be from before it.
+    if (at !== generation) return list(args, read, keep);
     const value = read(output.value);
     if (value === undefined) {
       return err("CHANGE_FAILED", "Claude Code did not list its plugins");
@@ -194,14 +231,17 @@ export function createInventoryReader(
     list(["--available"], parseAvailable, (available) => ({ available })),
   );
 
-  const askReported = once(async (): Promise<Result<Reported>> => {
+  async function report(): Promise<Result<Reported>> {
+    const at = generation;
     const found = await claude();
     if (!found.ok) return found;
     const { path, cwd } = found.value;
     const reported = await ask(deps, path, cwd, running);
+    if (at !== generation) return report();
     if (reported.ok) await deps.cache.write({ reported: reported.value });
     return reported;
-  });
+  }
+  const askReported = once(report);
 
   /** The arguments of a change, or undefined for an item never listed (S16). */
   async function argumentsFor(change: PluginChange) {
@@ -247,6 +287,7 @@ export function createInventoryReader(
       if (args === undefined) return err("NOT_FOUND", "No such item");
       const isLogin = change.action === "login";
       const done = await run(args, isLogin ? LOGIN_TIMEOUT_MS : TIMEOUT_MS * 4);
+      generation += 1;
       return done.ok ? ok(undefined) : done;
     },
     async add(addition) {
@@ -259,6 +300,7 @@ export function createInventoryReader(
               url,
             );
       const done = await run(args, TIMEOUT_MS * 4);
+      generation += 1;
       return done.ok ? ok(undefined) : done;
     },
     async warm() {

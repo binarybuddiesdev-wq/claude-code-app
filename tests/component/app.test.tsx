@@ -1124,7 +1124,7 @@ describe("history (F8, F9)", () => {
 
     await user.keyboard("{Control>}k{/Control}");
     await user.type(
-      screen.getByRole("searchbox", { name: "Search chats" }),
+      screen.getByRole("combobox", { name: "Search chats" }),
       "zzz",
     );
 
@@ -1577,6 +1577,22 @@ describe("projects (F19)", () => {
     );
 
     expect(api.calls).toContain(`projects.delete ${ID}`);
+  });
+});
+
+describe("errors outside the chat", () => {
+  it("leaves a reply running when a page action fails", async () => {
+    const api = new FakeApi();
+    const { user } = await open(api);
+    api.plugins.list = () =>
+      Promise.resolve({
+        ok: false,
+        error: { code: "IO_ERROR", message: "no" },
+      });
+    await user.click(button("Plugins"));
+    await user.keyboard("{Escape}");
+
+    expect(api.calls.join()).not.toContain("chats.stop");
   });
 });
 

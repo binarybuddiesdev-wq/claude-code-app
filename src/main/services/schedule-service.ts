@@ -116,15 +116,25 @@ export class ScheduleService {
     }
     const old = await this.find(draft.taskId);
     if (draft.taskId !== null && !old.ok) return old;
-    const kept = old.ok ? old.value : undefined;
-    return this.deps.store.put({
+    const saved = {
       ...draft,
       taskId: draft.taskId ?? crypto.randomUUID(),
       nextRunAt: nextRun(draft, this.deps.clock.now()).toISOString(),
-      lastRunAt: kept?.lastRunAt ?? null,
       lastError: null,
-      lastChatId: kept?.lastChatId ?? null,
-    });
+    };
+    const { taskId } = draft;
+    if (taskId === null) {
+      return this.deps.store.put({
+        ...saved,
+        lastRunAt: null,
+        lastChatId: null,
+      });
+    }
+    // Merged inside the store's turn, so a run that is just ending is not undone.
+    return this.deps.store.update(taskId, (current) => ({
+      ...current,
+      ...saved,
+    }));
   }
 
   delete(taskId: string): Promise<Result<void>> {
@@ -160,6 +170,13 @@ export class ScheduleService {
 
   private async send(task: StoredTask): Promise<Result<void>> {
     const now = this.deps.clock.now();
+    // Moved on first: if that cannot be written, nothing is sent, or it would be
+    // sent again at every look.
+    const moved = await this.deps.store.update(task.taskId, (current) => ({
+      ...current,
+      nextRunAt: nextRun(current, now).toISOString(),
+    }));
+    if (!moved.ok) return moved;
     const sent = await this.deps.chats.run(
       task.folderId,
       task.prompt,
@@ -167,7 +184,6 @@ export class ScheduleService {
     );
     await this.deps.store.update(task.taskId, (current) => ({
       ...current,
-      nextRunAt: nextRun(current, now).toISOString(),
       lastRunAt: now.toISOString(),
       lastError: sent.ok ? null : sent.error.code,
       lastChatId: sent.ok ? sent.value.chatId : current.lastChatId,

@@ -19,6 +19,8 @@ export const Message = memo(function Message(props: {
   readonly isActive: boolean;
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
+  /** The last message can be sent again whole. */
+  readonly canRetry: boolean;
   /** It is the latest message of its side, so it can be sent again or changed. */
   readonly isLatest: boolean;
   readonly onEdit: (text: string) => void;
@@ -75,7 +77,7 @@ export const Message = memo(function Message(props: {
       return (
         <div className={styles["notice"]}>
           {item.code === undefined ? item.text : ERROR_MESSAGES[item.code]}
-          {item.code === "CLAUDE_NOT_LOGGED_IN" && (
+          {item.code === "CLAUDE_NOT_LOGGED_IN" && props.canRetry && (
             <button type="button" onClick={props.onRetry}>
               Retry
             </button>

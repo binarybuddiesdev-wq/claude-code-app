@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { TrustDialog } from "../features/folders/TrustDialog";
+import { ERROR_MESSAGES } from "../features/health/error-messages";
 import { HealthScreen } from "../features/health/HealthScreen";
 import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
@@ -53,6 +54,7 @@ export function App({ store }: { readonly store: AppStore }) {
   const model = useSelector(store, (state) => state.model);
   const mode = useSelector(store, (state) => state.mode);
   const isSettingsOpen = useSelector(store, (state) => state.isSettingsOpen);
+  const pageError = useSelector(store, (state) => state.pageError);
   const sidebar = useSidebar();
   const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
@@ -61,7 +63,11 @@ export function App({ store }: { readonly store: AppStore }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (store.getState().pendingTrust !== null) return;
-      if (event.key === "Escape") void store.stop();
+      // Only where the reply can be seen, and not out from under a dialog.
+      const { trail } = store.getState();
+      const isOnChat = trail.places[trail.at]?.page === "chat";
+      const isAsking = document.querySelector("[aria-modal]") !== null;
+      if (event.key === "Escape" && isOnChat && !isAsking) void store.stop();
       if (event.ctrlKey && event.key.toLowerCase() === "b") {
         event.preventDefault();
         toggleSidebar();
@@ -232,6 +238,14 @@ export function App({ store }: { readonly store: AppStore }) {
             store.search(null);
           }}
         />
+      )}
+      {pageError !== null && (
+        <div className={styles["toast"]} role="alert">
+          {ERROR_MESSAGES[pageError]}
+          <button type="button" onClick={store.dismissError}>
+            Dismiss
+          </button>
+        </div>
       )}
       {isSettingsOpen && (
         <SettingsDialog

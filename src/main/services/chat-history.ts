@@ -1,5 +1,5 @@
 import type { ChatEvent } from "../../shared/chat";
-import { err, ok, type Result } from "../../shared/errors";
+import { ok, type Result } from "../../shared/errors";
 import type { ChatFlag, ChatSummary } from "../../shared/ipc";
 import type { ChatRecord, ChatStore, Clock, EventSink } from "../ports";
 
@@ -140,17 +140,18 @@ export class ChatHistory {
   async load(
     chatId: string,
   ): Promise<Result<{ record: ChatRecord; events: readonly ChatEvent[] }>> {
+    const record = await this.store.get(chatId);
+    if (!record.ok) return record;
+    // Last, so nothing can arrive between the events read and the answer.
     let seen: number;
     let events: Result<readonly ChatEvent[]>;
     do {
       seen = this.recorded;
       events = await this.store.events(chatId);
     } while (seen !== this.recorded);
-    if (!events.ok) return events;
-    const record = await this.store.get(chatId);
-    return record.ok
+    return events.ok
       ? ok({ record: record.value, events: events.value })
-      : err(record.error.code, record.error.message);
+      : events;
   }
 
   closed(events: readonly ChatEvent[]): readonly ChatEvent[] {

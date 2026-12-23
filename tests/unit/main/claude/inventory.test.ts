@@ -6,6 +6,7 @@ import {
   createInventoryReader,
   parseAvailable,
   parseInstalled,
+  createCommandRunner,
   type RunCommand,
 } from "../../../../src/main/claude/inventory";
 import { createPluginCache } from "../../../../src/main/store/plugin-cache";
@@ -77,6 +78,31 @@ const change = (action: "disable" | "install", id: string) =>
   ({ kind: "plugin", action, id }) as const;
 
 describe("the installed inventory (F20)", () => {
+  it("does not give a list asked before a change for one asked after", async () => {
+    const { reader, ran } = setup();
+    await reader.installed(false);
+
+    const earlier = reader.installed(true);
+    await reader.change(change("disable", "a@b"));
+    await Promise.all([earlier, reader.installed(true)]);
+
+    const lists = ran.filter((each) => each === "plugin list --json");
+    expect(lists.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("ends a command that outlives its time (S22)", async () => {
+    const command = createCommandRunner(process.env);
+    const signal = new AbortController().signal;
+
+    const ran = command(process.execPath, ["-e", "setInterval(() => {}, 99)"], {
+      cwd: process.cwd(),
+      timeout: 500,
+      signal,
+    });
+
+    await expect(ran).rejects.toThrow();
+  });
+
   it("adds by https address, each part its own argument (S16)", async () => {
     const { reader, ran } = setup();
 

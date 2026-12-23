@@ -61,8 +61,8 @@ export function createPluginStore(api: Api) {
     setState({ error: null, isUpdating: true });
     await Promise.all(
       [loadInstalled, loadDiscover, loadReported].map(async (part) => {
-        await part(false);
-        await part(true);
+        // Together: with nothing kept yet, both then share one ask.
+        await Promise.all([part(false), part(true)]);
       }),
     );
     setState({ isUpdating: false });

@@ -73,6 +73,8 @@ export interface AppState {
   readonly tasks: readonly ScheduledTask[];
   /** The project a new chat will belong to (F19). */
   readonly project: Project | null;
+  /** Something that is not the shown chat's turn went wrong. */
+  readonly pageError: AppErrorCode | null;
   /** A message put back into the composer to be changed (F18). */
   readonly draft: { readonly id: number; readonly text: string } | null;
 }
@@ -104,6 +106,7 @@ const initial: AppState = {
   tasks: [],
   project: null,
   draft: null,
+  pageError: null,
 };
 
 export type Activity = "busy" | "waiting";
@@ -221,7 +224,11 @@ export function createAppStore(api: Api, schedule: Schedule) {
     mark(chatId, event);
     // A chat this window did not start: a scheduled one (F21).
     const isNewHere = !getState().chats.some((chat) => chat.chatId === chatId);
-    if (event.kind === "user_message" && isNewHere) void loadChats();
+    if (event.kind === "user_message" && isNewHere) {
+      void loadChats();
+      // Its task has a new next time.
+      void loadSchedules();
+    }
     // The order in the list is by last message.
     if (event.kind === "turn_end") void loadChats();
     if (chatId !== getState().chatId) return;
@@ -236,6 +243,11 @@ export function createAppStore(api: Api, schedule: Schedule) {
       { kind: "notice", text: error.message, code: error.code },
       { kind: "status", status: "idle" },
     ]);
+  }
+
+  /** For anything but the shown chat's turn, which keeps its state. */
+  function report(error: AppError): void {
+    setState({ pageError: error.code });
   }
 
   async function start(): Promise<void> {
@@ -280,9 +292,17 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   async function pickAttachments(): Promise<void> {
+    const at = view;
     const picked = await api.attachments.pick();
     if (!picked.ok) {
       setState({ attachError: picked.error.code });
+      return;
+    }
+    // Chosen for a chat that is no longer shown.
+    if (at !== view) {
+      for (const each of picked.value.added) {
+        void api.attachments.remove(each.attachmentId);
+      }
       return;
     }
     setState({ attachError: picked.value.errors[0]?.code ?? null });
@@ -290,9 +310,16 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   async function addFiles(files: readonly File[]): Promise<void> {
+    const at = view;
     setState({ attachError: null });
     for (const file of files) {
       const added = await api.attachments.addFile(file);
+      if (at !== view) {
+        if (added.ok) {
+          void api.attachments.remove(added.value.attachmentId);
+        }
+        return;
+      }
       if (added.ok) hold(added.value);
       else setState({ attachError: added.error.code });
     }
@@ -324,11 +351,18 @@ export function createAppStore(api: Api, schedule: Schedule) {
     const { attachments } = getState();
     // Gone from the composer at once; back if the message is not taken.
     setState({ attachments: [], attachError: null });
-    const failed = (error: AppError) => {
-      setState({ attachments });
-      fail(error);
-    };
     const at = view;
+    const failed = (error: AppError) => {
+      if (at === view) {
+        setState({ attachments });
+        fail(error);
+        return;
+      }
+      for (const each of attachments) {
+        void api.attachments.remove(each.attachmentId);
+      }
+      report(error);
+    };
     let { chatId } = getState();
     if (chatId === null) {
       const created = await takeChat();
@@ -351,19 +385,19 @@ export function createAppStore(api: Api, schedule: Schedule) {
   async function setMode(mode: PermissionMode): Promise<void> {
     const saved = await api.mode.set(mode);
     if (saved.ok) setState({ mode });
-    else fail(saved.error);
+    else report(saved.error);
   }
 
   async function setModel(model: ModelChoice): Promise<void> {
     const saved = await api.model.set(model, getState().chatId);
     if (saved.ok) setState({ model });
-    else fail(saved.error);
+    else report(saved.error);
   }
 
   async function setTheme(theme: Theme): Promise<void> {
     const saved = await api.theme.set(theme);
     if (saved.ok) setState({ theme });
-    else fail(saved.error);
+    else report(saved.error);
   }
 
   /** Looks for Claude Code again without leaving the screen. */
@@ -379,7 +413,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
   async function setEffort(effort: EffortChoice): Promise<void> {
     const saved = await api.effort.set(effort, getState().chatId);
     if (saved.ok) setState({ effort });
-    else fail(saved.error);
+    else report(saved.error);
   }
 
   async function answer(
@@ -429,7 +463,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   /** A reply in another chat carries on; the sidebar marks it. */
   const visitPlace = (place: Place) => {
-    setState({ trail: visit(getState().trail, place) });
+    setState({ trail: visit(getState().trail, place), pageError: null });
   };
 
   async function newChat(): Promise<void> {
@@ -446,7 +480,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
   /** Shows what went wrong, and what the tasks are now. */
   async function changeSchedules(change: Promise<Result<void>>) {
     const done = await change;
-    if (!done.ok) fail(done.error);
+    if (!done.ok) report(done.error);
     await loadSchedules();
     return done.ok;
   }
@@ -481,7 +515,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     const saved = await api.projects.save(draft);
     await loadProjects();
     if (!saved.ok) {
-      fail(saved.error);
+      report(saved.error);
       return undefined;
     }
     return saved.value;
@@ -489,7 +523,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   async function deleteProject(projectId: string): Promise<void> {
     const removed = await api.projects.delete(projectId);
-    if (!removed.ok) fail(removed.error);
+    if (!removed.ok) report(removed.error);
     await loadProjects();
     visitPlace({ page: "projects" });
   }
@@ -545,7 +579,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   async function renameChat(chatId: string, title: string): Promise<void> {
     const renamed = await api.chats.rename(chatId, title);
-    if (!renamed.ok) fail(renamed.error);
+    if (!renamed.ok) report(renamed.error);
     await loadChats();
   }
 
@@ -554,7 +588,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
     const trail = step(getState().trail, by);
     const place = trail?.places[trail.at];
     if (trail === undefined || place === undefined) return;
-    setState({ trail });
+    setState({ trail, pageError: null });
+    if (place.page === "scheduled") await loadSchedules();
+    if (place.page === "plugins") plugins.load();
     if (place.page !== "chat") return;
     if (place.chatId !== null) await showChat(place.chatId);
     else if (getState().chatId !== null) await showNewChat();
@@ -564,7 +600,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     for (const chatId of chatIds) {
       const deleted = await api.chats.delete(chatId);
       if (!deleted.ok) {
-        fail(deleted.error);
+        report(deleted.error);
         continue;
       }
       setState({ trail: forget(getState().trail, chatId) });
@@ -581,14 +617,14 @@ export function createAppStore(api: Api, schedule: Schedule) {
   ): Promise<void> {
     for (const chatId of chatIds) {
       const set = await api.chats.setFlag(chatId, flag, value);
-      if (!set.ok) fail(set.error);
+      if (!set.ok) report(set.error);
     }
     await loadChats();
   }
 
   async function openLink(url: string): Promise<void> {
     const opened = await api.shell.openExternal(url);
-    if (!opened.ok) fail(opened.error);
+    if (!opened.ok) report(opened.error);
   }
 
   /** True when the text reached the clipboard. */
@@ -659,6 +695,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
     setMode: (mode: PermissionMode) => void setMode(mode),
     setModel: (model: ModelChoice) => void setModel(model),
     setEffort: (effort: EffortChoice) => void setEffort(effort),
+    dismissError: () => {
+      setState({ pageError: null });
+    },
     declineTrust: () => {
       setState({ pendingTrust: null });
     },

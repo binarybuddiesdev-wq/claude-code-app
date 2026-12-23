@@ -1,5 +1,19 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import styles from "./dialog.module.css";
+
+/** Tab goes round inside a dialog instead of leaving it. */
+export function keepFocusInside(event: KeyboardEvent<HTMLElement>): void {
+  if (event.key !== "Tab") return;
+  const all = [
+    ...event.currentTarget.querySelectorAll<HTMLElement>(
+      "button:enabled, input:enabled, select, textarea",
+    ),
+  ];
+  const edge = event.shiftKey ? all[0] : all.at(-1);
+  if (document.activeElement !== edge) return;
+  event.preventDefault();
+  (event.shiftKey ? all.at(-1) : all[0])?.focus();
+}
 
 /** A question that needs an explicit choice; the safe one takes focus. */
 export function Dialog(props: {
@@ -15,6 +29,7 @@ export function Dialog(props: {
     <div
       className={styles["backdrop"]}
       onKeyDown={(event) => {
+        keepFocusInside(event);
         if (event.key !== "Escape") return;
         // Escape also stops a reply; with a dialog open it must not.
         event.stopPropagation();

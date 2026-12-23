@@ -73,6 +73,8 @@ export function SearchDialog(props: {
         <div className={styles["input"]}>
           <input
             type="search"
+            role="combobox"
+            aria-expanded="true"
             aria-label="Search chats"
             aria-controls="search-rows"
             aria-activedescendant={`search-${rows[chosen]?.id ?? "new"}`}
@@ -93,7 +95,12 @@ export function SearchDialog(props: {
             <Icon name="close" />
           </button>
         </div>
-        <div className={styles["rows"]} id="search-rows">
+        <div
+          className={styles["rows"]}
+          id="search-rows"
+          role="listbox"
+          aria-label="Results"
+        >
           <p className={styles["label"]}>
             {props.found === null ? "Recents" : "Chats"}
           </p>
@@ -101,10 +108,12 @@ export function SearchDialog(props: {
             <p className={styles["none"]}>No chats found</p>
           )}
           {rows.map((row, index) => (
-            <div key={row.id}>
+            <div key={row.id} role="presentation">
               {row.id === "new" && <p className={styles["label"]}>Actions</p>}
               <button
                 type="button"
+                role="option"
+                aria-selected={index === chosen}
                 id={`search-${row.id}`}
                 className={styles[index === chosen ? "chosen" : "result"]}
                 onMouseEnter={() => {

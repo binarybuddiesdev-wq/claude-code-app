@@ -107,6 +107,7 @@ export class FileAttachments implements Attachments {
     const folder = await this.folder(chatId);
     if (!folder.ok) return folder;
     const placed: PlacedAttachments = { images: [], files: [], summaries: [] };
+    const written: string[] = [];
     try {
       for (const { info, bytes, mediaType } of chosen) {
         // Safe by construction: a UUID, a dash and a name with no separators.
@@ -117,6 +118,7 @@ export class FileAttachments implements Attachments {
         // Checked as well, so a fault in the name cannot reach outside (S33).
         if (dirname(path) !== folder.value) return badType();
         await writeFile(path, bytes, { flag: "wx" });
+        written.push(path);
         placed.summaries.push(info);
         if (mediaType === undefined) placed.files.push(path);
         else {
@@ -125,6 +127,8 @@ export class FileAttachments implements Attachments {
         }
       }
     } catch {
+      // Or the next try would find them there and fail for good.
+      await Promise.all(written.map((path) => rm(path, { force: true })));
       return err("IO_ERROR", "An attachment could not be copied");
     }
     for (const id of attachmentIds) this.staged.delete(id);

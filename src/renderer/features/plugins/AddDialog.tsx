@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PluginAddSchema, type PluginAddition } from "../../../shared/ipc";
+import { keepFocusInside } from "../../ui/Dialog";
 import dialog from "../../ui/dialog.module.css";
 import styles from "./plugins.module.css";
 
@@ -19,6 +20,7 @@ export function AddDialog(props: {
     <div
       className={dialog["backdrop"]}
       onKeyDown={(event) => {
+        keepFocusInside(event);
         if (event.key !== "Escape") return;
         event.stopPropagation();
         props.onClose();

@@ -83,6 +83,9 @@ export function MessageList(props: {
             isActive={item.id === oldestOpen?.id}
             onOpenLink={props.onOpenLink}
             onRetry={props.onRetry}
+            canRetry={
+              lastSaid?.kind === "user" && lastSaid.attachments === undefined
+            }
             // Not while a reply is on its way: nothing can be sent then.
             isLatest={
               props.status === "idle" &&
