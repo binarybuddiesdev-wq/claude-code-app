@@ -748,6 +748,17 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     await loadChats();
   }
 
+  async function exportData(): Promise<boolean> {
+    const done = await api.data.export();
+    if (!done.ok) report(done.error);
+    return done.ok && done.value.isSaved;
+  }
+
+  async function dataSize(): Promise<number | null> {
+    const found = await api.data.size();
+    return found.ok ? found.value : null;
+  }
+
   async function openLink(url: string): Promise<void> {
     const opened = await api.shell.openExternal(url);
     if (!opened.ok) report(opened.error);
@@ -772,6 +783,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     newChat,
     setTheme: (theme: Theme) => void setTheme(theme),
     redetect: () => void redetect(),
+    exportData,
+    dataSize,
     openDataFolder: () => void api.shell.openDataFolder(),
     showSettings,
     loadUsage: () => void loadUsage(),

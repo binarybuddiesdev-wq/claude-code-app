@@ -288,6 +288,13 @@ Recents has a filter: Status (Active, Archived, All), Last activity (All, 1, 3, 
 days), Scheduled (Shown, Hidden), Group by (None, Date, Project), Sort by (Last activity,
 Created, Name), remembered on this PC. Pointing at a chat shows its title and date.
 
+### F30 · Data and background
+Privacy: links to Anthropic's Privacy Center and Policy and to the account's model-training
+choice, and Export data, which asks for a folder and writes chats and projects to one JSON
+file, never over an existing one. Desktop app: the space chats take; "Keep running in the
+system tray" (off by default), where closing the window hides it and denies open approvals
+(S23); "Quick entry shortcut" (off by default), Ctrl+Alt+Space brings the window forward.
+
 ## 8. Later features (agreed, not in the first release)
 
 `@file` suggestions in the input; a task-list panel; several chats

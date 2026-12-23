@@ -144,6 +144,7 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F15 | `model-order`, `catalog-cache` |
 | F23 | `app-commands`, component, e2e `settings` |
 | F29 | `arrange`, component, e2e `sidebar` |
+| F30 | `data-service`, `data-files`, `background`, e2e `background` |
 | F28 | `account`, `services`, component, e2e `settings` |
 | F27 | `single-key`, component, e2e `settings` |
 | F26 | `app-commands`, component, e2e `settings` |

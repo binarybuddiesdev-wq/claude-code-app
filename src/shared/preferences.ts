@@ -39,6 +39,10 @@ export const PreferencesSchema = z.strictObject({
   isNotifyingReplies: z.boolean(),
   isNotifyingApprovals: z.boolean(),
   isKeepingAwake: z.boolean(),
+  /** Closing the window hides it; the app stays in the system tray. */
+  isKeptInTray: z.boolean(),
+  /** Ctrl+Alt+Space brings the app forward from anywhere. */
+  isQuickEntry: z.boolean(),
   transcriptWidth: z.enum(["narrow", "medium", "wide"]),
   /** Focus leaves out the steps Claude takes (F26). */
   transcriptView: z.enum(["normal", "focus", "thinking", "verbose"]),
@@ -75,6 +79,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   isNotifyingReplies: true,
   isNotifyingApprovals: true,
   isKeepingAwake: false,
+  isKeptInTray: false,
+  isQuickEntry: false,
   transcriptWidth: "narrow",
   transcriptView: "normal",
   motion: "system",

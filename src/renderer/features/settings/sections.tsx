@@ -1,5 +1,5 @@
 import { CodeThemes } from "./code-themes-row";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ModelChoice } from "../../../shared/chat";
 import type { AppStore } from "../../stores/app-store";
 import { useSelector } from "../../stores/create-store";
@@ -231,6 +231,30 @@ export function Notifications({ store }: Section) {
   );
 }
 
+function ExportRow({ store }: Section) {
+  const [isDone, setDone] = useState(false);
+  return (
+    <Row
+      title="Export data"
+      hint={
+        isDone
+          ? "Saved to the folder you chose"
+          : "Your chats and projects, as one JSON file"
+      }
+    >
+      <button
+        type="button"
+        onClick={() => {
+          setDone(false);
+          void store.exportData().then(setDone);
+        }}
+      >
+        Export data
+      </button>
+    </Row>
+  );
+}
+
 export function Privacy({ store }: Section) {
   const chats = useSelector(store, (state) => state.chats);
   const [isAsking, setAsking] = useState(false);
@@ -241,7 +265,38 @@ export function Privacy({ store }: Section) {
         Chats and settings are kept on this PC. The app sends nothing anywhere
         itself; only Claude Code talks to the network.
       </p>
+      <Row title="How Anthropic handles your data">
+        <span className={styles["buttons"]}>
+          <button
+            type="button"
+            onClick={() => {
+              store.openLink("https://privacy.anthropic.com");
+            }}
+          >
+            Privacy Center
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              store.openLink("https://www.anthropic.com/legal/privacy");
+            }}
+          >
+            Privacy Policy
+          </button>
+        </span>
+      </Row>
+      <Row title="Help improve AI models" hint="A setting of your account">
+        <button
+          type="button"
+          onClick={() => {
+            store.openLink("https://claude.ai/settings/data-privacy-controls");
+          }}
+        >
+          Manage on claude.ai
+        </button>
+      </Row>
       <h3>Your data</h3>
+      <ExportRow store={store} />
       <Row title="Data folder">
         <button type="button" onClick={store.openDataFolder}>
           Open data folder
@@ -398,10 +453,16 @@ const SHORTCUTS = [
   ["Commands", "/"],
 ] as const;
 
+const megabytes = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MB`;
+
 export function DesktopApp({ store }: Section) {
   const preferences = useSelector(store, (state) => state.preferences);
   const version = useSelector(store, (state) => state.appVersion);
   const [isListing, setListing] = useState(false);
+  const [size, setSize] = useState<number | null>(null);
+  useEffect(() => {
+    void store.dataSize().then(setSize);
+  }, [store]);
   return (
     <>
       <h3>Desktop app</h3>
@@ -424,6 +485,28 @@ export function DesktopApp({ store }: Section) {
           store.setPreferences({ isKeepingAwake });
         }}
       />
+      <Toggle
+        label="Keep running in the system tray"
+        hint="Closing the window keeps scheduled tasks and replies going"
+        isOn={preferences.isKeptInTray}
+        onChange={(isKeptInTray) => {
+          store.setPreferences({ isKeptInTray });
+        }}
+      />
+      <Toggle
+        label="Quick entry shortcut (Ctrl+Alt+Space)"
+        hint="Open the app from anywhere. Does nothing while another app, such as the Claude desktop app, holds these keys"
+        isOn={preferences.isQuickEntry}
+        onChange={(isQuickEntry) => {
+          store.setPreferences({ isQuickEntry });
+        }}
+      />
+      <Row
+        title="Space used on this computer"
+        hint="Chats and their attachments"
+      >
+        <span>{size === null ? "" : megabytes(size)}</span>
+      </Row>
       <Row title="Keyboard shortcuts">
         <button
           type="button"

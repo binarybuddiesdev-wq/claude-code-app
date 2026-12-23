@@ -106,6 +106,8 @@ export interface ChatSession {
   send(message: OutgoingMessage): Result<void>;
   /** Interrupts the running turn and denies its open approvals. */
   stop(): void;
+  /** Denies open approvals; the turn goes on (S23). */
+  denyPending(): void;
   setMode(mode: PermissionMode): void;
   setModel(model: ModelChoice): void;
   setEffort(effort: EffortChoice): void;
@@ -157,6 +159,13 @@ export interface Dialogs {
   }): Promise<boolean>;
 }
 
+export interface DataFiles {
+  /** Writes a new file in a folder the user picked. */
+  save(folder: string, name: string, text: string): Promise<Result<void>>;
+  /** Bytes of every file below `folder`; 0 when there is none. */
+  size(folder: string): Promise<Result<number>>;
+}
+
 export interface Workspace {
   /**
    * The folder for chats without a chosen one (F1), created when missing.
@@ -197,6 +206,8 @@ export interface SessionManager {
   find(chatId: string): ChatSession | undefined;
   /** Disposes the chat's session and forgets it. */
   release(chatId: string): Promise<void>;
+  /** Denies every open approval, when the window is put away (S23). */
+  denyPending(): void;
   disposeAll(): Promise<void>;
 }
 

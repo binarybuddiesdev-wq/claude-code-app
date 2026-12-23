@@ -76,6 +76,10 @@ export class DefaultSessionManager implements SessionManager {
     await stopped.finally(() => this.stopping.delete(stopped));
   }
 
+  denyPending(): void {
+    for (const { session } of this.sessions.values()) session.denyPending();
+  }
+
   async disposeAll(): Promise<void> {
     for (const chatId of [...this.sessions.keys()]) void this.release(chatId);
     await Promise.all(this.stopping);

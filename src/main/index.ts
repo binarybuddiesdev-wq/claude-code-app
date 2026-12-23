@@ -4,6 +4,7 @@ import {
   BrowserWindow,
   clipboard,
   dialog,
+  globalShortcut,
   ipcMain,
   nativeImage,
   nativeTheme,
@@ -36,6 +37,11 @@ import { registerHealthChannels } from "./ipc/health";
 import { createHandle } from "./ipc/register";
 import { registerShellChannels } from "./ipc/shell";
 import { registerPreferenceChannels } from "./ipc/preferences";
+import { createBackground } from "./platform/background";
+import { createDataFiles } from "./platform/data-files";
+import { addTrayIcon } from "./platform/tray";
+import { registerDataChannels } from "./ipc/data";
+import { DataService } from "./services/data-service";
 import { notify } from "./platform/notify";
 import { registerThemeChannels } from "./ipc/theme";
 import { FileAttachments } from "./attachments/files";
@@ -113,6 +119,7 @@ function main(): void {
     if (mainWindow.isMinimized()) {
       mainWindow.restore();
     }
+    mainWindow.show();
     mainWindow.focus();
   });
   app.on("window-all-closed", () => {
@@ -240,6 +247,41 @@ function main(): void {
     app.getPath("userData"),
   );
 
+  const showWindow = () => {
+    mainWindow?.show();
+    mainWindow?.focus();
+  };
+  let trayImage = nativeImage.createEmpty();
+  let isQuitting = false;
+  const background = createBackground(
+    {
+      addTrayIcon: () =>
+        addTrayIcon(trayImage, {
+          open: showWindow,
+          quit: () => {
+            app.quit();
+          },
+        }),
+      registerShortcut: (keys, run) => globalShortcut.register(keys, run),
+      unregisterShortcut: (keys) => {
+        globalShortcut.unregister(keys);
+      },
+    },
+    showWindow,
+  );
+
+  registerDataChannels(
+    handle,
+    new DataService({
+      chats: chatStore,
+      projects,
+      dialogs,
+      files: createDataFiles(),
+      clock: systemClock,
+      folder: join(app.getPath("userData"), "chats"),
+    }),
+  );
+
   let awake: number | undefined;
   const keepAwake = (isWanted: boolean) => {
     if (isWanted === (awake !== undefined)) return;
@@ -251,6 +293,7 @@ function main(): void {
   };
   const applyPreferences = (next: Preferences) => {
     keepAwake(next.isKeepingAwake);
+    background.apply(next);
     preferences = next;
     mainWindow?.webContents.setZoomFactor(ZOOM[next.textSize]);
     // Unpackaged, this would register Electron itself to start with Windows.
@@ -268,6 +311,8 @@ function main(): void {
   // S22: no claude.exe outlives the app.
   let isDisposed = false;
   app.on("before-quit", (event) => {
+    // From here on, closing the window really closes it.
+    isQuitting = true;
     if (isDisposed) return;
     event.preventDefault();
     // First, so no scheduled run starts a process after they are ended.
@@ -288,6 +333,8 @@ function main(): void {
     applyTheme(saved.theme);
     preferences = saved;
     keepAwake(saved.isKeepingAwake);
+    trayImage = await app.getFileIcon(process.execPath);
+    background.apply(saved);
     // Windows shows a notification only for a named app.
     app.setAppUserModelId("claude-code-app");
     applyPermissionDenials(session.defaultSession);
@@ -319,6 +366,13 @@ function main(): void {
     // S23: a card that can no longer be seen is denied.
     window.webContents.on("render-process-gone", () => {
       void manager.disposeAll();
+    });
+    window.on("close", (event) => {
+      if (isQuitting || !preferences.isKeptInTray) return;
+      event.preventDefault();
+      // S23: a card that can no longer be seen is denied.
+      manager.denyPending();
+      window.hide();
     });
     window.once("ready-to-show", () => {
       window.show();

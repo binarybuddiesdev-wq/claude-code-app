@@ -47,6 +47,11 @@
   background: var(--bg-hover-soft);
 }
 
+/* No fade: a row left behind must not look selected beside the new one. */
+.nav button {
+  transition: none;
+}
+
 .nav button[aria-current] {
   background: var(--bg-active);
 }
@@ -435,4 +440,13 @@
 
 .note {
   color: var(--text-muted);
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.buttons > button {
+  background: var(--bg-input);
 }

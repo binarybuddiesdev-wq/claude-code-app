@@ -61,6 +61,8 @@ export const CHANNELS = {
   effortGet: "effort:get",
   effortSet: "effort:set",
   usageGet: "usage:get",
+  dataExport: "data:export",
+  dataSize: "data:size",
   accountGet: "account:get",
   preferencesGet: "preferences:get",
   preferencesSet: "preferences:set",
@@ -350,6 +352,12 @@ export type ChatEventMessage = z.infer<typeof ChatEventMessageSchema>;
 /** The typed object the preload exposes as `window.claudeCodeApp`. */
 export interface Api {
   readonly health: { check(): Promise<Result<Health>> };
+  readonly data: {
+    /** Asks for a folder and writes chats and projects there. */
+    export(): Promise<Result<{ isSaved: boolean }>>;
+    /** Bytes taken by chats and attachments. */
+    size(): Promise<Result<number>>;
+  };
   readonly account: { get(): Promise<Result<Account>> };
   readonly usage: {
     /** False gives the last figures at once; true asks Claude Code again. */

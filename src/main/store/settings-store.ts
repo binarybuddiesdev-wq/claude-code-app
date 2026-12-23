@@ -64,6 +64,8 @@ const SettingsSchema = z.object({
   codeFont: shape.codeFont.default(DEFAULT_PREFERENCES.codeFont),
   fullName: shape.fullName.default(DEFAULT_PREFERENCES.fullName),
   work: shape.work.default(DEFAULT_PREFERENCES.work),
+  isKeptInTray: shape.isKeptInTray.default(DEFAULT_PREFERENCES.isKeptInTray),
+  isQuickEntry: shape.isQuickEntry.default(DEFAULT_PREFERENCES.isQuickEntry),
   theme: ThemeSchema.default("system"),
   mode: PermissionModeSchema.default("auto"),
   model: ModelChoiceSchema.default("default"),

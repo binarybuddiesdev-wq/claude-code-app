@@ -8,6 +8,10 @@ function call<T>(channel: string, payload?: unknown): Promise<Result<T>> {
 }
 
 const api: Api = {
+  data: {
+    export: () => call(CHANNELS.dataExport),
+    size: () => call(CHANNELS.dataSize),
+  },
   account: { get: () => call(CHANNELS.accountGet) },
   usage: { get: (isFresh) => call(CHANNELS.usageGet, { isFresh }) },
   preferences: {

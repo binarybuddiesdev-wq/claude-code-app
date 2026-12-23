@@ -314,7 +314,7 @@ export class Session implements ChatSession {
     });
   }
 
-  private denyPending(): void {
+  denyPending(): void {
     for (const ask of [...this.pending.values()]) {
       this.answer(ask, { behavior: "deny" });
     }

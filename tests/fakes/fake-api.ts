@@ -84,6 +84,11 @@ export class FakeApi implements Api {
     organizationId: "org-1",
     plan: "pro",
   };
+  exportResult = { isSaved: true };
+  readonly data = {
+    export: () => this.record("data.export", ok(this.exportResult)),
+    size: () => this.record("data.size", ok(3_145_728)),
+  };
   readonly account = {
     get: () => this.record("account.get", ok(this.accountValue)),
   };
