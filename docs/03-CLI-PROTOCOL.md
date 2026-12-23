@@ -271,3 +271,9 @@ In order of preference:
    terms note in `README.md` before doing this.
 
 Because only `src/main/claude/` knows the protocol, either change stays inside it.
+
+## Project instructions (F19)
+
+- **Tested (2026-12-23):** `appendSystemPrompt` in the `initialize` control request, written
+  before the first user message, is added to Claude Code's instructions. It is sent again at
+  every process start of a project's chat. No command-line argument is used.

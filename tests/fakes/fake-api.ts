@@ -16,6 +16,8 @@ import type {
   ChatEventMessage,
   Folder,
   Health,
+  Project,
+  ProjectDraft,
 } from "../../src/shared/ipc";
 
 export const FOLDER: Folder = {
@@ -95,6 +97,25 @@ export class FakeApi implements Api {
     remove: (attachmentId: string) =>
       this.record(`attachments.remove ${attachmentId}`, ok(undefined)),
   };
+  savedProjects: Project[] = [];
+  readonly projects = {
+    list: () => this.record("projects.list", ok(this.savedProjects)),
+    save: (draft: ProjectDraft) => {
+      const project: Project = {
+        projectId: draft.projectId ?? "77777777-7777-4777-8777-777777777777",
+        name: draft.name,
+        instructions: draft.instructions,
+        folder: null,
+        updatedAt: new Date().toISOString(),
+      };
+      this.savedProjects = [project];
+      return this.record(`projects.save ${draft.name}`, ok(project));
+    },
+    delete: (id: string) => {
+      this.savedProjects = [];
+      return this.record(`projects.delete ${id}`, ok(undefined));
+    },
+  };
   readonly chats = {
     list: () => this.record("chats.list", ok(this.saved)),
     search: (query: string) =>
@@ -119,8 +140,11 @@ export class FakeApi implements Api {
         ok(undefined),
       );
     },
-    create: (id: string | null) =>
-      this.record(`chats.create ${String(id)}`, this.createResult),
+    create: (id: string | null, projectId: string | null = null) =>
+      this.record(
+        `chats.create ${String(id)}${projectId === null ? "" : ` ${projectId}`}`,
+        this.createResult,
+      ),
     send: (chatId: string, text: string, ids: readonly string[] = []) => {
       this.attached.push(...ids);
       this.sentTo.push(chatId);
@@ -133,6 +157,7 @@ export class FakeApi implements Api {
           updatedAt,
           isPinned: false,
           isArchived: false,
+          projectId: null,
         });
       }
       return this.record(`chats.send ${text}`, this.sendResult);

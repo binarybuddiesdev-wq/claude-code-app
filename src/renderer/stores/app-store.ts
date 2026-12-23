@@ -15,6 +15,8 @@ import type {
   ChatSummary,
   Folder,
   Health,
+  Project,
+  ProjectDraft,
 } from "../../shared/ipc";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
 import { createStore, type Store } from "./create-store";
@@ -64,6 +66,9 @@ export interface AppState {
   readonly isSettingsOpen: boolean;
   /** Where the window is, and where it has been (F14). */
   readonly trail: Trail;
+  readonly projects: readonly Project[];
+  /** The project a new chat will belong to (F19). */
+  readonly project: Project | null;
   /** A message put back into the composer to be changed (F18). */
   readonly draft: { readonly id: number; readonly text: string } | null;
 }
@@ -91,6 +96,8 @@ const initial: AppState = {
   theme: "system",
   isSettingsOpen: false,
   trail: atStart,
+  projects: [],
+  project: null,
   draft: null,
 };
 
@@ -116,8 +123,19 @@ export function createAppStore(api: Api, schedule: Schedule) {
   let waiting: ChatEvent[] = [];
   /** The chat created ahead of the first message, so Claude Code is already starting. */
   let ahead:
-    | { folderId: string | null; created: ReturnType<Api["chats"]["create"]> }
-    | undefined;
+    { key: string; created: ReturnType<Api["chats"]["create"]> } | undefined;
+
+  /** What a new chat would be started with. */
+  const target = () => {
+    const { folder, project } = getState();
+    const folderId = folder?.folderId ?? null;
+    const projectId = project?.projectId ?? null;
+    return {
+      folderId,
+      projectId,
+      key: `${String(folderId)} ${String(projectId)}`,
+    };
+  };
 
   /** Counts changes of the shown chat, so a slow answer cannot replace a later one. */
   let view = 0;
@@ -155,9 +173,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   function prepare(): void {
-    const folderId = getState().folder?.folderId ?? null;
-    const created = api.chats.create(folderId);
-    ahead = { folderId, created };
+    const { folderId, projectId, key } = target();
+    const created = api.chats.create(folderId, projectId);
+    ahead = { key, created };
     void created.then(loadCatalog);
   }
 
@@ -169,11 +187,12 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   /** The prepared chat for this folder, or a new one when there is none that worked. */
-  async function takeChat(folderId: string | null) {
-    const prepared = ahead?.folderId === folderId ? ahead.created : undefined;
+  async function takeChat() {
+    const { folderId, projectId, key } = target();
+    const prepared = ahead?.key === key ? ahead.created : undefined;
     ahead = undefined;
     const result = await prepared;
-    return result?.ok === true ? result : api.chats.create(folderId);
+    return result?.ok === true ? result : api.chats.create(folderId, projectId);
   }
 
   function apply(events: readonly ChatEvent[]): void {
@@ -228,6 +247,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     if (theme.ok) setState({ theme: theme.value });
     prepare();
     await loadChats();
+    await loadProjects();
     await loadRecent();
   }
 
@@ -288,7 +308,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
   }
 
   async function send(text: string): Promise<void> {
-    const { folder, chat } = getState();
+    const { chat } = getState();
     if (chat.status !== "idle") return;
     // Before the first await, so a second Enter cannot send twice.
     apply([{ kind: "status", status: "starting" }]);
@@ -302,7 +322,7 @@ export function createAppStore(api: Api, schedule: Schedule) {
     const at = view;
     let { chatId } = getState();
     if (chatId === null) {
-      const created = await takeChat(folder?.folderId ?? null);
+      const created = await takeChat();
       if (!created.ok) {
         failed(created.error);
         return;
@@ -405,7 +425,50 @@ export function createAppStore(api: Api, schedule: Schedule) {
 
   async function newChat(): Promise<void> {
     visitPlace({ page: "chat", chatId: null });
+    setState({ project: null });
     await showNewChat();
+  }
+
+  async function loadProjects(): Promise<void> {
+    const listed = await api.projects.list();
+    if (listed.ok) setState({ projects: listed.value });
+  }
+
+  async function newProjectChat(project: Project): Promise<void> {
+    visitPlace({ page: "chat", chatId: null });
+    // The folder first, so only one process is started ahead.
+    const isReady = project.folder === null || project.folder.trusted;
+    setState({
+      project,
+      folder: isReady ? project.folder : null,
+      pendingTrust: isReady ? null : project.folder,
+    });
+    await showNewChat();
+  }
+
+  /** The saved project, or undefined with the reason on screen. */
+  async function saveProject(
+    draft: ProjectDraft,
+  ): Promise<Project | undefined> {
+    const saved = await api.projects.save(draft);
+    await loadProjects();
+    if (!saved.ok) {
+      fail(saved.error);
+      return undefined;
+    }
+    return saved.value;
+  }
+
+  async function deleteProject(projectId: string): Promise<void> {
+    const removed = await api.projects.delete(projectId);
+    if (!removed.ok) fail(removed.error);
+    await loadProjects();
+    visitPlace({ page: "projects" });
+  }
+
+  async function pickProjectFolder(): Promise<Folder | null> {
+    const picked = await api.folders.pick();
+    return picked.ok ? picked.value : null;
   }
 
   async function showNewChat(): Promise<void> {
@@ -533,6 +596,16 @@ export function createAppStore(api: Api, schedule: Schedule) {
       void setFlag(chatIds, flag, value),
     editMessage: (text: string) => {
       setState({ draft: { id: (getState().draft?.id ?? 0) + 1, text } });
+    },
+    saveProject,
+    pickProjectFolder,
+    newProjectChat: (project: Project) => void newProjectChat(project),
+    deleteProject: (projectId: string) => void deleteProject(projectId),
+    showProjects: () => {
+      visitPlace({ page: "projects" });
+    },
+    showProject: (projectId: string) => {
+      visitPlace({ page: "project", projectId });
     },
     showChats: () => {
       visitPlace({ page: "chats" });

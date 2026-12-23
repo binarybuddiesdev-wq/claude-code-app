@@ -38,8 +38,8 @@ export function registerChatChannels(
   handle(CHANNELS.chatsSetFlag, ChatFlagRequestSchema, (request) =>
     history.setFlag(request.chatId, request.flag, request.value),
   );
-  handle(CHANNELS.chatsCreate, ChatCreateRequestSchema, ({ folderId }) =>
-    chats.create(folderId),
+  handle(CHANNELS.chatsCreate, ChatCreateRequestSchema, (request) =>
+    chats.create(request.folderId, request.projectId),
   );
   handle(
     CHANNELS.chatsSend,

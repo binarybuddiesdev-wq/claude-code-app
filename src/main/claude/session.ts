@@ -120,15 +120,21 @@ export class Session implements ChatSession {
 
   catalog(): Promise<Catalog> {
     if (this.transport === undefined) return Promise.resolve({ models: [] });
-    if (this.asked === undefined) {
-      this.asked = new CatalogRequest(() => ({
-        model: this.start.model === "default",
-        effort: this.start.effort === "default",
-      }));
-      this.transport.write(initializeLine(this.nextControlId()));
-      this.transport.write(getSettingsLine(this.nextControlId()));
-    }
-    return this.asked.result;
+    return (this.asked ?? this.initialise(this.transport)).result;
+  }
+
+  /** Once per process; a project's instructions travel with it (F19). */
+  private initialise(transport: ProcessTransport): CatalogRequest {
+    const asked = new CatalogRequest(() => ({
+      model: this.start.model === "default",
+      effort: this.start.effort === "default",
+    }));
+    this.asked = asked;
+    transport.write(
+      initializeLine(this.nextControlId(), this.start.instructions),
+    );
+    transport.write(getSettingsLine(this.nextControlId()));
+    return asked;
   }
 
   pendingFile(requestId: string): string | undefined {
@@ -184,6 +190,8 @@ export class Session implements ChatSession {
     transport.onExit((info) => {
       if (this.transport === transport) this.exited(info);
     });
+    // Before the first message, or the reply would not know them.
+    if (this.start.instructions !== undefined) this.initialise(transport);
     return transport;
   }
 

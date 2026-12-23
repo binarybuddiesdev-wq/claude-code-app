@@ -231,3 +231,9 @@ files, skills, plugins, hooks and MCP servers apply inside the app exactly as in
 terminal. The app does nothing to enable or configure them. Note that the user's
 session-start hooks add several seconds to the first message of a chat; the UI shows a
 "Starting…" status during that time.
+
+## Projects (F19)
+
+`projects.json` in the data folder holds `{ projectId, name, instructions, folderId,
+updatedAt }`. Channels: `projects.list`, `projects.save`, `projects.delete`. A chat record
+holds `projectId` or null, and `chats.create` takes it.

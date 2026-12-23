@@ -16,6 +16,7 @@ import type {
   ClaudeLocator,
   EventSink,
   FolderStore,
+  ProjectStore,
   SessionChat,
   SessionManager,
   SessionState,
@@ -26,6 +27,7 @@ import type {
 
 export interface ChatServiceDependencies {
   readonly folders: FolderStore;
+  readonly projects: ProjectStore;
   readonly workspace: Workspace;
   readonly settings: SettingsStore;
   readonly files: TextFiles;
@@ -61,6 +63,7 @@ const BUSY: Partial<Record<SessionState, ChatStatus>> = {
 interface OpenChat extends SessionChat {
   readonly executable: string;
   readonly folderId: string | null;
+  readonly projectId: string | null;
   /** It has had a message, so it is in the history. */
   readonly isSaved: boolean;
 }
@@ -81,7 +84,10 @@ export class ChatService {
   constructor(private readonly deps: ChatServiceDependencies) {}
 
   /** A null folder is the app's own workspace, which needs no trust prompt (S29). */
-  async create(folderId: string | null): Promise<Result<{ chatId: string }>> {
+  async create(
+    folderId: string | null,
+    projectId: string | null = null,
+  ): Promise<Result<{ chatId: string }>> {
     const request = ++this.requests;
     const found = await this.place(folderId);
     if (!found.ok) return found;
@@ -95,6 +101,8 @@ export class ChatService {
       chatId,
       sessionId,
       folderId,
+      projectId,
+      ...(await this.instructionsOf(projectId)),
       ...found.value,
       addDir: addDir.value,
       isResume: false,
@@ -239,6 +247,8 @@ export class ChatService {
           chatId,
           sessionId,
           folderId,
+          projectId: record.projectId,
+          ...(await this.instructionsOf(record.projectId)),
           ...found.value,
           addDir: addDir.value,
           mode,
@@ -285,6 +295,14 @@ export class ChatService {
     const removed = await this.deps.history.remove(chatId);
     if (!removed.ok) this.deleting.delete(chatId);
     return removed;
+  }
+
+  /** Nothing to add for no project, one since deleted, or empty text. */
+  private async instructionsOf(projectId: string | null) {
+    if (projectId === null) return {};
+    const found = await this.deps.projects.get(projectId);
+    const text = found.ok ? found.value.instructions.trim() : "";
+    return text === "" ? {} : { instructions: text };
   }
 
   /** Where a chat runs and with which claude.exe, if the folder may be used (S29). */
@@ -356,9 +374,10 @@ export class ChatService {
     const current = this.chats.get(chat.chatId) ?? chat;
     if (current.isSaved) return;
     this.chats.set(chat.chatId, { ...current, isSaved: true });
-    const { chatId, sessionId, folderId, mode, model, effort } = current;
+    const { chatId, sessionId, folderId, projectId, mode, model, effort } =
+      current;
     this.deps.history.begin(
-      { chatId, sessionId, folderId, mode, model, effort },
+      { chatId, sessionId, folderId, projectId, mode, model, effort },
       title,
     );
   }

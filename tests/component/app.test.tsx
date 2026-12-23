@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -1053,6 +1054,7 @@ describe("history (F8, F9)", () => {
         updatedAt: new Date().toISOString(),
         isPinned: false,
         isArchived: false,
+        projectId: null,
       },
     ];
     api.opened = { ...api.opened, title: "Fix the build", ...opened };
@@ -1345,6 +1347,7 @@ describe("desktop parity (F14 to F17)", () => {
     updatedAt: new Date().toISOString(),
     isPinned: false,
     isArchived: false,
+    projectId: null,
   });
   const withChats = async (...chats: ReturnType<typeof saved>[]) => {
     const api = new FakeApi();
@@ -1451,6 +1454,7 @@ describe("chat actions (F18, F22)", () => {
         updatedAt: new Date().toISOString(),
         isPinned: false,
         isArchived: false,
+        projectId: null,
       },
     ];
     api.opened = { ...api.opened, title: "One", events };
@@ -1527,5 +1531,51 @@ describe("chat actions (F18, F22)", () => {
     await user.click(screen.getByRole("menuitem", { name: "Add folder…" }));
 
     expect(api.calls).toContain("folders.pick");
+  });
+});
+
+describe("projects (F19)", () => {
+  const ID = "77777777-7777-4777-8777-777777777777";
+  const create = async () => {
+    const context = await open();
+    await context.user.click(button("Projects"));
+    await context.user.click(button("New project"));
+    await context.user.type(
+      screen.getByRole("textbox", { name: "Name" }),
+      "Portal",
+    );
+    await context.user.click(button("Create project"));
+    return context;
+  };
+
+  it("makes a project and shows its page", async () => {
+    const { api } = await create();
+
+    expect(api.calls).toContain("projects.save Portal");
+    expect(screen.getByRole("heading", { name: "Portal" })).toBeDefined();
+  });
+
+  it("starts a chat in the project", async () => {
+    const { user, api } = await create();
+
+    await user.click(button("New chat"));
+    await user.type(box(), "hello{Enter}");
+
+    expect(api.calls).toContain(`chats.create null ${ID}`);
+    expect(screen.getByText("In project Portal")).toBeDefined();
+  });
+
+  it("asks before deleting a project", async () => {
+    const { user, api } = await create();
+
+    await user.click(button("Delete"));
+    expect(api.calls.join()).not.toContain("projects.delete");
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+
+    expect(api.calls).toContain(`projects.delete ${ID}`);
   });
 });

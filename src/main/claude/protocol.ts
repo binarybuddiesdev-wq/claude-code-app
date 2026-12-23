@@ -422,8 +422,14 @@ export function setModelLine(requestId: string, model: ModelChoice): string {
   });
 }
 
-export function initializeLine(requestId: string): string {
-  return requestLine(requestId, { subtype: "initialize" });
+export function initializeLine(
+  requestId: string,
+  instructions?: string,
+): string {
+  return requestLine(requestId, {
+    subtype: "initialize",
+    ...(instructions === undefined ? {} : { appendSystemPrompt: instructions }),
+  });
 }
 
 export function getSettingsLine(requestId: string): string {

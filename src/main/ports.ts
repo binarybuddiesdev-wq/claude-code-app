@@ -43,6 +43,8 @@ export interface SessionStart {
   readonly model: ModelChoice;
   readonly effort: EffortChoice;
   readonly addDir: string | undefined;
+  /** A project's standing instructions (F19). */
+  readonly instructions?: string;
 }
 
 /** Both fields are null when the process never started. */
@@ -157,6 +159,7 @@ export interface EventSink {
 
 export interface SessionChat {
   readonly chatId: string;
+  readonly instructions?: string;
   readonly sessionId: string;
   readonly cwd: string;
   /** The CLI already has this session, so it is resumed (F9). */
@@ -212,6 +215,28 @@ export interface ChatRecord extends Omit<Settings, "theme"> {
   readonly sessionLost: boolean;
   readonly isPinned: boolean;
   readonly isArchived: boolean;
+  readonly projectId: string | null;
+}
+
+export interface StoredProject {
+  readonly projectId: string;
+  readonly name: string;
+  readonly instructions: string;
+  readonly folderId: string | null;
+  readonly updatedAt: string;
+}
+
+export interface ProjectStore {
+  list(): Promise<Result<readonly StoredProject[]>>;
+  /** NOT_FOUND for an unknown id. */
+  get(projectId: string): Promise<Result<StoredProject>>;
+  /** A null id makes a new project; an unknown one is NOT_FOUND. */
+  save(
+    draft: Omit<StoredProject, "projectId" | "updatedAt"> & {
+      readonly projectId: string | null;
+    },
+  ): Promise<Result<StoredProject>>;
+  remove(projectId: string): Promise<Result<void>>;
 }
 
 /** The app's own history. Every call runs in the order made. */

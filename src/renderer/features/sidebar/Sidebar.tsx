@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
+import type { Place } from "../../stores/navigation";
 import { Icon } from "../../ui/icons";
 import { Menu } from "../../ui/Menu";
 import { ChatRow, type Activity } from "./ChatRow";
@@ -10,7 +11,8 @@ import styles from "./sidebar.module.css";
 export function Sidebar(
   props: TopBarProps & {
     readonly chats: readonly ChatSummary[];
-    readonly page: "chat" | "chats";
+    readonly page: Place["page"];
+    readonly onShowProjects: () => void;
     readonly shownChatId: string | null;
     readonly activity: Readonly<Record<string, Activity>>;
     readonly onOpen: (chatId: string) => void;
@@ -54,6 +56,16 @@ export function Sidebar(
       >
         <Icon name="search" />
         Search
+      </button>
+      <button
+        type="button"
+        className={
+          styles[props.page.startsWith("project") ? "selected" : "row"]
+        }
+        onClick={props.onShowProjects}
+      >
+        <Icon name="project" />
+        Projects
       </button>
       <div className={styles["list"]} data-scroll>
         {sections.map(({ label, chats }) => {

@@ -19,6 +19,11 @@ choose "More info", then "Run anyway".
 - Attach with the plus button, by dropping files on the window or by pasting a picture:
   10 files at most, 5 MB per image, 20 MB per other file.
 
+## Projects
+
+Projects in the sidebar keeps a name, an optional folder and standing instructions. "New
+chat" on a project's page starts a chat that follows them. Deleting a project keeps its chats.
+
 ## Permissions
 
 The mode button under the message box decides what Claude may do without asking.
@@ -34,7 +39,7 @@ The app starts in Auto. A request is answered only by clicking its card.
 
 ## Settings
 
-Ctrl+, or the Settings button: theme, default model, default mode, where Claude Code
+Ctrl+, or Settings in the menu at the bottom of the sidebar: theme, default model, default mode, where Claude Code
 was found, and the data folder.
 
 ## Keyboard
@@ -43,6 +48,8 @@ was found, and the data folder.
 |---|---|
 | Ctrl+N | New chat |
 | Ctrl+K | Search chats |
+| Ctrl+U | Attach files |
+| Alt+Left, Alt+Right | Back, Forward |
 | Ctrl+B | Show or hide the sidebar |
 | Ctrl+, | Settings |
 | Esc | Stop the reply |

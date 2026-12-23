@@ -14,8 +14,14 @@ const api: Api = {
     listRecent: () => call(CHANNELS.foldersListRecent),
     trust: (folderId) => call(CHANNELS.foldersTrust, { folderId }),
   },
+  projects: {
+    list: () => call(CHANNELS.projectsList),
+    save: (draft) => call(CHANNELS.projectsSave, draft),
+    delete: (projectId) => call(CHANNELS.projectsDelete, { projectId }),
+  },
   chats: {
-    create: (folderId) => call(CHANNELS.chatsCreate, { folderId }),
+    create: (folderId, projectId = null) =>
+      call(CHANNELS.chatsCreate, { folderId, projectId }),
     send: (chatId, text, attachmentIds) =>
       call(CHANNELS.chatsSend, { chatId, text, attachmentIds }),
     list: () => call(CHANNELS.chatsList),

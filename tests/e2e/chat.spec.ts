@@ -38,7 +38,9 @@ test("a folder is used only after it is trusted (F1, S29, S30)", async ({
 
   await addFolder();
   await dialog.getByRole("button", { name: "Trust this folder" }).click();
-  await expect(page.getByRole("button", { name: "project" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "project", exact: true }),
+  ).toBeVisible();
 });
 
 test("a reply renders markdown, shows HTML as text and runs nothing (F2, S10, S11)", async ({

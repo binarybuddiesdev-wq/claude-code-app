@@ -1,3 +1,5 @@
+import { FakeClock } from "../../../fakes/fake-ports";
+import { FileProjectStore } from "../../../../src/main/store/project-store";
 import {
   appendFileSync,
   existsSync,
@@ -37,6 +39,7 @@ const record = (chatId: string, updatedAt = "2026-01-01T00:00:00.000Z") =>
     sessionLost: false,
     isPinned: false,
     isArchived: false,
+    projectId: null,
   }) satisfies ChatRecord;
 
 const said = (text: string): ChatEvent => ({ kind: "user_message", text });
@@ -176,5 +179,45 @@ describe("pinned and archived (F15)", () => {
     expect(await new FileChatStore(root).list()).toMatchObject({
       value: [{ title: "old", isPinned: false, isArchived: false }],
     });
+  });
+});
+
+describe("project store (F19)", () => {
+  const draft = {
+    projectId: null,
+    name: "Portal",
+    instructions: "Be brief",
+    folderId: null,
+  };
+  const store = () =>
+    new FileProjectStore(
+      join(mkdtempSync(join(tmpdir(), "projects-")), "projects.json"),
+      new FakeClock(),
+    );
+
+  it("keeps, changes and removes a project", async () => {
+    const projects = store();
+    const made = await projects.save(draft);
+    if (!made.ok) throw new Error(made.error.code);
+    const { projectId } = made.value;
+
+    await projects.save({ ...draft, projectId, name: "Gateway" });
+    expect(await projects.get(projectId)).toMatchObject({
+      ok: true,
+      value: { name: "Gateway", instructions: "Be brief" },
+    });
+
+    await projects.remove(projectId);
+    expect(await projects.list()).toEqual({ ok: true, value: [] });
+  });
+
+  it("refuses an id it does not have", async () => {
+    const projects = store();
+    const unknown = "77777777-7777-4777-8777-777777777777";
+
+    expect(await projects.save({ ...draft, projectId: unknown })).toMatchObject(
+      { ok: false, error: { code: "NOT_FOUND" } },
+    );
+    expect(await projects.remove(unknown)).toMatchObject({ ok: false });
   });
 });

@@ -13,7 +13,8 @@ const summaries = (
   found.ok
     ? ok(
         found.value.map(
-          ({ chatId, title, updatedAt, isPinned, isArchived }) => ({
+          ({ chatId, title, updatedAt, isPinned, isArchived, projectId }) => ({
+            projectId,
             chatId,
             title,
             updatedAt,

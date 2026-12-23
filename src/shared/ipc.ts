@@ -33,6 +33,9 @@ export const CHANNELS = {
   chatsRename: "chats:rename",
   chatsDelete: "chats:delete",
   chatsSetFlag: "chats:set-flag",
+  projectsList: "projects:list",
+  projectsSave: "projects:save",
+  projectsDelete: "projects:delete",
   attachmentsPick: "attachments:pick",
   attachmentsAddPath: "attachments:add-path",
   attachmentsAddBytes: "attachments:add-bytes",
@@ -59,7 +62,17 @@ export const FolderIdRequestSchema = z.strictObject({ folderId: z.uuid() });
 /** Null: no folder chosen (F1). */
 export const ChatCreateRequestSchema = z.strictObject({
   folderId: z.uuid().nullable(),
+  projectId: z.uuid().nullable().default(null),
 });
+export const ProjectSaveRequestSchema = z.strictObject({
+  /** Null makes a new project. */
+  projectId: z.uuid().nullable(),
+  name: z.string().trim().min(1).max(100),
+  instructions: z.string().max(20_000),
+  folderId: z.uuid().nullable(),
+});
+export type ProjectDraft = z.infer<typeof ProjectSaveRequestSchema>;
+export const ProjectIdRequestSchema = z.strictObject({ projectId: z.uuid() });
 export const ChatIdRequestSchema = z.strictObject({ chatId: z.uuid() });
 export const SendRequestSchema = z
   .strictObject({
@@ -129,6 +142,16 @@ export interface ChatSummary extends Readonly<Record<ChatFlag, boolean>> {
   readonly chatId: string;
   readonly title: string;
   readonly updatedAt: string;
+  readonly projectId: string | null;
+}
+
+/** F19. */
+export interface Project {
+  readonly projectId: string;
+  readonly name: string;
+  readonly instructions: string;
+  readonly folder: Folder | null;
+  readonly updatedAt: string;
 }
 
 /** A saved chat as the window needs it to show it again (F9). */
@@ -184,9 +207,15 @@ export interface Api {
     listRecent(): Promise<Result<readonly Folder[]>>;
     trust(folderId: string): Promise<Result<Folder>>;
   };
+  readonly projects: {
+    list(): Promise<Result<readonly Project[]>>;
+    save(draft: ProjectDraft): Promise<Result<Project>>;
+    delete(projectId: string): Promise<Result<void>>;
+  };
   readonly chats: {
     create(
       folderId: string | null,
+      projectId?: string | null,
     ): Promise<Result<{ readonly chatId: string }>>;
     send(
       chatId: string,

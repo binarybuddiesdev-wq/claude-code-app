@@ -21,6 +21,9 @@ import { DefaultSessionManager } from "./claude/manager";
 import { createTransportFactory } from "./claude/transport";
 import { registerChatChannels } from "./ipc/chats";
 import { registerFolderChannels } from "./ipc/folders";
+import { registerProjectChannels } from "./ipc/projects";
+import { FileProjectStore } from "./store/project-store";
+import { ProjectService } from "./services/project-service";
 import { registerHealthChannels } from "./ipc/health";
 import { createHandle } from "./ipc/register";
 import { registerShellChannels } from "./ipc/shell";
@@ -122,6 +125,10 @@ function main(): void {
     join(app.getPath("userData"), "folders.json"),
     systemClock,
   );
+  const projects = new FileProjectStore(
+    join(app.getPath("userData"), "projects.json"),
+    systemClock,
+  );
   const sink: EventSink = {
     emit: (chatId, event) => {
       mainWindow?.webContents.send(CHANNELS.chatEvent, { chatId, event });
@@ -141,6 +148,7 @@ function main(): void {
     attachments,
     history,
     folders,
+    projects,
     files: createTextFiles(),
     settings,
     workspace: createWorkspace(
@@ -169,6 +177,7 @@ function main(): void {
   registerHealthChannels(handle, new HealthService(locator));
   registerFolderChannels(handle, new FolderService(folders, dialogs));
   registerChatChannels(handle, chats, history);
+  registerProjectChannels(handle, new ProjectService(projects, folders));
   registerAttachmentChannels(handle, attachments, dialogs);
   const applyTheme = (theme: Theme) => {
     nativeTheme.themeSource = theme;

@@ -28,6 +28,7 @@ const RecordSchema = z.object({
   // Absent from chats saved before F15.
   isPinned: z.boolean().default(false),
   isArchived: z.boolean().default(false),
+  projectId: z.uuid().nullable().default(null),
 });
 const IndexSchema = z.array(RecordSchema);
 

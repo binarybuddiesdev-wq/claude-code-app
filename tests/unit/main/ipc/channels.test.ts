@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { registerChatChannels } from "../../../../src/main/ipc/chats";
+import { registerProjectChannels } from "../../../../src/main/ipc/projects";
+import { ProjectService } from "../../../../src/main/services/project-service";
+import { FileProjectStore } from "../../../../src/main/store/project-store";
 import { registerFolderChannels } from "../../../../src/main/ipc/folders";
 import { registerHealthChannels } from "../../../../src/main/ipc/health";
 import { createHandle } from "../../../../src/main/ipc/register";
@@ -52,6 +55,11 @@ function setup() {
     new FakeTimers(),
   );
   registerHealthChannels(handle, new HealthService(locator));
+  const projects = new FileProjectStore(
+    join(mkdtempSync(join(tmpdir(), "projects-")), "projects.json"),
+    new FakeClock(),
+  );
+  registerProjectChannels(handle, new ProjectService(projects, folders));
   registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
   const sink = new FakeEventSink();
   const history = new ChatHistory(
@@ -70,6 +78,7 @@ function setup() {
       attachments,
       history,
       folders,
+      projects,
       workspace: new FakeWorkspace(),
       files: new FakeTextFiles(),
       settings: new FakeSettingsStore(),
@@ -92,6 +101,19 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.foldersListRecent, undefined, 1],
   [CHANNELS.foldersTrust, { folderId: ID }, { folderId: "C:\\x" }],
   [CHANNELS.chatsCreate, { folderId: ID }, { folderId: ID, cwd: "C:\\x" }],
+  [CHANNELS.projectsList, undefined, { all: true }],
+  [
+    CHANNELS.projectsSave,
+    { projectId: null, name: "Portal", instructions: "", folderId: null },
+    {
+      projectId: null,
+      name: "Portal",
+      instructions: "",
+      folderId: null,
+      path: "C:\\x",
+    },
+  ],
+  [CHANNELS.projectsDelete, { projectId: ID }, { projectId: "../x" }],
   [
     CHANNELS.chatsSend,
     { chatId: ID, text: "hi", attachmentIds: [] },

@@ -3,6 +3,8 @@ import { TrustDialog } from "../features/folders/TrustDialog";
 import { HealthScreen } from "../features/health/HealthScreen";
 import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
+import { ProjectPage } from "../features/projects/ProjectPage";
+import { ProjectsPage } from "../features/projects/ProjectsPage";
 import { SearchDialog } from "../features/search/SearchDialog";
 import { TopBar } from "../features/sidebar/TopBar";
 import { SettingsDialog } from "../features/settings/SettingsDialog";
@@ -27,7 +29,13 @@ export function App({ store }: { readonly store: AppStore }) {
   const found = useSelector(store, (state) => state.found);
   const query = useSelector(store, (state) => state.query);
   const trail = useSelector(store, (state) => state.trail);
-  const page = trail.places[trail.at]?.page ?? "chat";
+  const place = trail.places[trail.at];
+  const page = place?.page ?? "chat";
+  const projects = useSelector(store, (state) => state.projects);
+  const shownProject =
+    place?.page === "project"
+      ? projects.find((each) => each.projectId === place.projectId)
+      : undefined;
   const isSearchOpen = query !== null;
   const activity = useSelector(store, (state) => state.activity);
   const chatTitle = useSelector(store, (state) => {
@@ -128,6 +136,7 @@ export function App({ store }: { readonly store: AppStore }) {
             onDelete={store.deleteChats}
             onFlag={store.setFlag}
             onShowChats={store.showChats}
+            onShowProjects={store.showProjects}
           />
         )}
         <div className={styles["main"]}>
@@ -170,6 +179,24 @@ export function App({ store }: { readonly store: AppStore }) {
               onSearch={top.onSearch}
               onDelete={store.deleteChats}
               onFlag={store.setFlag}
+            />
+          ) : shownProject !== undefined ? (
+            <ProjectPage
+              key={shownProject.projectId}
+              project={shownProject}
+              chats={chats}
+              onOpenChat={store.openChat}
+              onNewChat={store.newProjectChat}
+              onPickFolder={store.pickProjectFolder}
+              onSave={store.saveProject}
+              onDelete={store.deleteProject}
+            />
+          ) : page !== "chat" ? (
+            <ProjectsPage
+              projects={projects}
+              onOpen={store.showProject}
+              onPickFolder={store.pickProjectFolder}
+              onSave={store.saveProject}
             />
           ) : (
             <ErrorBoundary key={chatKey === "new" ? "new" : "open"}>

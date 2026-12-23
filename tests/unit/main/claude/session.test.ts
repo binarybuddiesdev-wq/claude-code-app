@@ -855,3 +855,24 @@ describe("attachments in a message (F7)", () => {
     });
   });
 });
+
+describe("project instructions (F19)", () => {
+  it("are sent before the first message, once, with no argument", () => {
+    const { factory, started } = fakeTransports();
+    const session = new Session(
+      factory,
+      { ...start, instructions: "Be brief" },
+      new FakeLogger(),
+    );
+
+    session.send(hello);
+    void session.catalog();
+
+    const written = started[0]?.written ?? [];
+    expect(written[0]).toContain('"appendSystemPrompt":"Be brief"');
+    expect(written.filter((line) => line.includes("initialize"))).toHaveLength(
+      1,
+    );
+    expect(written.at(-1)).toContain("hello");
+  });
+});

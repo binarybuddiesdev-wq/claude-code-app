@@ -200,7 +200,10 @@ because Claude Code cannot rewind a session.
 
 ### F19 · Projects (local)
 A project is a name, a folder and standing instructions, kept by the app on this PC.
-Its page lists its chats and starts new ones in its folder.
+Its page lists its chats and starts new ones in its folder. The folder is optional and is
+chosen in the Windows dialog; an untrusted one is asked about as usual. Instructions are
+added to Claude Code's own instructions for the project's chats. Deleting a project keeps
+its chats.
 
 ### F20 · Plugins
 A read-only page listing what the installed Claude Code reports: plugins, connectors

@@ -29,6 +29,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const effort = useSelector(store, (state) => state.effort);
   const catalog = useSelector(store, (state) => state.catalog);
   const isNew = items.length === 0;
+  const project = useSelector(store, (state) => state.project);
   const draft = useSelector(store, (state) => state.draft);
   const attachments = useSelector(store, (state) => state.attachments);
   const attachError = useSelector(store, (state) => state.attachError);
@@ -84,6 +85,9 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
       <main className={styles["start"]}>
         <div className={styles["newChat"]}>
           <h1 className={styles["greeting"]}>What shall we work on?</h1>
+          {project !== null && (
+            <p className={styles["status"]}>In project {project.name}</p>
+          )}
           {composer}
           <div className={styles["under"]}>
             <FolderChooser

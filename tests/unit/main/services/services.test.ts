@@ -6,6 +6,7 @@ import { ChatHistory } from "../../../../src/main/services/chat-history";
 import { FileAttachments } from "../../../../src/main/attachments/files";
 import { FileChatStore } from "../../../../src/main/store/chat-store";
 import { DefaultSessionManager } from "../../../../src/main/claude/manager";
+import { FileProjectStore } from "../../../../src/main/store/project-store";
 import { ChatService } from "../../../../src/main/services/chat-service";
 import { FolderService } from "../../../../src/main/services/folder-service";
 import { HealthService } from "../../../../src/main/services/health-service";
@@ -137,6 +138,10 @@ describe("ChatService with the real session manager", () => {
     );
     const workspace = new FakeWorkspace();
     const files = new FakeTextFiles();
+    const projects = new FileProjectStore(
+      join(mkdtempSync(join(tmpdir(), "projects-")), "projects.json"),
+      new FakeClock(),
+    );
     const chatStore = new FileChatStore(
       mkdtempSync(join(tmpdir(), "history-")),
     );
@@ -150,6 +155,7 @@ describe("ChatService with the real session manager", () => {
       new ChatService({
         attachments,
         folders: store,
+        projects,
         workspace,
         settings,
         files,

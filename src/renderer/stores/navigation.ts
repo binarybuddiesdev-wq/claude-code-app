@@ -1,7 +1,9 @@
 /** Where the window can be, and the trail Back and Forward walk (F14). */
 export type Place =
   | { readonly page: "chat"; readonly chatId: string | null }
-  | { readonly page: "chats" };
+  | { readonly page: "chats" }
+  | { readonly page: "projects" }
+  | { readonly page: "project"; readonly projectId: string };
 
 export interface Trail {
   readonly places: readonly Place[];
@@ -13,9 +15,10 @@ export const atStart: Trail = {
   at: 0,
 };
 
+/** Equal places give equal keys. */
+const key = (place: Place) => JSON.stringify(place);
 const same = (a: Place | undefined, b: Place) =>
-  a?.page === b.page &&
-  (a.page !== "chat" || (b.page === "chat" && a.chatId === b.chatId));
+  a !== undefined && key(a) === key(b);
 
 export function visit(trail: Trail, place: Place): Trail {
   if (same(trail.places[trail.at], place)) return trail;
