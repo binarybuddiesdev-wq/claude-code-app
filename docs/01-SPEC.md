@@ -195,7 +195,8 @@ and "New chat". Arrow keys choose, Enter opens, Escape closes.
 
 ### F18 · Chat actions
 The chat title has a menu (rename, pin, archive, delete). A finished message shows its
-time on hover, and the last message can be sent again or edited.
+time on hover, and the last message can be sent again or edited; both add a new message,
+because Claude Code cannot rewind a session.
 
 ### F19 · Projects (local)
 A project is a name, a folder and standing instructions, kept by the app on this PC.

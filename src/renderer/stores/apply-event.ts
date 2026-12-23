@@ -6,6 +6,7 @@ export type Item = { readonly id: number } & (
       readonly kind: "user";
       readonly text: string;
       readonly attachments?: readonly Attachment[];
+      readonly at?: string;
     }
   | {
       readonly kind: "assistant";
@@ -14,6 +15,7 @@ export type Item = { readonly id: number } & (
       readonly isStreaming: boolean;
       /** It arrived piece by piece just now, so it is typed out. */
       readonly isLive: boolean;
+      readonly at?: string;
     }
   | {
       readonly kind: "notice";
@@ -76,6 +78,7 @@ function write(
   messageId: string,
   text: (old: string) => string,
   isStreaming: boolean,
+  at?: string,
 ): ChatView {
   const last = view.items.at(-1);
   if (
@@ -89,9 +92,15 @@ function write(
       text: text(""),
       isStreaming,
       isLive: isStreaming,
+      ...(at === undefined ? {} : { at }),
     });
   }
-  const next = { ...last, text: text(last.text), isStreaming };
+  const next = {
+    ...last,
+    text: text(last.text),
+    isStreaming,
+    ...(at === undefined ? {} : { at }),
+  };
   return { ...view, items: [...view.items.slice(0, -1), next] };
 }
 
@@ -124,6 +133,7 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
         {
           kind: "user",
           text: event.text,
+          ...(event.at === undefined ? {} : { at: event.at }),
           ...(event.attachments === undefined
             ? {}
             : { attachments: event.attachments }),
@@ -132,7 +142,7 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
     case "assistant_text_delta":
       return write(view, event.messageId, (old) => old + event.text, true);
     case "assistant_text":
-      return write(view, event.messageId, () => event.text, false);
+      return write(view, event.messageId, () => event.text, false, event.at);
     case "status":
       return { ...view, status: event.status };
     case "turn_end":

@@ -467,7 +467,8 @@ it("names a chat without a folder in the header", async () => {
 
   emit({ kind: "user_message", text: "hello" });
 
-  expect(screen.getByRole("banner").textContent).toBe("hello");
+  // The title and its menu; no folder name.
+  expect(screen.getByRole("banner").textContent).toBe("hello⋯");
 });
 
 describe("starting Claude Code ahead (02 §3)", () => {
@@ -1142,13 +1143,16 @@ describe("history (F8, F9)", () => {
 });
 
 describe("attachments (F7)", () => {
-  const attach = () => button("Attach files");
+  const attach = async () => {
+    await userEvent.click(button("Add files or folder"));
+    await userEvent.click(screen.getByRole("menuitem", { name: /^Upload/ }));
+  };
   const ID = "33333333-3333-4333-8333-333333333333";
 
   it("shows a chosen file as a chip that can be removed", async () => {
     const { user, api } = await open();
 
-    await user.click(attach());
+    await attach();
 
     expect(screen.getByText("notes.txt")).toBeDefined();
     await user.click(button("Remove notes.txt"));
@@ -1159,7 +1163,7 @@ describe("attachments (F7)", () => {
   it("sends the chips with the message, even without text", async () => {
     const { user, api } = await open();
 
-    await user.click(attach());
+    await attach();
     await user.type(box(), "{Enter}");
 
     expect(api.attached).toEqual([ID]);
@@ -1171,9 +1175,9 @@ describe("attachments (F7)", () => {
   it("says why a file was refused", async () => {
     const api = new FakeApi();
     api.attachment = err("ATTACHMENT_TOO_LARGE", "over");
-    const { user } = await open(api);
+    await open(api);
 
-    await user.click(attach());
+    await attach();
 
     expect(screen.getByRole("alert").textContent).toContain("too large");
   });
@@ -1433,5 +1437,95 @@ describe("desktop parity (F14 to F17)", () => {
     await user.click(screen.getByRole("menuitem", { name: /Settings/ }));
 
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeDefined();
+  });
+});
+
+describe("chat actions (F18, F22)", () => {
+  const ID = "99999999-9999-4999-8999-999999999999";
+  const shown = async (events: ChatEvent[]) => {
+    const api = new FakeApi();
+    api.saved = [
+      {
+        chatId: ID,
+        title: "One",
+        updatedAt: new Date().toISOString(),
+        isPinned: false,
+        isArchived: false,
+      },
+    ];
+    api.opened = { ...api.opened, title: "One", events };
+    const context = await open(api);
+    await context.user.click(button("One"));
+    return context;
+  };
+  const at = new Date(Date.now() - 3 * 3_600_000).toISOString();
+  const talk: ChatEvent[] = [
+    { kind: "user_message", text: "first", at },
+    { kind: "assistant_text", messageId: "a", text: "one", at },
+    { kind: "user_message", text: "second", at },
+    { kind: "assistant_text", messageId: "b", text: "two", at },
+  ];
+
+  it("renames and pins from the title", async () => {
+    const { user, api } = await shown([]);
+
+    await user.click(button("Chat menu"));
+    await user.click(screen.getByRole("menuitem", { name: "Pin" }));
+    await user.click(button("Chat menu"));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const name = screen.getByRole("textbox", { name: "Chat name" });
+    await user.clear(name);
+    await user.type(name, "Uno{Enter}");
+
+    expect(api.calls).toContain(`chats.setFlag ${ID} isPinned true`);
+    expect(api.calls).toContain(`chats.rename ${ID} Uno`);
+  });
+
+  it("shows when each message was written", async () => {
+    await shown(talk);
+
+    expect(screen.getAllByText("3 hours ago")).toHaveLength(4);
+  });
+
+  it("sends the last message again, and offers it only there", async () => {
+    const { user, api } = await shown(talk);
+    expect(screen.getAllByRole("button", { name: "Send again" })).toHaveLength(
+      1,
+    );
+
+    await user.click(button("Send again"));
+
+    expect(api.calls).toContain("chats.send second");
+  });
+
+  it("puts the last message back in the box to change it", async () => {
+    const { user, api } = await shown(talk);
+
+    await user.click(button("Edit message"));
+
+    expect(box().value).toBe("second");
+    expect(document.activeElement).toBe(box());
+    expect(api.calls.join()).not.toContain("chats.send");
+  });
+
+  it("uploads with Ctrl+U", async () => {
+    const { user, api } = await shown([]);
+
+    await user.keyboard("{Control>}u{/Control}");
+
+    expect(api.calls).toContain("attachments.pick");
+  });
+
+  it("offers Add folder only before the chat starts", async () => {
+    const { user, api } = await shown(talk);
+    await user.click(button("Add files or folder"));
+    expect(screen.queryByRole("menuitem", { name: "Add folder…" })).toBeNull();
+    await user.keyboard("{Escape}");
+
+    await user.click(button("New"));
+    await user.click(button("Add files or folder"));
+    await user.click(screen.getByRole("menuitem", { name: "Add folder…" }));
+
+    expect(api.calls).toContain("folders.pick");
   });
 });

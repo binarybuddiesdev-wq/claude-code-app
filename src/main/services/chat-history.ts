@@ -84,6 +84,13 @@ export class ChatHistory {
     );
   }
 
+  /** Says when a message was written, for the window and the file alike. */
+  stamp(event: ChatEvent): ChatEvent {
+    return event.kind === "user_message" || event.kind === "assistant_text"
+      ? { ...event, at: this.clock.now().toISOString() }
+      : event;
+  }
+
   record(chatId: string, event: ChatEvent): void {
     this.recorded += 1;
     this.check(chatId, this.store.append(chatId, event));

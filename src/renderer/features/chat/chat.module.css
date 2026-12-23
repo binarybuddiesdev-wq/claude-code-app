@@ -17,7 +17,6 @@
 }
 
 .user {
-  align-self: flex-end;
   max-width: 85%;
   margin-right: 16px;
   padding: 10px 16px;
@@ -114,7 +113,47 @@
 
 .actions {
   display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
   margin: -12px 0 0 -6px;
+}
+
+.action {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-muted);
+}
+
+/* Room is kept for the row, so pointing at a message moves nothing. */
+.time {
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  opacity: 0;
+}
+
+.said {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.said .actions {
+  margin: 2px 16px 0 0;
+  opacity: 0;
+}
+
+.said:hover .actions,
+.said:focus-within .actions,
+.said:hover .time,
+.actions:hover .time,
+.actions:focus-within .time,
+.assistant:hover .time {
+  opacity: 1;
 }
 
 .code {

@@ -29,6 +29,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const effort = useSelector(store, (state) => state.effort);
   const catalog = useSelector(store, (state) => state.catalog);
   const isNew = items.length === 0;
+  const draft = useSelector(store, (state) => state.draft);
   const attachments = useSelector(store, (state) => state.attachments);
   const attachError = useSelector(store, (state) => state.attachError);
   const isReadOnly = useSelector(store, (state) => state.isReadOnly);
@@ -62,6 +63,8 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         isBusy={status !== "idle"}
         attachments={attachments}
         onAttach={store.pickAttachments}
+        onAddFolder={isNew ? () => void store.pickFolder() : undefined}
+        draft={draft}
         onAddFiles={store.addFiles}
         onRemove={store.removeAttachment}
         onSend={(text) => void store.send(text)}
@@ -106,6 +109,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         status={status}
         onOpenLink={store.openLink}
         onRetry={store.retry}
+        onEdit={store.editMessage}
         onCopy={store.copy}
         onAnswer={store.answer}
         readFile={store.currentFile}

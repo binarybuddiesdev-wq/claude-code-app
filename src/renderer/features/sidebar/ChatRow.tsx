@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
 import { Menu } from "../../ui/Menu";
+import { chatMenu } from "./chat-menu";
+import { RenameInput } from "./RenameInput";
 import styles from "./sidebar.module.css";
 
 export type Activity = "busy" | "waiting";
@@ -17,38 +19,16 @@ export function ChatRow(props: {
   readonly onFlag: (flag: ChatFlag, value: boolean) => void;
 }) {
   const { chat, activity } = props;
-  /** The new name while renaming, else null. */
-  const [name, setName] = useState<string | null>(null);
+  const [isRenaming, setRenaming] = useState(false);
 
-  const finish = () => {
-    const title = name?.trim() ?? "";
-    setName(null);
-    if (title !== "" && title !== chat.title) props.onRename(title);
-  };
-
-  if (name !== null) {
+  if (isRenaming) {
     return (
-      <input
+      <RenameInput
         className={styles["rename"]}
-        aria-label="Chat name"
-        maxLength={200}
-        autoFocus
-        value={name}
-        onFocus={(event) => {
-          event.target.select();
-        }}
-        onChange={(event) => {
-          setName(event.target.value);
-        }}
-        onBlur={() => {
-          setName(null);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") finish();
-          if (event.key === "Escape") {
-            event.stopPropagation();
-            setName(null);
-          }
+        title={chat.title}
+        onRename={props.onRename}
+        onClose={() => {
+          setRenaming(false);
         }}
       />
     );
@@ -77,38 +57,13 @@ export function ChatRow(props: {
           buttonLabel={`Options for ${chat.title}`}
           button="⋯"
           align="end"
-          items={[
-            {
-              id: "pin",
-              label: chat.isPinned ? "Unpin" : "Pin",
-              isAction: true,
-              onSelect: () => {
-                props.onFlag("isPinned", !chat.isPinned);
-              },
+          items={chatMenu(chat, {
+            rename: () => {
+              setRenaming(true);
             },
-            {
-              id: "rename",
-              label: "Rename",
-              isAction: true,
-              onSelect: () => {
-                setName(chat.title);
-              },
-            },
-            {
-              id: "archive",
-              label: "Archive",
-              isAction: true,
-              onSelect: () => {
-                props.onFlag("isArchived", true);
-              },
-            },
-            {
-              id: "delete",
-              label: "Delete",
-              isAction: true,
-              onSelect: props.onDelete,
-            },
-          ]}
+            remove: props.onDelete,
+            flag: props.onFlag,
+          })}
         />
       </div>
     </div>

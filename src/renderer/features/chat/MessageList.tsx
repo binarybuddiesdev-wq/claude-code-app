@@ -18,6 +18,7 @@ export function MessageList(props: {
   readonly status: ChatStatus;
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
+  readonly onEdit: (text: string) => void;
   readonly onCopy: Copy;
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
   readonly readFile: ReadFile;
@@ -48,6 +49,13 @@ export function MessageList(props: {
     (item) => item.kind === "approval" && item.decision === undefined,
   );
 
+  const lastSaid = props.items.findLast((item) => item.kind === "user");
+  // Sending again would leave the attached files behind, so it is not offered then.
+  const lastReply =
+    lastSaid?.kind === "user" && lastSaid.attachments === undefined
+      ? props.items.findLast((item) => item.kind === "assistant")
+      : undefined;
+
   return (
     <div
       className={styles["scroller"]}
@@ -75,6 +83,12 @@ export function MessageList(props: {
             isActive={item.id === oldestOpen?.id}
             onOpenLink={props.onOpenLink}
             onRetry={props.onRetry}
+            // Not while a reply is on its way: nothing can be sent then.
+            isLatest={
+              props.status === "idle" &&
+              (item.id === lastSaid?.id || item.id === lastReply?.id)
+            }
+            onEdit={props.onEdit}
             onCopy={props.onCopy}
             onAnswer={props.onAnswer}
             readFile={props.readFile}

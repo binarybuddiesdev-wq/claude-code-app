@@ -1,0 +1,25 @@
+.title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-left: 8px;
+  app-region: no-drag;
+}
+
+.title strong {
+  overflow: hidden;
+  max-width: 50ch;
+  text-overflow: ellipsis;
+}
+
+.rename {
+  width: 32ch;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+}

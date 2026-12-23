@@ -383,7 +383,8 @@ export class ChatService {
     const existing = this.deps.manager.find(chat.chatId);
     if (existing !== undefined) return existing;
     const session = this.deps.manager.acquire(chat, chat.executable);
-    session.onEvent((event) => {
+    session.onEvent((said) => {
+      const event = this.deps.history.stamp(said);
       const current = this.chats.get(chat.chatId);
       if (event.kind === "mode_changed" && current !== undefined) {
         this.chats.set(chat.chatId, { ...current, mode: event.mode });

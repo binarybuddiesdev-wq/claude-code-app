@@ -75,12 +75,15 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("user_message"),
     text: z.string(),
+    /** When it was said (F18); absent from chats saved before. */
+    at: z.string().optional(),
     attachments: z.array(AttachmentSchema).readonly().optional(),
   }),
   z.object({
     kind: z.literal("assistant_text"),
     messageId: z.string(),
     text: z.string(),
+    at: z.string().optional(),
   }),
   z.object({
     kind: z.literal("assistant_text_delta"),

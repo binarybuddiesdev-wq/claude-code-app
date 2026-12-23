@@ -694,9 +694,12 @@ describe("ChatService with the real session manager", () => {
       model: "default",
       isResume: false,
     });
-    expect(sink.events[0]).toEqual({
+    expect(sink.events[0]).toMatchObject({
       chatId,
-      event: { kind: "user_message", text: "hi" },
+      event: {
+        kind: "user_message",
+        text: "hi",
+      },
     });
   });
 
@@ -736,5 +739,26 @@ describe("ChatService with the real session manager", () => {
       true,
       true,
     ]);
+  });
+});
+
+describe("message times (F18)", () => {
+  it("stamps what was said, and nothing else", () => {
+    const history = new ChatHistory(
+      new FileChatStore(mkdtempSync(join(tmpdir(), "stamp-"))),
+      new FakeClock(),
+      new FakeEventSink(),
+    );
+    const at = new FakeClock().now().toISOString();
+
+    expect(history.stamp({ kind: "user_message", text: "hi" })).toEqual({
+      kind: "user_message",
+      text: "hi",
+      at,
+    });
+    expect(history.stamp({ kind: "status", status: "idle" })).toEqual({
+      kind: "status",
+      status: "idle",
+    });
   });
 });

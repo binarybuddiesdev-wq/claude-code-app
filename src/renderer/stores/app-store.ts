@@ -64,6 +64,8 @@ export interface AppState {
   readonly isSettingsOpen: boolean;
   /** Where the window is, and where it has been (F14). */
   readonly trail: Trail;
+  /** A message put back into the composer to be changed (F18). */
+  readonly draft: { readonly id: number; readonly text: string } | null;
 }
 
 const initial: AppState = {
@@ -89,6 +91,7 @@ const initial: AppState = {
   theme: "system",
   isSettingsOpen: false,
   trail: atStart,
+  draft: null,
 };
 
 export type Activity = "busy" | "waiting";
@@ -528,6 +531,9 @@ export function createAppStore(api: Api, schedule: Schedule) {
     deleteChats: (chatIds: readonly string[]) => void deleteChats(chatIds),
     setFlag: (chatIds: readonly string[], flag: ChatFlag, value: boolean) =>
       void setFlag(chatIds, flag, value),
+    editMessage: (text: string) => {
+      setState({ draft: { id: (getState().draft?.id ?? 0) + 1, text } });
+    },
     showChats: () => {
       visitPlace({ page: "chats" });
     },

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { TrustDialog } from "../features/folders/TrustDialog";
 import { HealthScreen } from "../features/health/HealthScreen";
+import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
 import { SearchDialog } from "../features/search/SearchDialog";
 import { TopBar } from "../features/sidebar/TopBar";
@@ -36,6 +37,7 @@ export function App({ store }: { readonly store: AppStore }) {
     // F8: the first 50 characters of the first message.
     return first?.kind === "user" ? first.text.slice(0, 50) : null;
   });
+  const savedChat = chats.find((chat) => chat.chatId === chatId);
   const theme = useSelector(store, (state) => state.theme);
   const model = useSelector(store, (state) => state.model);
   const mode = useSelector(store, (state) => state.mode);
@@ -64,6 +66,10 @@ export function App({ store }: { readonly store: AppStore }) {
       if (event.ctrlKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
         store.search(store.getState().query ?? "");
+      }
+      if (event.ctrlKey && event.key.toLowerCase() === "u") {
+        event.preventDefault();
+        store.pickAttachments();
       }
       if (event.altKey && event.key === "ArrowLeft") store.back();
       if (event.altKey && event.key === "ArrowRight") store.forward();
@@ -129,9 +135,18 @@ export function App({ store }: { readonly store: AppStore }) {
             className={styles[shownTitle === null ? "header" : "openHeader"]}
           >
             {!sidebar.isOpen && <TopBar {...top} isOpen={false} />}
-            {shownTitle !== null && (
-              <strong className={styles["title"]}>{shownTitle}</strong>
-            )}
+            {shownTitle !== null &&
+              (savedChat === undefined ? (
+                <strong className={styles["title"]}>{shownTitle}</strong>
+              ) : (
+                <ChatTitle
+                  key={savedChat.chatId}
+                  chat={savedChat}
+                  onRename={store.renameChat}
+                  onDelete={store.deleteChats}
+                  onFlag={store.setFlag}
+                />
+              ))}
             {shownTitle !== null && folder !== null && (
               <span className={styles["folder"]} title={folder.path}>
                 {folder.name}
