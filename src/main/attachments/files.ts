@@ -1,4 +1,12 @@
-import { access, mkdir, open, realpath, rm, writeFile } from "node:fs/promises";
+import {
+  access,
+  mkdir,
+  open,
+  realpath,
+  rm,
+  writeFile,
+  readdir,
+} from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { z } from "zod";
 import type { Attachment } from "../../shared/chat";
@@ -135,17 +143,31 @@ export class FileAttachments implements Attachments {
     return ok(placed);
   }
 
-  async discard(chatId: string): Promise<void> {
-    if (!z.uuid().safeParse(chatId).success) return;
+  async discard(chatId: string): Promise<Result<void>> {
+    if (!z.uuid().safeParse(chatId).success) {
+      return err("NOT_FOUND", "No such chat");
+    }
     const folder = join(this.root, chatId);
     try {
       // A chat with a history is only removed by deleting it.
       await access(join(folder, "events.ndjson"));
+      return ok(undefined);
     } catch {
-      await rm(folder, { recursive: true, force: true }).catch(() => {
-        // Left behind it is an empty folder; nothing depends on it.
-      });
+      try {
+        // Retried, as a scanner or the process just ended may still hold a file.
+        const options = { recursive: true, force: true, maxRetries: 5 };
+        await rm(folder, options);
+        return ok(undefined);
+      } catch {
+        return err("IO_ERROR", "Attached files could not be removed");
+      }
     }
+  }
+
+  /** At start-up: what a crash or a failed removal left behind (F31). */
+  async sweep(): Promise<void> {
+    const names = await readdir(this.root).catch(() => []);
+    await Promise.all(names.map((name) => this.discard(name)));
   }
 
   private async read(source: AttachmentSource): Promise<Result<Uint8Array>> {

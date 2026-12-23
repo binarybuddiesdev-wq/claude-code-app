@@ -358,10 +358,11 @@ export class ChatService {
   private async discard(chatId: string): Promise<Result<void>> {
     this.deleting.add(chatId);
     await this.deps.manager.release(chatId);
-    this.chats.delete(chatId);
     await this.sending.get(chatId);
-    await this.deps.attachments.discard(chatId);
-    return ok(undefined);
+    const removed = await this.deps.attachments.discard(chatId);
+    // Kept on failure, so quitting tries again.
+    if (removed.ok) this.chats.delete(chatId);
+    return removed;
   }
 
   /** Nothing to add for no project, one since deleted, or empty text. */

@@ -230,6 +230,21 @@ describe("attachments (F7, S31 to S33)", () => {
   });
 });
 
+describe("start-up sweep (F31)", () => {
+  it("removes what has no history and keeps what has one", async () => {
+    const store = attachments();
+    const saved = "22222222-2222-4222-8222-222222222222";
+    await store.folder(CHAT);
+    await store.folder(saved);
+    writeFileSync(join(chats(), saved, "events.ndjson"), "");
+
+    await store.sweep();
+
+    expect(existsSync(join(chats(), CHAT))).toBe(false);
+    expect(existsSync(join(chats(), saved))).toBe(true);
+  });
+});
+
 describe("JPEG size as the decoder reads it (S31)", () => {
   const frame = (side: number) => [
     ...[0xff, 0xc0, 0, 11, 8],

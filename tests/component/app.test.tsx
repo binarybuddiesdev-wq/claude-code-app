@@ -1457,6 +1457,35 @@ describe("the chat menu (F29)", () => {
 });
 
 describe("incognito (F31)", () => {
+  it("does not send a message whose chat was left while being made", async () => {
+    const api = new FakeApi();
+    const { user } = await open(api);
+    await user.click(button("Incognito chat"));
+    let finish = () => {};
+    const made = api.createResult;
+    api.chats.create = () =>
+      new Promise((resolve) => {
+        finish = () => {
+          resolve(made);
+        };
+      });
+    // A chat prepared before the swap is skipped, so send() makes its own.
+    await user.click(button("Incognito chat"));
+    await user.click(button("Incognito chat"));
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Message" }),
+      "secret{Enter}",
+    );
+    await user.click(button("New"));
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+
+    expect(api.sentTo).toEqual([]);
+  });
+
   it("creates the chat as incognito and deletes it on leaving", async () => {
     const api = new FakeApi();
     const { user } = await open(api);

@@ -332,6 +332,8 @@ function main(): void {
     const saved = await settings.get();
     applyTheme(saved.theme);
     preferences = saved;
+    // Before the window can start a chat.
+    await attachments.sweep();
     keepAwake(saved.isKeepingAwake);
     trayImage = await app.getFileIcon(process.execPath);
     background.apply(saved);

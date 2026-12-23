@@ -209,6 +209,20 @@ describe("ChatService with the real session manager", () => {
     expect(await service.send(chatId, "again")).toMatchObject({ ok: false });
   });
 
+  it("reports a removal that failed and tries again (F31)", async () => {
+    const { service, attachments } = await setup();
+    const made = await service.create(null, null, true);
+    const chatId = made.ok ? made.value.chatId : "";
+    const discard = vi
+      .spyOn(attachments, "discard")
+      .mockResolvedValueOnce(err("IO_ERROR", "held"));
+
+    expect(await service.delete(chatId)).toMatchObject({ ok: false });
+    await service.close();
+
+    expect(discard).toHaveBeenCalledTimes(2);
+  });
+
   it("refuses an untrusted folder and starts no process (S29)", async () => {
     const { service, folderId, started } = await setup();
 

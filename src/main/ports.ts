@@ -380,6 +380,6 @@ export interface Attachments {
     chatId: string,
     attachmentIds: readonly string[],
   ): Promise<Result<PlacedAttachments>>;
-  /** Removes the folder of a chat that never had a message. */
-  discard(chatId: string): Promise<void>;
+  /** Removes the folder of a chat with no history. */
+  discard(chatId: string): Promise<Result<void>>;
 }

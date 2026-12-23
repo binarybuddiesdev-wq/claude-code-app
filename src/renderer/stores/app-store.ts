@@ -231,13 +231,13 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   /** The prepared chat for this folder, or a new one when there is none that worked. */
   async function takeChat() {
-    const { folderId, projectId, key } = target();
+    const { folderId, projectId, isIncognito, key } = target();
     const prepared = ahead?.key === key ? ahead.created : undefined;
     ahead = undefined;
     const result = await prepared;
     return result?.ok === true
       ? result
-      : api.chats.create(folderId, projectId, getState().isIncognito);
+      : api.chats.create(folderId, projectId, isIncognito);
   }
 
   function apply(events: readonly ChatEvent[]): void {
@@ -477,6 +477,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     // Gone from the composer at once; back if the message is not taken.
     setState({ attachments: [], attachError: null });
     const at = view;
+    // Read once: a later choice is about the next chat, not this message.
+    const { isIncognito } = getState();
     const failed = (error: AppError) => {
       if (at === view) {
         setState({ attachments });
@@ -496,10 +498,19 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         return;
       }
       chatId = created.value.chatId;
-      if (getState().isIncognito) incognitoId = chatId;
+      // Left while it was being made: an incognito message is not sent at all.
+      if (isIncognito && at !== view) {
+        for (const each of attachments) {
+          void api.attachments.remove(each.attachmentId);
+        }
+        const removed = await api.chats.delete(chatId);
+        if (!removed.ok) report(removed.error);
+        return;
+      }
+      if (isIncognito) incognitoId = chatId;
       if (at === view) {
         // Not on the way back: an incognito chat is gone once it is left.
-        const trail = getState().isIncognito
+        const trail = isIncognito
           ? getState().trail
           : replace(getState().trail, { page: "chat", chatId });
         setState({ chatId, trail });
@@ -603,6 +614,9 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   /** Turns the chat about to be started into one that is not kept, or back. */
   async function toggleIncognito(): Promise<void> {
+    const { chatId, chat } = getState();
+    // Not while the first message is on its way: its chat is already decided.
+    if (chatId === null && chat.status !== "idle") return;
     const isIncognito = !getState().isIncognito;
     setState({ isIncognito });
     if (getState().chatId === null) prepare();
