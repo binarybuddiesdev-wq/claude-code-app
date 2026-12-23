@@ -2,6 +2,7 @@
 export type Place =
   | { readonly page: "chat"; readonly chatId: string | null }
   | { readonly page: "chats" }
+  | { readonly page: "plugins" }
   | { readonly page: "projects" }
   | { readonly page: "project"; readonly projectId: string };
 

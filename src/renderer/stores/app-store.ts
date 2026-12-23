@@ -8,13 +8,14 @@ import type {
   PermissionMode,
   Theme,
 } from "../../shared/chat";
-import type { AppError, AppErrorCode } from "../../shared/errors";
+import type { AppError, AppErrorCode, Result } from "../../shared/errors";
 import type {
   Api,
   ChatFlag,
   ChatSummary,
   Folder,
   Health,
+  Inventory,
   Project,
   ProjectDraft,
 } from "../../shared/ipc";
@@ -67,6 +68,8 @@ export interface AppState {
   /** Where the window is, and where it has been (F14). */
   readonly trail: Trail;
   readonly projects: readonly Project[];
+  /** Null while it is being read (F20). */
+  readonly inventory: Result<Inventory> | null;
   /** The project a new chat will belong to (F19). */
   readonly project: Project | null;
   /** A message put back into the composer to be changed (F18). */
@@ -97,6 +100,7 @@ const initial: AppState = {
   isSettingsOpen: false,
   trail: atStart,
   projects: [],
+  inventory: null,
   project: null,
   draft: null,
 };
@@ -429,6 +433,11 @@ export function createAppStore(api: Api, schedule: Schedule) {
     await showNewChat();
   }
 
+  async function loadInventory(): Promise<void> {
+    setState({ inventory: null });
+    setState({ inventory: await api.plugins.list() });
+  }
+
   async function loadProjects(): Promise<void> {
     const listed = await api.projects.list();
     if (listed.ok) setState({ projects: listed.value });
@@ -601,6 +610,11 @@ export function createAppStore(api: Api, schedule: Schedule) {
     pickProjectFolder,
     newProjectChat: (project: Project) => void newProjectChat(project),
     deleteProject: (projectId: string) => void deleteProject(projectId),
+    loadInventory: () => void loadInventory(),
+    showPlugins: () => {
+      visitPlace({ page: "plugins" });
+      void loadInventory();
+    },
     showProjects: () => {
       visitPlace({ page: "projects" });
     },

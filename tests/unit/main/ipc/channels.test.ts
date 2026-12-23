@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { registerChatChannels } from "../../../../src/main/ipc/chats";
+import { registerPluginChannels } from "../../../../src/main/ipc/plugins";
+import { ok } from "../../../../src/shared/errors";
 import { registerProjectChannels } from "../../../../src/main/ipc/projects";
 import { ProjectService } from "../../../../src/main/services/project-service";
 import { FileProjectStore } from "../../../../src/main/store/project-store";
@@ -60,6 +62,10 @@ function setup() {
     new FakeClock(),
   );
   registerProjectChannels(handle, new ProjectService(projects, folders));
+  registerPluginChannels(handle, {
+    read: () =>
+      Promise.resolve(ok({ plugins: [], connectors: [], skills: [] })),
+  });
   registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
   const sink = new FakeEventSink();
   const history = new ChatHistory(
@@ -101,6 +107,7 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.foldersListRecent, undefined, 1],
   [CHANNELS.foldersTrust, { folderId: ID }, { folderId: "C:\\x" }],
   [CHANNELS.chatsCreate, { folderId: ID }, { folderId: ID, cwd: "C:\\x" }],
+  [CHANNELS.pluginsList, undefined, { path: "C:\\x" }],
   [CHANNELS.projectsList, undefined, { all: true }],
   [
     CHANNELS.projectsSave,

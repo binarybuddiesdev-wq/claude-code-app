@@ -2,6 +2,7 @@
  * Every CLI message shape and field name (03-CLI-PROTOCOL §4 to §7). Parsing is
  * tolerant: unknown types and extra fields are ignored and nothing throws.
  */
+import type { Inventory } from "../../shared/ipc";
 import { z } from "zod";
 import {
   EffortLevelSchema,
@@ -33,7 +34,16 @@ export type CliMessage =
     }
   | { readonly kind: "unsupported_request"; readonly requestId: string }
   | { readonly kind: "control_error"; readonly text: string }
-  | { readonly kind: "models"; readonly models: readonly CliModel[] }
+  | {
+      readonly kind: "models";
+      readonly models: readonly CliModel[];
+      /** Skills and commands, from the same reply. */
+      readonly skills?: Inventory["skills"];
+    }
+  | {
+      readonly kind: "connectors";
+      readonly connectors: Inventory["connectors"];
+    }
   | {
       readonly kind: "applied";
       readonly model: string;
@@ -121,6 +131,15 @@ const Models = z.object({
       supportedEffortLevels: z.array(z.string()).optional(),
     }),
   ),
+});
+const Skills = z.object({
+  commands: z.array(
+    z.object({ name: z.string(), description: z.string().default("") }),
+  ),
+});
+// Name and state only: the rest can hold a server's connection settings.
+const Connectors = z.object({
+  mcpServers: z.array(z.object({ name: z.string(), status: z.string() })),
 });
 const Applied = z.object({
   applied: z.object({ model: z.string(), effort: z.string().nullish() }),
@@ -313,8 +332,15 @@ function parseAnswer(body: unknown): CliMessage | undefined {
           (level) => effortLevel(level) ?? [],
         ),
       }));
-    return { kind: "models", models };
+    const skills = Skills.safeParse(body).data?.commands;
+    return {
+      kind: "models",
+      models,
+      ...(skills === undefined ? {} : { skills }),
+    };
   }
+  const connectors = Connectors.safeParse(body).data?.mcpServers;
+  if (connectors !== undefined) return { kind: "connectors", connectors };
   const applied = Applied.safeParse(body).data?.applied;
   if (applied === undefined) return undefined;
   const effort = effortLevel(applied.effort);
@@ -430,6 +456,10 @@ export function initializeLine(
     subtype: "initialize",
     ...(instructions === undefined ? {} : { appendSystemPrompt: instructions }),
   });
+}
+
+export function mcpStatusLine(requestId: string): string {
+  return requestLine(requestId, { subtype: "mcp_status" });
 }
 
 export function getSettingsLine(requestId: string): string {

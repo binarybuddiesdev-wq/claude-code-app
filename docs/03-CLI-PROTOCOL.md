@@ -277,3 +277,11 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
 - **Tested (2026-12-23):** `appendSystemPrompt` in the `initialize` control request, written
   before the first user message, is added to Claude Code's instructions. It is sent again at
   every process start of a project's chat. No command-line argument is used.
+
+## What is installed (F20)
+
+- **Tested (2026-12-23):** `claude.exe plugin list --json` gives an array with `id`
+  (`name@marketplace`), `version` and `enabled`. The `initialize` reply holds `commands`
+  (`name`, `description`): skills and commands together. The control request `mcp_status`
+  gives `mcpServers` (`name`, `status`; `pending` while still connecting). Its other fields
+  can hold connection settings and are not read.

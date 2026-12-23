@@ -14,6 +14,9 @@ const api: Api = {
     listRecent: () => call(CHANNELS.foldersListRecent),
     trust: (folderId) => call(CHANNELS.foldersTrust, { folderId }),
   },
+  plugins: {
+    list: () => call(CHANNELS.pluginsList),
+  },
   projects: {
     list: () => call(CHANNELS.projectsList),
     save: (draft) => call(CHANNELS.projectsSave, draft),

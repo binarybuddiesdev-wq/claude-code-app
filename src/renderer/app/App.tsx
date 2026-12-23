@@ -3,6 +3,7 @@ import { TrustDialog } from "../features/folders/TrustDialog";
 import { HealthScreen } from "../features/health/HealthScreen";
 import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
+import { PluginsPage } from "../features/plugins/PluginsPage";
 import { ProjectPage } from "../features/projects/ProjectPage";
 import { ProjectsPage } from "../features/projects/ProjectsPage";
 import { SearchDialog } from "../features/search/SearchDialog";
@@ -31,6 +32,7 @@ export function App({ store }: { readonly store: AppStore }) {
   const trail = useSelector(store, (state) => state.trail);
   const place = trail.places[trail.at];
   const page = place?.page ?? "chat";
+  const inventory = useSelector(store, (state) => state.inventory);
   const projects = useSelector(store, (state) => state.projects);
   const shownProject =
     place?.page === "project"
@@ -137,6 +139,7 @@ export function App({ store }: { readonly store: AppStore }) {
             onFlag={store.setFlag}
             onShowChats={store.showChats}
             onShowProjects={store.showProjects}
+            onShowPlugins={store.showPlugins}
           />
         )}
         <div className={styles["main"]}>
@@ -190,6 +193,11 @@ export function App({ store }: { readonly store: AppStore }) {
               onPickFolder={store.pickProjectFolder}
               onSave={store.saveProject}
               onDelete={store.deleteProject}
+            />
+          ) : page === "plugins" ? (
+            <PluginsPage
+              inventory={inventory}
+              onRefresh={store.loadInventory}
             />
           ) : page !== "chat" ? (
             <ProjectsPage

@@ -95,6 +95,7 @@ export class ChatService {
     const sessionId = crypto.randomUUID();
     const addDir = await this.deps.attachments.folder(chatId);
     if (!addDir.ok) return addDir;
+    const instructions = await this.instructionsOf(projectId);
     // Last wait before the chat is registered, so a later mode change reaches it.
     const { mode, model, effort } = await this.deps.settings.get();
     const chat = {
@@ -102,7 +103,7 @@ export class ChatService {
       sessionId,
       folderId,
       projectId,
-      ...(await this.instructionsOf(projectId)),
+      ...instructions,
       ...found.value,
       addDir: addDir.value,
       isResume: false,

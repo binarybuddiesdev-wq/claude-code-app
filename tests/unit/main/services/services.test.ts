@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -175,6 +175,8 @@ describe("ChatService with the real session manager", () => {
     };
     return {
       store,
+      projects,
+      settings,
       locator,
       sink,
       started,
@@ -183,7 +185,6 @@ describe("ChatService with the real session manager", () => {
       service,
       folderId,
       workspace,
-      settings,
       files,
       history,
       chatStore,
@@ -685,6 +686,22 @@ describe("ChatService with the real session manager", () => {
     await context.create();
 
     expect(context.locator.asked).toEqual(["C:\\dev\\app"]);
+  });
+
+  it("takes a mode changed while the project is being read (F5)", async () => {
+    const { service, projects, started, store } = await setup();
+    const added = await store.upsert("C:\\dev\\app", "app");
+    const folderId = added.ok ? added.value.folderId : "";
+    await store.setTrusted(folderId);
+    const real = projects.get.bind(projects);
+    vi.spyOn(projects, "get").mockImplementation(async (id) => {
+      await service.setMode("plan");
+      return real(id);
+    });
+
+    await service.create(folderId, "77777777-7777-4777-8777-777777777777");
+
+    expect(started[0]?.start.mode).toBe("plan");
   });
 
   it("runs the chat in its folder and forwards events", async () => {

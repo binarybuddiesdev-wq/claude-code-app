@@ -9,7 +9,7 @@ import type {
   Theme,
 } from "../shared/chat";
 import type { Result } from "../shared/errors";
-import type { Folder } from "../shared/ipc";
+import type { Folder, Inventory } from "../shared/ipc";
 
 /** Values a log entry may carry: event names, IDs, timings and error codes, never chat content (S39). */
 export type LogFields = Readonly<
@@ -216,6 +216,11 @@ export interface ChatRecord extends Omit<Settings, "theme"> {
   readonly isPinned: boolean;
   readonly isArchived: boolean;
   readonly projectId: string | null;
+}
+
+export interface InventoryReader {
+  /** Plugins, connectors and skills; CLAUDE_NOT_FOUND or IO_ERROR when it cannot ask. */
+  read(): Promise<Result<Inventory>>;
 }
 
 export interface StoredProject {

@@ -1579,3 +1579,32 @@ describe("projects (F19)", () => {
     expect(api.calls).toContain(`projects.delete ${ID}`);
   });
 });
+
+describe("plugins (F20)", () => {
+  it("lists what Claude Code reports, by kind and name", async () => {
+    const { user } = await open();
+
+    await user.click(button("Plugins"));
+    expect(screen.getByText("sample")).toBeDefined();
+
+    await user.click(screen.getByRole("tab", { name: "Connectors" }));
+    expect(screen.getByText("Needs sign-in")).toBeDefined();
+
+    await user.click(screen.getByRole("tab", { name: "Skills" }));
+    await user.type(
+      screen.getByRole("searchbox", { name: "Filter by name" }),
+      "zzz",
+    );
+    expect(screen.getByText("Nothing to show")).toBeDefined();
+  });
+
+  it("says when it cannot be read", async () => {
+    const api = new FakeApi();
+    api.inventory = err("IO_ERROR", "no");
+    const { user } = await open(api);
+
+    await user.click(button("Plugins"));
+
+    expect(screen.getByRole("alert")).toBeDefined();
+  });
+});

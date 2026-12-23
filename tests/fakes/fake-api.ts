@@ -16,6 +16,7 @@ import type {
   ChatEventMessage,
   Folder,
   Health,
+  Inventory,
   Project,
   ProjectDraft,
 } from "../../src/shared/ipc";
@@ -96,6 +97,16 @@ export class FakeApi implements Api {
       ),
     remove: (attachmentId: string) =>
       this.record(`attachments.remove ${attachmentId}`, ok(undefined)),
+  };
+  inventory: Result<Inventory> = ok({
+    plugins: [
+      { name: "sample", source: "market", version: "1.0.0", isEnabled: true },
+    ],
+    connectors: [{ name: "docs", status: "needs-auth" }],
+    skills: [{ name: "review", description: "Reviews a change" }],
+  });
+  readonly plugins = {
+    list: () => this.record("plugins.list", this.inventory),
   };
   savedProjects: Project[] = [];
   readonly projects = {

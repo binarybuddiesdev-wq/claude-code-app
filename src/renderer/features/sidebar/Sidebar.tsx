@@ -13,6 +13,7 @@ export function Sidebar(
     readonly chats: readonly ChatSummary[];
     readonly page: Place["page"];
     readonly onShowProjects: () => void;
+    readonly onShowPlugins: () => void;
     readonly shownChatId: string | null;
     readonly activity: Readonly<Record<string, Activity>>;
     readonly onOpen: (chatId: string) => void;
@@ -66,6 +67,14 @@ export function Sidebar(
       >
         <Icon name="project" />
         Projects
+      </button>
+      <button
+        type="button"
+        className={styles[props.page === "plugins" ? "selected" : "row"]}
+        onClick={props.onShowPlugins}
+      >
+        <Icon name="plug" />
+        Plugins
       </button>
       <div className={styles["list"]} data-scroll>
         {sections.map(({ label, chats }) => {

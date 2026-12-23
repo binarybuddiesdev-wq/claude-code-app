@@ -21,6 +21,8 @@ import { DefaultSessionManager } from "./claude/manager";
 import { createTransportFactory } from "./claude/transport";
 import { registerChatChannels } from "./ipc/chats";
 import { registerFolderChannels } from "./ipc/folders";
+import { createInventoryReader, runPluginList } from "./claude/inventory";
+import { registerPluginChannels } from "./ipc/plugins";
 import { registerProjectChannels } from "./ipc/projects";
 import { FileProjectStore } from "./store/project-store";
 import { ProjectService } from "./services/project-service";
@@ -108,15 +110,12 @@ function main(): void {
     app.quit();
   });
 
-  const manager = new DefaultSessionManager(
-    // The end-to-end build swaps in a scripted claude.exe; nothing at run time can (07 §8).
-    (executable) =>
-      __E2E__
-        ? scriptedTransports
-        : createTransportFactory(executable, process.env),
-    logger,
-    systemTimers,
-  );
+  // The end-to-end build swaps in a scripted claude.exe; nothing at run time can (07 §8).
+  const factoryFor = (executable: string) =>
+    __E2E__
+      ? scriptedTransports
+      : createTransportFactory(executable, process.env);
+  const manager = new DefaultSessionManager(factoryFor, logger, systemTimers);
   const locator = createClaudeLocator({
     env: process.env,
     cwd: process.cwd(),
@@ -144,6 +143,10 @@ function main(): void {
   const settings = new FileSettingsStore(
     join(app.getPath("userData"), "settings.json"),
   );
+  const workspace = createWorkspace(
+    () => app.getPath("documents"),
+    join(app.getPath("userData"), "workspace.json"),
+  );
   const chats = new ChatService({
     attachments,
     history,
@@ -151,10 +154,7 @@ function main(): void {
     projects,
     files: createTextFiles(),
     settings,
-    workspace: createWorkspace(
-      () => app.getPath("documents"),
-      join(app.getPath("userData"), "workspace.json"),
-    ),
+    workspace,
     locator,
     manager,
     sink,
@@ -177,6 +177,21 @@ function main(): void {
   registerHealthChannels(handle, new HealthService(locator));
   registerFolderChannels(handle, new FolderService(folders, dialogs));
   registerChatChannels(handle, chats, history);
+  registerPluginChannels(
+    handle,
+    createInventoryReader({
+      locator,
+      workspace,
+      timers: systemTimers,
+      factoryFor,
+      pluginList: (executable, cwd) =>
+        __E2E__
+          ? Promise.resolve(
+              '[{"id":"sample@market","version":"1.0.0","enabled":true}]',
+            )
+          : runPluginList(executable, cwd, process.env),
+    }),
+  );
   registerProjectChannels(handle, new ProjectService(projects, folders));
   registerAttachmentChannels(handle, attachments, dialogs);
   const applyTheme = (theme: Theme) => {

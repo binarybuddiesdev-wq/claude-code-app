@@ -70,7 +70,15 @@ export const scriptedTransports: TransportFactory = () => {
           response: { subtype: "success", request_id: "x", response },
         });
       };
-      if (line.includes('"initialize"')) answer({ models: [] });
+      if (line.includes('"initialize"')) {
+        answer({
+          models: [],
+          commands: [{ name: "review", description: "Reviews a change" }],
+        });
+      }
+      if (line.includes('"mcp_status"')) {
+        answer({ mcpServers: [{ name: "docs", status: "connected" }] });
+      }
       if (line.includes('"get_settings"')) {
         answer({ applied: { model: "scripted", effort: null } });
       }

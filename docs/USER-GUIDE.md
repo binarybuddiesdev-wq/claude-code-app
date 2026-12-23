@@ -24,6 +24,11 @@ choose "More info", then "Run anyway".
 Projects in the sidebar keeps a name, an optional folder and standing instructions. "New
 chat" on a project's page starts a chat that follows them. Deleting a project keeps its chats.
 
+## Plugins
+
+Plugins in the sidebar lists the plugins, connectors and skills your Claude Code has. It is
+read-only: add, remove or sign in to them with Claude Code in a terminal.
+
 ## Permissions
 
 The mode button under the message box decides what Claude may do without asking.

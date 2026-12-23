@@ -33,6 +33,7 @@ export const CHANNELS = {
   chatsRename: "chats:rename",
   chatsDelete: "chats:delete",
   chatsSetFlag: "chats:set-flag",
+  pluginsList: "plugins:list",
   projectsList: "projects:list",
   projectsSave: "projects:save",
   projectsDelete: "projects:delete",
@@ -145,6 +146,24 @@ export interface ChatSummary extends Readonly<Record<ChatFlag, boolean>> {
   readonly projectId: string | null;
 }
 
+/** What the installed Claude Code reports (F20). */
+export interface Inventory {
+  readonly plugins: readonly {
+    readonly name: string;
+    readonly source: string;
+    readonly version: string;
+    readonly isEnabled: boolean;
+  }[];
+  readonly connectors: readonly {
+    readonly name: string;
+    readonly status: string;
+  }[];
+  readonly skills: readonly {
+    readonly name: string;
+    readonly description: string;
+  }[];
+}
+
 /** F19. */
 export interface Project {
   readonly projectId: string;
@@ -206,6 +225,9 @@ export interface Api {
     pick(): Promise<Result<Folder | null>>;
     listRecent(): Promise<Result<readonly Folder[]>>;
     trust(folderId: string): Promise<Result<Folder>>;
+  };
+  readonly plugins: {
+    list(): Promise<Result<Inventory>>;
   };
   readonly projects: {
     list(): Promise<Result<readonly Project[]>>;

@@ -237,3 +237,9 @@ session-start hooks add several seconds to the first message of a chat; the UI s
 `projects.json` in the data folder holds `{ projectId, name, instructions, folderId,
 updatedAt }`. Channels: `projects.list`, `projects.save`, `projects.delete`. A chat record
 holds `projectId` or null, and `chats.create` takes it.
+
+## Plugins (F20)
+
+Channel `plugins.list`, read on demand and kept only in memory. `src/main/claude/inventory.ts`
+asks Claude Code: `plugin list --json` for plugins, and a short process in the app workspace,
+sent no message, for connectors and skills.

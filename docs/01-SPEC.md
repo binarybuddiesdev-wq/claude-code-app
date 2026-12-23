@@ -207,7 +207,8 @@ its chats.
 
 ### F20 · Plugins
 A read-only page listing what the installed Claude Code reports: plugins, connectors
-(MCP servers) and skills. The app installs and signs in to nothing.
+(MCP servers) and skills (listed with the commands, as Claude Code reports them together).
+The app installs and signs in to nothing.
 
 ### F21 · Scheduled messages
 A saved prompt that the app sends on a schedule into a new chat, only while the app is
