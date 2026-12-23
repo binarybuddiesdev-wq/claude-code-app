@@ -309,3 +309,21 @@ describe("outgoing lines", () => {
     });
   });
 });
+
+describe("a command's own answer (F23)", () => {
+  const said = (model: string, text: string) =>
+    parseLine(
+      JSON.stringify({
+        type: "assistant",
+        message: { id: "m", model, content: [{ type: "text", text }] },
+      }),
+    );
+  const text = "Sessions:\nOne\nTwo\n\n| a |\n| - |";
+
+  it("keeps its lines, leaving tables and a model's reply alone", () => {
+    expect(said("<synthetic>", text)).toMatchObject({
+      events: [{ text: "Sessions:  \nOne  \nTwo\n\n| a |\n| - |" }],
+    });
+    expect(said("claude-opus-9", text)).toMatchObject({ events: [{ text }] });
+  });
+});

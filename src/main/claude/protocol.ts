@@ -87,7 +87,11 @@ const ToolResultBlock = z.object({
   is_error: z.boolean().optional(),
 });
 const Assistant = z.object({
-  message: z.object({ id: z.string(), content: z.array(z.unknown()) }),
+  message: z.object({
+    id: z.string(),
+    model: z.string().optional(),
+    content: z.array(z.unknown()),
+  }),
   error: z.string().optional(),
 });
 const User = z.object({
@@ -229,11 +233,21 @@ function parseAssistant(json: unknown): CliMessage | undefined {
   if (error === "authentication_failed") {
     return { kind: "auth_failed", text: joinText(message.content) };
   }
-  const events = message.content.flatMap((block) =>
-    assistantEvent(message.id, block),
-  );
+  // A command's own answer is plain lines, not a model's markdown.
+  const isCommand = message.model === "<synthetic>";
+  const events = message.content
+    .flatMap((block) => assistantEvent(message.id, block))
+    .map((event) =>
+      isCommand && event.kind === "assistant_text"
+        ? { ...event, text: keepLines(event.text) }
+        : event,
+    );
   return { kind: "events", events };
 }
+
+/** A markdown hard break at each line end; table rows are left as they are. */
+const keepLines = (text: string): string =>
+  text.replace(/(?<![|\n])\n(?![\n|])/g, "  \n");
 
 function assistantEvent(messageId: string, block: unknown): ChatEvent[] {
   const text = TextBlock.safeParse(block);
