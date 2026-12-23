@@ -1,7 +1,7 @@
 /**
  * The stand-in for claude.exe in the end-to-end build only (07 §8). What the message
  * contains picks the script: "slow" never finishes until stopped, "approve" asks for
- * permission; anything else gets the sample reply.
+ * permission, "steps" runs a tool; anything else gets the sample reply.
  */
 import type { ExitInfo, TransportFactory } from "../../src/main/ports";
 
@@ -113,7 +113,31 @@ export const scriptedTransports: TransportFactory = () => {
       }
       if (!line.startsWith('{"type":"user"')) return;
       say({ type: "system", subtype: "init" });
-      if (line.includes("slow")) {
+      if (line.includes("steps")) {
+        say({
+          type: "assistant",
+          message: {
+            id: "m3",
+            content: [
+              {
+                type: "tool_use",
+                id: "t2",
+                name: "Bash",
+                input: { command: "dir" },
+              },
+            ],
+          },
+        });
+        say({
+          type: "user",
+          message: {
+            content: [
+              { type: "tool_result", tool_use_id: "t2", content: "notes.txt" },
+            ],
+          },
+        });
+        reply("Listed.");
+      } else if (line.includes("slow")) {
         say({
           type: "stream_event",
           event: { type: "message_start", message: { id: "m2" } },
