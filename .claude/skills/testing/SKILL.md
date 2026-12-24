@@ -1,0 +1,42 @@
+---
+name: testing
+description: Use in Claude Code App when writing or changing a test in tests/, when a test fails or fails only sometimes, or when an end-to-end spec passes alone and fails in the suite.
+---
+
+# Testing
+
+The rules are `docs/07-CODE-DESIGN.md` §8 and §8.1; if they differ from this file, they
+win. This skill holds where things go and the traps this repo has already hit.
+
+## Where a test goes
+
+| What | Folder | Fake only |
+|---|---|---|
+| Logic, services, stores, IPC handlers | `tests/unit/` | the ports, with `tests/fakes/` |
+| React components | `tests/component/` | `renderer/api.ts` (`fake-api.ts`) |
+| The app in a window | `tests/e2e/` | the CLI (`scripted-transport.ts`) |
+| Real `claude.exe` | `tests/contract/` | nothing; uses plan quota |
+
+Add the row to `docs/TEST-MAP.md` in the same commit. No `vi.mock` of Node or Electron.
+
+## End to end
+
+- `pnpm test:e2e -- tests/e2e/<spec>.ts` builds with `--mode e2e` first.
+- All specs in a worker share **one app** (`fixtures.ts`). Leave it as you found it: on
+  the new-chat screen, dialogs and menus closed, extra windows closed, settings put back.
+  A spec that passes alone and fails in the suite usually broke this.
+- The app gets a throwaway data folder. Never point a test at the real one.
+- A test that uses Copy overwrites the real clipboard.
+
+## Flaky tests
+
+A test that fails sometimes is a bug. Do not rerun it until green or raise a timeout.
+
+| Cause seen here | Fix |
+|---|---|
+| `expect.poll` or `waitFor` with a deadline around work that writes files | await a promise the code or fake resolves |
+| A page loaded with `React.lazy` | import it in `beforeAll`, then await its heading |
+| More Vitest workers than physical cores | keep `maxWorkers: "50%"` |
+
+On a small machine, run one heavy check at a time: parallel Vitest, `tsc` and ESLint
+runs slow each other enough to cause timeouts.

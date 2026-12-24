@@ -59,6 +59,10 @@ Read `README.md`, then every file in `docs/` in number order, before writing cod
 | write or change anything in `src/renderer/` | `react-developer` (with `developer`) |
 | touch window set-up, preload, IPC, process spawning, approvals, rendering of chat content, attachments, storage, logging or packaging | `security-controls` |
 | write or hand over anything the user can see | `ui-quality` |
+| add or fix something so it matches the Claude desktop app | `desktop-parity` |
+| write or change a test, or look into a failing one | `testing` |
+| change anything in `src/main/claude/` or use something new from the CLI | `cli-protocol` |
+| build the installer, set a version or push | `release` |
 | add, upgrade or remove a package, or edit `package.json`, the lockfile or `pnpm-workspace.yaml` | `manage-dependencies` |
 | say a change is done, commit, or hand over a phase | `verify-implementation` |
 | commit | `git-commit` |

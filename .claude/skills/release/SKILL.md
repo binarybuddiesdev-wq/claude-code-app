@@ -1,0 +1,35 @@
+---
+name: release
+description: Use in Claude Code App when building the Windows installer, preparing a version, or pushing commits to the public repository.
+---
+
+# Release
+
+## Build the installer
+
+1. Working tree clean, `pnpm gate` and `pnpm test:e2e` green on this commit.
+2. Close the installed app and any `pnpm dev` you started (they lock files in `dist/`).
+3. `pnpm package`. It rebuilds `out/` first, which matters: the e2e build left there
+   contains the scripted fake.
+4. Check the fake is gone: `grep -rl "sample-plugin" out/` must print nothing.
+5. The installer is `dist/Claude Code App Setup <version>.exe`. It is not signed.
+
+## Before a push
+
+Push only when the owner asks. The repository is public.
+
+1. Scan every commit that will go, not only the last one:
+
+   ```bash
+   git log -p origin/main..HEAD | grep -niE "^\+.*(users[\\/]+[a-z]|@[a-z0-9-]+\.(com|in|io))"
+   git log origin/main..HEAD --format='%ae %ce' | sort -u
+   ```
+
+   Read each hit. Add your own name and employer to the pattern on the command line,
+   never to a file. Author addresses must end in `users.noreply.github.com`.
+2. `git push` without `--force`. If it is rejected, stop and tell the owner.
+
+## Version
+
+Set `version` in `package.json` and move the `CHANGELOG.md` entries under that number in
+the same commit.

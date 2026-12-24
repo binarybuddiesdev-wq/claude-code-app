@@ -62,7 +62,7 @@ EOF
 
 - `--no-verify`, `--amend` on a commit the reviewer has seen, `git push --force`,
   rebase or reset of commits that are already pushed.
-- `git push`. Pushing happens after review, by the reviewer or the owner.
+- `git push` unless the owner asks; then follow the `release` skill.
 - Committing on a red check.
 
 If a hook rejects the commit, fix the cause and make a new commit.
