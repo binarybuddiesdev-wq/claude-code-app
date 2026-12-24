@@ -44,8 +44,8 @@ export function PluginsPage({ store }: { readonly store: PluginStore }) {
   const [adding, setAdding] = useState<PluginAddition["kind"] | null>(null);
   const onChange = (change: PluginChange) => {
     const { action } = change;
-    const isAsked =
-      action === "install" || action === "uninstall" || action === "remove";
+    // Installing is asked by the main process, in a Windows dialog (S16).
+    const isAsked = action === "uninstall" || action === "remove";
     if (isAsked) setAsked(change);
     else store.change(change);
   };
@@ -175,8 +175,8 @@ export function PluginsPage({ store }: { readonly store: PluginStore }) {
       </div>
       {asked !== null && (
         <Dialog
-          title={asked.action === "install" ? "Install plugin?" : "Remove it?"}
-          confirm={asked.action === "install" ? "Install" : "Remove"}
+          title="Remove it?"
+          confirm="Remove"
           isEscapable
           onConfirm={() => {
             store.change(asked);
@@ -187,9 +187,7 @@ export function PluginsPage({ store }: { readonly store: PluginStore }) {
           }}
         >
           <p>
-            {asked.action === "install"
-              ? `${asked.id} can add commands, hooks and servers that run code on this PC. Install it only if you trust where it comes from.`
-              : `${asked.id} is removed from Claude Code, here and in the terminal.`}
+            {asked.id} is removed from Claude Code, here and in the terminal.
           </p>
         </Dialog>
       )}

@@ -89,6 +89,7 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   renderer cannot answer; run nothing unless the user confirms there; and pass each as its
   own item of the argument array. A command, a file path or another scheme is refused, so a
   local (stdio) server cannot be added.
+  Installing a plugin MUST be confirmed in the same kind of native dialog.
 - **S17 MUST** `settings.set` accepts only the known keys with enumerated values (a model is
   an alias or matches `claude-[a-z0-9-]+`; other text settings have a length limit). The
   path to `claude.exe` is not settable from the renderer.

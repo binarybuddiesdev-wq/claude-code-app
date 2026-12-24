@@ -2062,17 +2062,12 @@ describe("plugins (F20)", () => {
     expect(api.calls).toContain("plugins.change disable sample@market");
   });
 
-  it("asks before installing", async () => {
+  it("leaves the question before installing to the main process", async () => {
     const { user, api } = await shown();
 
     await user.click(button("Install other"));
-    expect(api.calls.join()).not.toContain("plugins.change");
-    await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Install",
-      }),
-    );
 
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(api.calls).toContain("plugins.change install other@market");
   });
 

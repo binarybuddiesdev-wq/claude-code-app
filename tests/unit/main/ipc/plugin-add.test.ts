@@ -82,3 +82,54 @@ describe("adding a connector or marketplace (S16)", () => {
     expect(PluginAddSchema.safeParse(connector(name)).success).toBe(false);
   });
 });
+
+async function change(action: "install" | "update", isConfirmed: boolean) {
+  const dialogs = new FakeDialogs();
+  dialogs.isConfirmed = isConfirmed;
+  const changed = vi.fn(() => Promise.resolve(ok(undefined)));
+  let handler: ((input: unknown) => unknown) | undefined;
+  const unused = () => Promise.reject(new Error("not used"));
+  const inventory: InventoryReader = {
+    installed: unused,
+    discover: unused,
+    reported: unused,
+    change: changed,
+    warm: unused,
+    account: () => Promise.reject(new Error("unused")),
+    usage: unused,
+    dispose: unused,
+    add: unused,
+  };
+  registerPluginChannels(
+    (channel, schema, handle) => {
+      if (channel !== CHANNELS.pluginsChange) return;
+      handler = (input) => handle(schema.parse(input));
+    },
+    inventory,
+    dialogs,
+  );
+  await handler?.({ kind: "plugin", action, id: "other@market" });
+  return { changed, dialogs };
+}
+
+describe("installing a plugin (S16)", () => {
+  it("installs nothing unless the user confirms in main", async () => {
+    const { changed, dialogs } = await change("install", false);
+
+    expect(changed).not.toHaveBeenCalled();
+    expect(dialogs.asked[0]).toContain("other@market");
+  });
+
+  it("installs what was confirmed", async () => {
+    const { changed } = await change("install", true);
+
+    expect(changed).toHaveBeenCalledOnce();
+  });
+
+  it("asks nothing for other changes", async () => {
+    const { changed, dialogs } = await change("update", false);
+
+    expect(changed).toHaveBeenCalledOnce();
+    expect(dialogs.asked).toHaveLength(0);
+  });
+});

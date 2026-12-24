@@ -229,7 +229,8 @@ its chats.
 ### F20 · Plugins
 Plugins, connectors (MCP servers) and skills of the installed Claude Code.
 Plugins: turn on or off, update, uninstall, and install one found by search in the known
-marketplaces; installing asks first, because a plugin can run code on this PC. Connectors:
+marketplaces; installing asks first in a Windows dialog, because a plugin can run code on
+this PC. Connectors:
 sign in (Claude Code opens the browser) and remove. Skills are listed with the commands.
 "Add" takes a new connector (a name and an `https` address) or marketplace (an `https`
 address). The app shows what was typed in a Windows dialog and adds it only when confirmed

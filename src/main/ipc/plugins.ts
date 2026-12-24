@@ -24,9 +24,18 @@ export function registerPluginChannels(
   handle(CHANNELS.pluginsReported, ReportedRequestSchema, ({ isFresh }) =>
     inventory.reported(isFresh),
   );
-  handle(CHANNELS.pluginsChange, PluginChangeSchema, (change) =>
-    inventory.change(change),
-  );
+  // Installing brings in code that runs on this PC, so it is asked here too (S16).
+  handle(CHANNELS.pluginsChange, PluginChangeSchema, async (change) => {
+    if (change.action === "install") {
+      const isConfirmed = await dialogs.confirm({
+        message: "Install this plugin?",
+        detail: `${change.id}\n\nIt can add commands, hooks and servers that run code on this PC. Install it only if you trust where it comes from.`,
+        action: "Install plugin",
+      });
+      if (!isConfirmed) return ok(undefined);
+    }
+    return inventory.change(change);
+  });
   handle(CHANNELS.accountGet, NoRequestSchema, () => inventory.account());
   handle(CHANNELS.usageGet, ReportedRequestSchema, ({ isFresh }) =>
     inventory.usage(isFresh),
