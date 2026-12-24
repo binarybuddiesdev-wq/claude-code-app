@@ -97,6 +97,7 @@ export function ModelMenu(props: {
           : [
               {
                 label: "Effort",
+                isSeparated: true,
                 value: level === undefined ? "" : EFFORT_NAMES[level],
                 note: "Higher effort means more thorough responses, but takes longer and uses your limits faster.",
                 items: levels.map((choice) => ({
@@ -115,6 +116,7 @@ export function ModelMenu(props: {
           : [
               {
                 label: "More models",
+                isSeparated: true,
                 value: "",
                 items: older.map((each) => ({
                   id: each.value,

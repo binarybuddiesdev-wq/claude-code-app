@@ -256,7 +256,10 @@ function ExportRow({ store }: Section) {
   );
 }
 
-export function Privacy({ store }: Section) {
+export function Privacy({
+  store,
+  onAnswered,
+}: Section & { readonly onAnswered: () => void }) {
   const chats = useSelector(store, (state) => state.chats);
   const [isAsking, setAsking] = useState(false);
   return (
@@ -322,9 +325,11 @@ export function Privacy({ store }: Section) {
           isEscapable
           onCancel={() => {
             setAsking(false);
+            onAnswered();
           }}
           onConfirm={() => {
             setAsking(false);
+            onAnswered();
             store.deleteChats(chats.map((chat) => chat.chatId));
           }}
         >

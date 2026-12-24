@@ -84,10 +84,13 @@ export function SettingsDialog(props: {
   useEffect(() => {
     panel.current?.focus();
   }, []);
-  /** From a button in a section: it goes away, so the keys move to the panel. */
+  /** For a button that goes away: keys left on it would reach nothing. */
+  const focusPanel = () => {
+    panel.current?.focus();
+  };
   const goTo = (section: SectionId) => {
     setAt(section);
-    panel.current?.focus();
+    focusPanel();
   };
   const wanted = search.trim().toLowerCase();
   const groups = GROUPS.map((group) =>
@@ -101,7 +104,7 @@ export function SettingsDialog(props: {
     appearance: <Appearance store={store} />,
     claude: <YourClaude store={store} />,
     notifications: <Notifications store={store} />,
-    privacy: <Privacy store={store} />,
+    privacy: <Privacy store={store} onAnswered={focusPanel} />,
     plugins: (
       <PluginsSection store={props.plugins} onFindMore={props.onFindPlugins} />
     ),

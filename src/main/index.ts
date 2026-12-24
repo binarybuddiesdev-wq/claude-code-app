@@ -171,7 +171,7 @@ function main(): void {
     join(app.getPath("userData"), "chats"),
     createThumbnail(nativeImage),
   );
-  const dialogs = createDialogs(dialog);
+  const dialogs = createDialogs(dialog, () => mainWindow);
   const settings = new FileSettingsStore(
     join(app.getPath("userData"), "settings.json"),
   );
@@ -428,9 +428,10 @@ function main(): void {
     });
     nativeTheme.on("updated", () => {
       const colors = titleBarColors(nativeTheme.shouldUseDarkColors);
-      if (window.isDestroyed()) return;
-      window.setTitleBarOverlay(colors);
-      window.setBackgroundColor(colors.color);
+      for (const each of appWindows()) {
+        each.setTitleBarOverlay(colors);
+        each.setBackgroundColor(colors.color);
+      }
     });
     mainWindow = window;
     applyNavigationGuards(window.webContents);

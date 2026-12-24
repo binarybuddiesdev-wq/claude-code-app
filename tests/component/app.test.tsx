@@ -1101,6 +1101,23 @@ describe("history (F8, F9)", () => {
     { kind: "assistant_text", messageId: "m", text: "It is fixed." },
   ];
 
+  it.each(["Cancel", "Delete all"])(
+    "Escape still closes Settings after answering %s (F13)",
+    async (answer) => {
+      const { user } = await withSaved();
+      await user.keyboard("{Control>},{/Control}");
+      await screen.findByRole("dialog", { name: "Settings" });
+      await user.click(button("Privacy"));
+      await user.click(button("Delete all"));
+      const question = within(screen.getByRole("alertdialog"));
+
+      await user.click(question.getByRole("button", { name: answer }));
+      await user.keyboard("{Escape}");
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+
   it("lists saved chats and opens one", async () => {
     const { user, api } = await withSaved({ events: said });
 

@@ -80,6 +80,7 @@ export function AccountMenu({
       submenus={[
         {
           label: "Claude replies in",
+          icon: <Icon name="globe" />,
           value: account.replyLanguage || "Default",
           items: (["", ...REPLY_LANGUAGES] as const).map((language) => ({
             id: language || "default",

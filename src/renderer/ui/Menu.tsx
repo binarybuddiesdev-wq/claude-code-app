@@ -44,6 +44,7 @@ export function Menu(props: {
   /** Further lists, each opened beside this one from a row showing its value. */
   readonly submenus?: readonly {
     readonly label: string;
+    readonly icon?: ReactNode;
     readonly value: string;
     /** A line is drawn above its row. */
     readonly isSeparated?: boolean;
@@ -284,6 +285,7 @@ export function Menu(props: {
                 enter();
               }}
             >
+              {each.icon}
               <span>{each.label}</span>
               {each.value}
               <Icon name="forward" />

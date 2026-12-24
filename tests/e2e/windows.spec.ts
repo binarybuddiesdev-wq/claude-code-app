@@ -41,6 +41,29 @@ test("a chat opens in its own window, which shows it", async ({
   await other.close();
 });
 
+test("a theme change repaints every window's frame", async ({
+  appPage: page,
+  electronApp,
+}) => {
+  await make(page, "repainted");
+  const opened = electronApp.waitForEvent("window");
+  await menu(page, "repainted", "Open in new window");
+  const other = await opened;
+  const frames = (theme: "dark" | "light" | "system") =>
+    electronApp.evaluate(({ BrowserWindow: windows, nativeTheme }, chosen) => {
+      nativeTheme.themeSource = chosen;
+      return windows
+        .getAllWindows()
+        .map((window) => window.getBackgroundColor().toLowerCase());
+    }, theme);
+
+  await expect.poll(() => frames("dark")).toEqual(["#191919", "#191919"]);
+  await expect.poll(() => frames("light")).toEqual(["#faf9f5", "#faf9f5"]);
+
+  await frames("system");
+  await other.close();
+});
+
 test("a copied link finds its chat in Search", async ({
   appPage: page,
   electronApp,

@@ -89,13 +89,11 @@
 }
 
 .list .more {
-  margin-top: 6px;
-  border-top: 1px solid var(--border);
-  border-radius: 0;
   color: var(--text-muted);
 }
 
-.list .more span {
+.list .more span,
+.list .more > svg:first-child {
   color: var(--text);
 }
 
@@ -187,16 +185,6 @@
 
 .list.floating.beside {
   width: 248px;
-}
-
-.list.floating.beside .more {
-  margin-top: 0;
-  border-top: 0;
-  border-radius: var(--radius-sm);
-}
-
-.list.floating.beside .more.separated {
-  margin-top: 9px;
 }
 
 .list.floating.beside svg {

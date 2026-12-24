@@ -135,12 +135,18 @@
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 8px 24px;
   min-height: 52px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
+}
+
+/* A control with too little room beside its text goes below it. */
+.row > div:first-child {
+  flex: 1 1 120px;
 }
 
 .row small,
@@ -171,8 +177,16 @@
   width: 250px;
 }
 
-.row > button {
+/* Not --bg-input: in light that is the dialog's own white. */
+.row > button,
+.buttons > button {
+  background: var(--bg-hover);
   cursor: pointer;
+}
+
+.row > button:hover:not(:disabled),
+.buttons > button:hover:not(:disabled) {
+  background: var(--bg-active);
 }
 
 .row > button:disabled {
@@ -219,7 +233,7 @@
 
 .segmented {
   display: flex;
-  flex: none;
+  flex-wrap: wrap;
   gap: 2px;
   padding: 2px;
   border-radius: var(--radius-sm);
@@ -247,8 +261,14 @@
   background: var(--bg-active);
 }
 
-.row .danger {
+/* Softer, so the red stays readable on it. */
+.row > .danger {
+  background: var(--bg-hover-soft);
   color: var(--danger);
+}
+
+.row > .danger:hover:not(:disabled) {
+  background: var(--bg-hover);
 }
 
 .row kbd {
@@ -445,8 +465,4 @@
 .buttons {
   display: flex;
   gap: 8px;
-}
-
-.buttons > button {
-  background: var(--bg-input);
 }

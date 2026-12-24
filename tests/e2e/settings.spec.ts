@@ -387,4 +387,8 @@ test("Delete all asks before deleting anything (F13)", async ({
   await expect(
     page.getByRole("button", { name: "Delete all", exact: true }),
   ).toBeVisible();
+
+  // The app is shared with the specs that follow.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
 });

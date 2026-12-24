@@ -136,11 +136,11 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F14 to F17 | `renderer/navigation`, `renderer/ago`, `store/chat-store`, channels, ui |
 | F18, F22 | `services/services` (message times), ui |
 | F19 | `store/chat-store` (project store), `claude` session instructions, ui |
-| F20, S16 | `claude/inventory`, `ipc/plugin-add` (https only, native confirm for add and install), channels, ui, e2e S14 |
+| F20, S16 | `claude/inventory`, `ipc/plugin-add` (https only, native confirm for add and install), channels, ui, e2e S14, e2e `plugins` (the question belongs to the window) |
 | F20 icons | `attachments/plugin-icon` (PNG only, size and pixel caps, junctions and network folders refused), `claude/inventory` |
 | F21 | `services/schedule-service` (next run, due, missed, busy), `services/services` (own chat), channels, ui |
 | F23 | ui (slash menu: filter, keys, send) | |
-| F13, F24 | ui (sections, name greeting, send key), channels, `store/settings-store` |
+| F13, F24 | ui (sections, name greeting, send key, Escape after Delete all), channels, `store/settings-store` |
 | F25 | `claude/inventory` (only limits are read), channels, `usage-text`, component, e2e `settings` |
 | F15 | `model-order`, `catalog-cache` |
 | F23 | `app-commands`, component, e2e `settings` |
@@ -148,8 +148,8 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F30 | `data-service`, `data-files`, `background`, e2e `background` |
 | F31 | `args`, component, e2e `incognito` |
 | F28 | `account`, `services`, component, e2e `settings` |
-| F29 new window, link | `chat-windows`, `chat-link`, channels, e2e `windows` |
-| F15 Code settings | `archive`, `services` (folders), e2e `code-settings` |
+| F29 new window, link | `chat-windows`, `chat-link`, channels, e2e `windows` (own window, frame follows the theme) |
+| F15 Code settings | `archive`, `services` (folders), e2e `code-settings` (rows, 200 % zoom) |
 | F28 reply language | `services` (instruction line), component (account menu), e2e `language` |
 | F27 | `single-key`, component, e2e `settings` |
 | F26 | `app-commands`, component, e2e `settings` |

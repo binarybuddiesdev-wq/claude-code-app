@@ -69,6 +69,7 @@ export function chatMenu(
       : [
           {
             label: "Move to project",
+            isSeparated: true,
             value: current?.name ?? "",
             items: [
               choice(null, "No project"),
