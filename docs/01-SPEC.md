@@ -228,7 +228,7 @@ sign in (Claude Code opens the browser) and remove. Skills are listed with the c
 "Add" takes a new connector (a name and an `https` address) or marketplace (an `https`
 address). The app shows what was typed in a Windows dialog and adds it only when confirmed
 there; it never takes a command to run (S16).
-An installed plugin shows the icon it ships with (PNG or SVG, read from its own folder,
+An installed plugin shows the icon it ships with (a small PNG, read from its own folder,
 never fetched); one without an icon, like a connector or a skill, shows its first letter.
 The last lists are shown at once and refreshed behind them. The renderer names only an item
 the main process itself listed.

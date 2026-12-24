@@ -137,7 +137,7 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F18, F22 | `services/services` (message times), ui |
 | F19 | `store/chat-store` (project store), `claude` session instructions, ui |
 | F20, S16 | `claude/inventory`, `ipc/plugin-add` (https only, native confirm), channels, ui, e2e S14 |
-| F20 icons | `attachments/plugin-icon` (PNG/SVG only, size cap, links refused), `claude/inventory` |
+| F20 icons | `attachments/plugin-icon` (PNG only, size and pixel caps, junctions and network folders refused), `claude/inventory` |
 | F21 | `services/schedule-service` (next run, due, missed, busy), `services/services` (own chat), channels, ui |
 | F23 | ui (slash menu: filter, keys, send) | |
 | F13, F24 | ui (sections, name greeting, send key), channels, `store/settings-store` |
