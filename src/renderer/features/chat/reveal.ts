@@ -1,7 +1,7 @@
-/** At least this many characters a frame: about 120 a second. */
-const STEP = 2;
+/** At least this many characters a frame: about 180 a second. */
+const STEP = 3;
 /** Or this share of what is waiting, so a long reply never falls far behind. */
-const CATCH_UP = 1 / 40;
+const CATCH_UP = 1 / 12;
 
 /** How much of `text` to show one frame after showing `shown` characters. */
 export function nextLength(text: string, shown: number): number {

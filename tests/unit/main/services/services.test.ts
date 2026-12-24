@@ -300,6 +300,68 @@ describe("ChatService with the real session manager", () => {
     expect(await context.service.send(first, "hi")).toMatchObject({ ok: true });
   });
 
+  describe("the waiting chat (02 §3)", () => {
+    const again = async (
+      service: ChatService,
+      held: string,
+      folderId: string | null = null,
+    ) => {
+      const made = await service.create(folderId, null, false, held);
+      return made.ok && made.value.chatId === held;
+    };
+
+    it("is used again while it still fits", async () => {
+      const { service, started } = await setup();
+      const first = await service.create(null);
+      const held = first.ok ? first.value.chatId : "";
+
+      expect(await again(service, held)).toBe(true);
+      expect(started.map((t) => t.isKilled)).toEqual([false]);
+    });
+
+    it("is not used once it has had a message", async () => {
+      const { service } = await setup();
+      const first = await service.create(null);
+      const held = first.ok ? first.value.chatId : "";
+      await service.send(held, "hi");
+
+      expect(await again(service, held)).toBe(false);
+    });
+
+    it("is not used when its process ended, the folder differs or the instructions changed", async () => {
+      const context = await setup();
+      const { service, started, settings } = context;
+      const make = async () => {
+        const made = await service.create(null);
+        return made.ok ? made.value.chatId : "";
+      };
+      const ended = await make();
+      started.at(-1)?.exit({ code: 0, signal: null });
+      expect(await again(service, ended)).toBe(false);
+
+      const other = await make();
+      expect(await again(service, other, crypto.randomUUID())).toBe(false);
+
+      const old = await make();
+      settings.preferences = {
+        ...settings.preferences,
+        instructions: "Be brief",
+      };
+      expect(await again(service, old)).toBe(false);
+    });
+
+    it("ends when a plugin changes", async () => {
+      const { service, started } = await setup();
+      const first = await service.create(null);
+      const held = first.ok ? first.value.chatId : "";
+
+      await service.dropWaiting();
+
+      expect(started.map((t) => t.isKilled)).toEqual([true]);
+      expect(await again(service, held)).toBe(false);
+    });
+  });
+
   it("never stops a chat that has had a message", async () => {
     const context = await setup();
     const used = await context.create();
@@ -815,6 +877,7 @@ describe("ChatService with the real session manager", () => {
     expect(service.stop(chatId).ok).toBe(true);
     await service.send(chatId, "hi");
 
+    started[0]?.say({ type: "system", subtype: "init" });
     service.stop(chatId);
 
     expect(started[0]?.written.at(-1)).toContain("interrupt");

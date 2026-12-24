@@ -313,9 +313,10 @@ export class FakeApi implements Api {
       id: string | null,
       projectId: string | null = null,
       isIncognito = false,
+      heldChatId: string | null = null,
     ) =>
       this.record(
-        `chats.create ${String(id)}${projectId === null ? "" : ` ${projectId}`}${isIncognito ? " incognito" : ""}`,
+        `chats.create ${String(id)}${projectId === null ? "" : ` ${projectId}`}${isIncognito ? " incognito" : ""}${heldChatId === null ? "" : " held"}`,
         this.createResult,
       ),
     send: (chatId: string, text: string, ids: readonly string[] = []) => {

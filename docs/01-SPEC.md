@@ -79,7 +79,7 @@ Each feature has an ID used by the plan and the checks.
 - The reply appears as it is generated.
 - Replies render markdown: headings, lists, tables, links, inline code, fenced code blocks
   with syntax highlighting and a copy button. Raw HTML in a reply is shown as text.
-- Each assistant message has a copy button.
+- Each answer has a copy button under its last message, not under those between steps.
 - While a reply is in progress the send button becomes a stop button (F6).
 - Each chat, and the new-chat screen, keeps its own unsent text while the app is open.
   It is not written to disk. Unsent text of an incognito chat (F31) goes when it is left.
@@ -87,12 +87,24 @@ Each feature has an ID used by the plan and the checks.
   since. Its attachments go back too if the chat is still shown.
 
 ### F3 · Activity steps
-- Each tool call appears in the reply as a one-line collapsed row: an icon, the tool name
-  and a short summary (file name for Read/Edit/Write, the command for Bash, the pattern
-  for Grep/Glob).
-- Clicking a row expands it to show the full input and the result.
+- Each tool call appears in the reply as a one-line collapsed row in plain words: an icon,
+  what Claude does ("Reading", then "Read") and to what: the file name for Read, Edit and
+  Write; for a command Claude's own description of it, or else the command without its
+  leading change of folder; the pattern for Grep and Glob. An edit also shows how many
+  lines it adds and removes.
+- Clicking a row expands it: an edit as a diff, a written file as its content, a command
+  with its output, anything else as its full input and result.
+- Once Claude has moved on from a run of three or more steps, the run folds into one row,
+  such as "Ran 2 commands, edited a file", with the number that failed. Clicking it shows
+  the steps. Verbose (F26) folds nothing.
+- An answered request for approval leaves no line of its own when its step is shown; a
+  denied step says so.
 - A failed or denied step is visibly marked.
 - Thinking is shown as a collapsed "Thinking" row when the CLI sends thinking content.
+- Before the first reply Claude Code runs the start-up scripts of the user's plugins, which
+  can take many seconds. "Starting…" says so, with how many of them are done.
+- Once the answer is complete and only the plugins' closing scripts still run, the chat says
+  "Finishing…".
 
 ### F4 · Approvals
 - When Claude Code asks for permission, the conversation shows an approval card and the
@@ -123,7 +135,7 @@ changed during a chat.
 decision of 2026-12-22.
 
 ### F6 · Stop
-The stop button interrupts the current reply. The chat stays usable and the partial reply
+The stop button interrupts the current reply, also while Claude Code is still starting. The chat stays usable and the partial reply
 stays visible, marked as stopped.
 
 ### F7 · Attachments
@@ -258,7 +270,7 @@ The "+" button opens "Upload" (Ctrl+U) and "Add folder".
 
 ### F23 · Commands
 Typing `/` at the start of a message lists Claude Code's commands and skills, filtered as
-you type. Arrows choose, Enter or Tab puts the command in the box, Escape closes the list.
+you type: those of the chat's folder too, as the process started for it reports them. Arrows choose, Enter or Tab puts the command in the box, Escape closes the list.
 The command is then sent like any message, and Claude Code carries it out. These the app
 carries out itself, so that what it shows stays true: `/clear` starts a new chat;
 `/model <name>`, `/effort <level>` and `/rename <title>` change the app's own choice;
@@ -432,6 +444,17 @@ imported again.
 
 Not included: importing from the Claude desktop app, from claude.ai or from another PC;
 keeping the two in step; and sending chats back to the terminal.
+
+### F35 · Writing ahead
+- While Claude works, waits for an approval or is finishing, the next message can be written
+  and sent. It waits in a short list above the box, "Sent after this reply", and is sent when
+  the reply has ended, one message per reply, also when another chat is being looked at.
+- Each waiting message can be put back in the box to change it, or removed.
+- After Stop, an error or a lost session nothing is sent by itself: the waiting messages go
+  back in the box, before anything typed since. Their attachments go back too if the chat is
+  still shown.
+- Commands the app carries out itself (F23) are carried out at once.
+- The list is kept in memory only, like unsent text (F2), and goes with a deleted chat.
 
 ## 8. Later features (agreed, not in the first release)
 

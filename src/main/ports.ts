@@ -315,7 +315,7 @@ export interface InventoryReader {
   reported(isFresh: boolean): Promise<Result<Reported>>;
   /** Only for an item listed before; NOT_FOUND otherwise (S16). */
   change(change: PluginChange): Promise<Result<void>>;
-  /** Asks for everything in the background, so the page is ready when opened. */
+  /** Asks in the background for what was never kept, so a page is ready when opened. */
   warm(): Promise<void>;
   /** The plan's limits (F25). No model is called. */
   usage(isFresh: boolean): Promise<Result<Usage>>;

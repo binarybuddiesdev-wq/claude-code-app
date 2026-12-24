@@ -36,6 +36,7 @@ const PAIRS = [
   ["text-muted", "bg-input"],
   ["text-muted", "bg-code"],
   ["danger", "bg-app"],
+  ["added", "bg-app"],
   ["on-accent", "accent-fill"],
 ] as const;
 

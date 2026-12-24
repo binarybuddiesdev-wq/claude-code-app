@@ -90,8 +90,18 @@ export class ChatService {
     folderId: string | null,
     projectId: string | null = null,
     isIncognito = false,
+    heldChatId: string | null = null,
   ): Promise<Result<{ chatId: string }>> {
     const request = ++this.requests;
+    const held = this.chats.get(heldChatId ?? "");
+    if (
+      held?.folderId === folderId &&
+      held.projectId === projectId &&
+      held.isIncognito === isIncognito &&
+      (await this.isStillFit(held))
+    ) {
+      return ok({ chatId: held.chatId });
+    }
     const added = await this.add(folderId, projectId, isIncognito);
     if (!added.ok) return added;
     const { chatId } = added.value;
@@ -176,6 +186,27 @@ export class ChatService {
         await this.deps.attachments.discard(chat.chatId);
       }
     }
+  }
+
+  /** Waiting, alive, and what would be started now is the same (02 §3). */
+  private async isStillFit(chat: OpenChat): Promise<boolean> {
+    const place = await this.place(chat.folderId);
+    const { instructions } = await this.instructionsOf(chat.projectId);
+    return (
+      place.ok &&
+      place.value.cwd === chat.cwd &&
+      place.value.executable === chat.executable &&
+      instructions === chat.instructions &&
+      this.unused === chat.chatId &&
+      this.deps.manager.find(chat.chatId)?.state === "idle"
+    );
+  }
+
+  /** What it was started with has changed; the next chat starts its own. */
+  async dropWaiting(): Promise<void> {
+    const waiting = this.unused;
+    this.unused = undefined;
+    if (waiting !== undefined) await this.deps.manager.release(waiting);
   }
 
   async getMode(): Promise<Result<PermissionMode>> {
@@ -367,7 +398,9 @@ export class ChatService {
   }
 
   /** Nothing to add for no project, one since deleted, or empty text. */
-  private async instructionsOf(projectId: string | null) {
+  private async instructionsOf(
+    projectId: string | null,
+  ): Promise<{ instructions?: string }> {
     const settings = await this.deps.settings.get();
     const name = settings.name.trim();
     const found =

@@ -55,7 +55,12 @@ export function registerChatChannels(
     chats.moveToProject(request.chatId, request.projectId),
   );
   handle(CHANNELS.chatsCreate, ChatCreateRequestSchema, (request) =>
-    chats.create(request.folderId, request.projectId, request.isIncognito),
+    chats.create(
+      request.folderId,
+      request.projectId,
+      request.isIncognito,
+      request.heldChatId,
+    ),
   );
   handle(
     CHANNELS.chatsSend,

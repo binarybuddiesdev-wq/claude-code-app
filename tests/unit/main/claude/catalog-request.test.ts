@@ -4,8 +4,10 @@ import { CatalogRequest } from "../../../../src/main/claude/catalog-request";
 it("keeps which models are older, and names the default (F10)", async () => {
   const request = new CatalogRequest(() => ({ model: true, effort: false }));
 
+  const commands = [{ name: "deploy", description: "Ships it" }];
   request.receive({
     kind: "models",
+    skills: commands,
     models: [
       { value: "opus", name: "Opus 9", resolved: "o-9", effortLevels: [] },
       {
@@ -30,5 +32,6 @@ it("keeps which models are older, and names the default (F10)", async () => {
       },
     ],
     defaultModel: "Opus 9",
+    commands,
   });
 });

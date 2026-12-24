@@ -6,6 +6,7 @@ import type {
   EffortChoice,
   ModelChoice,
   PermissionMode,
+  Scripts,
 } from "../../shared/chat";
 import { err, ok, type AppErrorCode, type Result } from "../../shared/errors";
 import type {
@@ -38,7 +39,9 @@ import {
 type Ask = Extract<CliMessage, { kind: "approval_request" }>;
 type TurnEnd = Extract<ChatEvent, { kind: "turn_end" }>;
 
-const DENIED = "User denied this action.";
+const DENIED = "The user denied this action.";
+/** Without this Claude takes the words for a fault of the tool and ignores them. */
+const DENIED_SAYING = `${DENIED} To say what to do instead, the user wrote:\n`;
 /** 2.1.355 also reports this in `result`; older versions only on stderr. */
 const LOST_SESSION = /No conversation found with session ID/;
 const STDERR_LIMIT = 4000;
@@ -56,10 +59,13 @@ export class Session implements ChatSession {
   private messageId = "";
   private stderr = "";
   private hasSeenInit = false;
+  private scripts: Scripts = { done: 0, total: 0 };
   private isStopRequested = false;
   private isSessionLost = false;
   private controlCount = 0;
   private asked: CatalogRequest | undefined;
+  /** A process stopped while it was starting, which quitting must wait for. */
+  private leaving: Promise<void> | undefined;
 
   constructor(
     private readonly factory: TransportFactory,
@@ -91,16 +97,36 @@ export class Session implements ChatSession {
       ...(attachments.length === 0 ? {} : { attachments }),
     });
     this.setStatus("starting");
+    this.reportScripts();
     transport.write(userMessageLine(message));
     return ok(undefined);
   }
 
   stop(): void {
     if (!this.isTurnActive()) return;
+    if (this.state === "starting" && !this.hasSeenInit) {
+      this.stopStarting();
+      return;
+    }
     this.isStopRequested = true;
     this.denyPending();
     if (this.state === "waiting_approval") this.state = "running";
     this.transport?.write(interruptLine(this.nextControlId()));
+  }
+
+  /**
+   * Until the start-up scripts have ended Claude Code answers no interrupt, and Claude has
+   * not seen the message (03 §4). So that process goes, and another gets ready.
+   */
+  private stopStarting(): void {
+    const starting = this.transport;
+    this.transport = undefined;
+    this.asked?.finish();
+    this.state = "idle";
+    this.endTurn({ kind: "turn_end", outcome: "stopped" });
+    this.leaving = starting?.kill().then(() => {
+      if (this.state === "idle") this.warm();
+    });
   }
 
   setMode(mode: PermissionMode): void {
@@ -171,7 +197,7 @@ export class Session implements ChatSession {
       this.endTurn({ kind: "turn_end", outcome: "stopped" });
     }
     this.state = "stopped";
-    await transport?.kill();
+    await Promise.all([transport?.kill(), this.leaving]);
   }
 
   private open(): ProcessTransport {
@@ -180,6 +206,7 @@ export class Session implements ChatSession {
     this.asked = undefined;
     this.stderr = "";
     this.hasSeenInit = false;
+    this.scripts = { done: 0, total: 0 };
     this.isSessionLost = false;
     transport.onLine((line) => {
       if (this.transport === transport) this.receive(line);
@@ -200,6 +227,15 @@ export class Session implements ChatSession {
     switch (message.kind) {
       case "init":
         this.initialised();
+        break;
+      case "startup_script":
+        this.scripts = message.isDone
+          ? { ...this.scripts, done: this.scripts.done + 1 }
+          : { ...this.scripts, total: this.scripts.total + 1 };
+        this.reportScripts();
+        break;
+      case "answer_complete":
+        this.setStatus("finishing");
         break;
       case "mode":
         this.modeReported(message.mode);
@@ -251,6 +287,14 @@ export class Session implements ChatSession {
       default:
         message satisfies never;
     }
+  }
+
+  /** Only while they are what the user waits for. */
+  private reportScripts(): void {
+    if (this.state !== "starting" || this.hasSeenInit) return;
+    const { scripts } = this;
+    if (scripts.total === 0) return;
+    this.emit({ kind: "status", status: "starting", scripts });
   }
 
   private initialised(): void {
@@ -305,7 +349,12 @@ export class Session implements ChatSession {
     }
     const { reason } = decision;
     this.deniedCalls.add(toolUseId);
-    this.transport?.write(denyLine(requestId, reason ?? DENIED));
+    this.transport?.write(
+      denyLine(
+        requestId,
+        reason === undefined ? DENIED : DENIED_SAYING + reason,
+      ),
+    );
     this.emit({
       kind: "approval_answer",
       requestId,

@@ -1,4 +1,9 @@
-import type { Attachment, ChatEvent, ChatStatus } from "../../shared/chat";
+import type {
+  Attachment,
+  ChatEvent,
+  ChatStatus,
+  Scripts,
+} from "../../shared/chat";
 import type { AppErrorCode } from "../../shared/errors";
 
 export type Item = { readonly id: number } & (
@@ -39,6 +44,7 @@ export type Item = { readonly id: number } & (
   | {
       readonly kind: "approval";
       readonly requestId: string;
+      readonly toolUseId: string;
       readonly toolName: string;
       readonly input: Readonly<Record<string, unknown>>;
       readonly canAlwaysAllow: boolean;
@@ -49,6 +55,8 @@ export type Item = { readonly id: number } & (
 export interface ChatView {
   readonly items: readonly Item[];
   readonly status: ChatStatus;
+  /** The start-up scripts being waited for (F3). */
+  readonly scripts?: Scripts | undefined;
   readonly lastUserText: string;
 }
 
@@ -144,7 +152,7 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
     case "assistant_text":
       return write(view, event.messageId, () => event.text, false, event.at);
     case "status":
-      return { ...view, status: event.status };
+      return { ...view, status: event.status, scripts: event.scripts };
     case "turn_end":
       return endTurn(view, event);
     case "notice":
@@ -157,6 +165,7 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
       return add(view, {
         kind: "approval",
         requestId: event.requestId,
+        toolUseId: event.toolUseId,
         toolName: event.toolName,
         input: event.input,
         canAlwaysAllow: event.canAlwaysAllow,

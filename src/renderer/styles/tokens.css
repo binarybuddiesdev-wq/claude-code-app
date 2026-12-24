@@ -31,6 +31,7 @@
   /* Behind button text: the accent itself is too light for it in dark (05 §7). */
   --accent-fill: #a94f31;
   --danger: #b53333;
+  --added: #1f7a34;
   --diff-add-bg: #e3f2e1;
   --diff-del-bg: #fbe4e2;
   --syntax-keyword: #8a3b9c;
@@ -69,6 +70,7 @@
     --accent: #c6613f;
     --accent-fill: #b1532f;
     --danger: #e65056;
+    --added: #6cc27a;
     --diff-add-bg: #1e3a24;
     --diff-del-bg: #45201f;
     --syntax-keyword: #d19ae0;

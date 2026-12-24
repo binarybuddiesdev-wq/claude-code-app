@@ -49,6 +49,11 @@ export interface Catalog {
   }[];
   readonly defaultModel?: string;
   readonly defaultEffort?: EffortLevel;
+  /** For the slash menu (F23). */
+  readonly commands?: readonly {
+    readonly name: string;
+    readonly description: string;
+  }[];
 }
 
 export const ApprovalDecisionSchema = z.discriminatedUnion("behavior", [
@@ -73,6 +78,11 @@ export const AttachmentSchema = z.object({
   thumbnail: z.string().optional(),
 });
 export type Attachment = z.infer<typeof AttachmentSchema>;
+
+const ScriptsSchema = z
+  .object({ done: z.number(), total: z.number() })
+  .readonly();
+export type Scripts = z.infer<typeof ScriptsSchema>;
 
 const ToolInputSchema = z.record(z.string(), z.unknown());
 
@@ -137,8 +147,12 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
       "thinking",
       "responding",
       "waiting_approval",
+      /** The answer is complete; closing scripts still run. */
+      "finishing",
       "idle",
     ]),
+    /** While starting: how far the start-up scripts of the user's plugins are. */
+    scripts: ScriptsSchema.optional(),
   }),
   z.object({
     kind: z.literal("notice"),

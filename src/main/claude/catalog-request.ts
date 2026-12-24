@@ -8,6 +8,7 @@ export class CatalogRequest {
   readonly result: Promise<Catalog>;
   private resolve: (catalog: Catalog) => void = () => undefined;
   private models: Extract<Answer, { kind: "models" }>["models"] | undefined;
+  private commands: Catalog["commands"];
   private applied: Extract<Answer, { kind: "applied" }> | undefined;
 
   /** `isDefault` says which of the applied values were Claude Code's own choice. */
@@ -20,8 +21,10 @@ export class CatalogRequest {
   }
 
   receive(answer: Answer): void {
-    if (answer.kind === "models") this.models = answer.models;
-    else this.applied = answer;
+    if (answer.kind === "models") {
+      this.models = answer.models;
+      this.commands = answer.skills;
+    } else this.applied = answer;
     if (this.models !== undefined && this.applied !== undefined) this.finish();
   }
 
@@ -40,6 +43,7 @@ export class CatalogRequest {
         effortLevels,
         ...(isOlder === undefined ? {} : { isOlder }),
       })),
+      ...(this.commands === undefined ? {} : { commands: this.commands }),
       ...(model && name !== undefined ? { defaultModel: name } : {}),
       ...(effort && this.applied?.effort !== undefined
         ? { defaultEffort: this.applied.effort }

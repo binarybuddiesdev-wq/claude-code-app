@@ -347,10 +347,12 @@ export function createInventoryReader(
       return done.ok ? ok(undefined) : done;
     },
     async warm() {
-      // One after another, so starting the app stays light.
-      await askInstalled();
-      await askReported();
-      await askAvailable();
+      const kept = await deps.cache.read();
+      // One after another, and only what is missing: each takes the PC's time from a chat.
+      if (kept.usage === undefined) await askUsage();
+      if (kept.installed === undefined) await askInstalled();
+      if (kept.reported === undefined) await askReported();
+      if (kept.available === undefined) await askAvailable();
     },
     async dispose() {
       quitting.abort();

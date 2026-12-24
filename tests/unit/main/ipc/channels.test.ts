@@ -79,7 +79,9 @@ function setup() {
     usage: () => Promise.resolve(ok({ plan: null, limits: [], asOf: "" })),
     dispose: () => Promise.resolve(),
   };
-  registerPluginChannels(handle, inventory, new FakeDialogs());
+  registerPluginChannels(handle, inventory, new FakeDialogs(), () =>
+    Promise.resolve(),
+  );
   registerScheduleChannels(
     handle,
     new ScheduleService({

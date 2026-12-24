@@ -511,6 +511,27 @@ describe("starting Claude Code ahead (02 §3)", () => {
     expect(creates(api)).toHaveLength(before + 1);
   });
 
+  it("starts the next one when a reply ends, and New holds on to it", async () => {
+    const { user, api } = await chatting();
+    const before = creates(api).length;
+    act(() => {
+      api.emit({ kind: "turn_end", outcome: "done" });
+    });
+    await waitFor(() => {
+      expect(creates(api)).toHaveLength(before + 1);
+    });
+
+    act(() => {
+      api.emit({ kind: "turn_end", outcome: "done" });
+    });
+    await user.click(button("New"));
+
+    expect(creates(api).slice(before)).toEqual([
+      `chats.create ${FOLDER.folderId}`,
+      `chats.create ${FOLDER.folderId} held`,
+    ]);
+  });
+
   it("tries again when starting ahead failed", async () => {
     const api = new FakeApi();
     api.createResult = err("CLAUDE_NOT_FOUND", "gone");
@@ -682,6 +703,7 @@ describe("approvals (F4, S23, S25, S26)", () => {
     emit({ kind: "approval_answer", requestId: "r1", decision: "allow" });
 
     expect(screen.queryByRole("group", { name: /^Allow Claude/ })).toBeNull();
+    // No step for it is shown here, as for a sub-agent's request.
     expect(screen.getByRole("log").textContent).toContain("Allowed: Bash");
   });
 
@@ -760,8 +782,8 @@ describe("while Claude works", () => {
       },
     );
 
-    expect(log()).toContain("Used Bash");
-    expect(log()).toContain("git status");
+    expect(log()).toContain("Rangit status");
+    fireEvent.click(screen.getByText("Ran"));
     expect(log()).toContain("<b>clean</b>");
     expect(log()).toContain("Failed");
   });
@@ -795,7 +817,7 @@ describe("typing effect (F2)", () => {
       drawn += 1;
     }
 
-    expect(drawn).toBeGreaterThan(20);
+    expect(drawn).toBeGreaterThan(10);
     expect(log()).toContain(text);
     expect(button("Copy message")).toBeDefined();
   });
@@ -947,28 +969,39 @@ describe("activity rows (F3)", () => {
     const { emit } = await chatting();
 
     emit(call("t1", "Bash", { command: "git status\ngit log" }));
-    expect(summaries()).toEqual(["Running Bashgit status"]);
+    expect(summaries()).toEqual(["Runninggit status"]);
 
     emit(result("t1"));
-    expect(summaries()).toEqual(["Used Bashgit status"]);
+    expect(summaries()).toEqual(["Rangit status"]);
   });
 
   it.each([
-    ["Read", { file_path: "C:\\dev\\app\\main.ts" }, "main.ts"],
-    ["Grep", { pattern: "TODO", path: "src" }, "TODO"],
+    ["Read", { file_path: "C:\\dev\\app\\main.ts" }, "Readmain.ts"],
+    ["Grep", { pattern: "TODO", path: "src" }, "Searched forTODO"],
     [
       "Read",
       { file_path: "C:\\x\\33333333-3333-4333-8333-333333333333-a.txt" },
-      "a.txt",
+      "Reada.txt",
     ],
-    ["WebFetch", { url: "https://example.com/a" }, "https://example.com/a"],
-    ["mcp__x__y", { id: 4 }, ""],
+    ["WebFetch", { url: "https://example.com/a" }, "Readhttps://example.com/a"],
+    ["mcp__my_docs__find_page", { id: 4 }, "Usedfind page (my docs)"],
+    ["Bash", { command: 'cd "C:/dev/my app" && pnpm test' }, "Ranpnpm test"],
+    [
+      "Bash",
+      { command: "pnpm test", description: "Run the tests" },
+      "RanRun the tests",
+    ],
+    [
+      "Edit",
+      { file_path: "a.ts", old_string: "a\nb", new_string: "a\nc\nd" },
+      "Editeda.ts+2 −1",
+    ],
   ])("summarises %s", async (toolName, input, summary) => {
     const { emit } = await chatting();
 
     emit(call("t1", toolName, input), result("t1"));
 
-    expect(summaries()).toEqual([`Used ${toolName}${summary}`]);
+    expect(summaries()).toEqual([summary]);
   });
 
   it("marks a denied step with a word, and shows thinking folded", async () => {
@@ -980,7 +1013,131 @@ describe("activity rows (F3)", () => {
       result("t1", true),
     );
 
-    expect(summaries()).toEqual(["Thinking", "Used Writea · Denied"]);
+    expect(summaries()).toEqual(["Thinking", "Wrotea · Denied"]);
+  });
+});
+
+describe("what a step holds (F3)", () => {
+  const log = () => screen.getByRole("log").textContent;
+  const step = (
+    id: string,
+    toolName: string,
+    input: Record<string, unknown>,
+    content = "",
+    isError = false,
+  ): ChatEvent[] => [
+    { kind: "tool_call", toolUseId: id, toolName, input },
+    { kind: "tool_result", toolUseId: id, content, isError, denied: false },
+  ];
+  const says = (text: string): ChatEvent => ({
+    kind: "assistant_text",
+    messageId: text,
+    text,
+  });
+
+  it("opens an edit as a diff, and a command with its output", async () => {
+    const { emit, user } = await chatting();
+    emit(
+      ...step(
+        "t1",
+        "Edit",
+        { file_path: "C:\\a.ts", old_string: "one", new_string: "two" },
+        "updated",
+      ),
+      ...step("t2", "Bash", { command: "ls" }, "a.ts"),
+    );
+
+    await user.click(screen.getByText("Edited"));
+    const rows = screen.getAllByRole("row").map((row) => row.textContent);
+    expect(rows).toEqual(["-one", "+two"]);
+    expect(log()).not.toContain("old_string");
+    await user.click(screen.getByText("Ran"));
+    expect(log()).toContain("lsa.ts");
+  });
+
+  it("cuts a very long output until asked for all of it (05 §6)", async () => {
+    const { emit, user } = await chatting();
+    const lines = Array.from({ length: 300 }, (_, at) => `line${String(at)};`);
+    emit(...step("t1", "Bash", { command: "ls" }, lines.join("\n")));
+
+    await user.click(screen.getByText("Ran"));
+    expect(log()).not.toContain("line299;");
+    await user.click(button("Show all 300 lines"));
+
+    expect(log()).toContain("line299;");
+  });
+
+  it("folds a long run once Claude moves on, and says what failed", async () => {
+    const { emit, user } = await chatting();
+    emit(
+      ...step("t1", "Bash", { command: "ls" }),
+      ...step("t2", "Edit", {
+        file_path: "a",
+        old_string: "",
+        new_string: "b",
+      }),
+      ...step("t3", "Edit", {
+        file_path: "a",
+        old_string: "",
+        new_string: "c",
+      }),
+      ...step("t4", "Bash", { command: "nope" }, "not found", true),
+    );
+    // Still at it: everything stays in view.
+    expect(log()).toContain("nope");
+
+    emit(says("Done."));
+
+    expect(log()).toContain("Ran 2 commands, edited a file· 1 failed");
+    expect(log()).not.toContain("nope");
+    await user.click(screen.getByText("Ran 2 commands, edited a file"));
+    expect(log()).toContain("nope");
+  });
+
+  it("keeps the steps in view while one waits for an answer (F4)", async () => {
+    const { emit } = await chatting();
+    emit(
+      ...step("t1", "Bash", { command: "one" }),
+      ...step("t2", "Bash", { command: "two" }),
+      ...step("t3", "Bash", { command: "three" }),
+      {
+        kind: "tool_call",
+        toolUseId: "t4",
+        toolName: "Bash",
+        input: { command: "four" },
+      },
+      {
+        kind: "approval_request",
+        requestId: "r1",
+        toolUseId: "t4",
+        toolName: "Bash",
+        input: { command: "four" },
+        canAlwaysAllow: false,
+      },
+    );
+    expect(log()).toContain("Ranthree");
+    expect(screen.getByRole("group", { name: /^Allow Claude/ })).toBeDefined();
+
+    emit({ kind: "approval_answer", requestId: "r1", decision: "allow" });
+
+    // The step itself says the rest.
+    expect(log()).not.toContain("Allowed");
+  });
+
+  it("offers Copy under the answer, not under what is said between steps", async () => {
+    const { emit } = await chatting();
+    emit(
+      { kind: "status", status: "responding" },
+      says("Let me look."),
+      ...step("t1", "Bash", { command: "ls" }),
+      says("All good."),
+    );
+    expect(screen.queryByRole("button", { name: "Copy message" })).toBeNull();
+
+    emit({ kind: "status", status: "finishing" });
+    expect(
+      screen.getAllByRole("button", { name: "Copy message" }),
+    ).toHaveLength(1);
   });
 });
 
@@ -1761,13 +1918,13 @@ describe("Focus view (F26)", () => {
     const log = screen.getByRole("log");
     const box = screen.getByRole("textbox", { name: "Message" });
     emit({ kind: "turn_end", outcome: "done" });
-    expect(log.textContent).toContain("Bash");
+    expect(log.textContent).toContain("dir");
 
     await user.type(box, "/focus on{Enter}");
-    expect(log.textContent).not.toContain("Bash");
+    expect(log.textContent).not.toContain("dir");
 
     await user.type(box, "/focus off{Enter}");
-    expect(log.textContent).toContain("Bash");
+    expect(log.textContent).toContain("dir");
   });
 });
 

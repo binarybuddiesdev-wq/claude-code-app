@@ -33,6 +33,7 @@ async function add(isConfirmed: boolean) {
     },
     inventory,
     dialogs,
+    () => Promise.resolve(),
   );
   const answer = await handler?.(connector("docs"));
   return { answer, added, dialogs };
@@ -107,6 +108,7 @@ async function change(action: "install" | "update", isConfirmed: boolean) {
     },
     inventory,
     dialogs,
+    () => Promise.resolve(),
   );
   await handler?.({ kind: "plugin", action, id: "other@market" });
   return { changed, dialogs };

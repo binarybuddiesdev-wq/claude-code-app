@@ -40,6 +40,12 @@
   margin: 0 0 20px;
 }
 
+/* The column's gap is the space to what follows. */
+.assistant > :last-child,
+.streaming > :last-child {
+  margin-bottom: 0;
+}
+
 .assistant h1,
 .assistant h2,
 .assistant h3,
@@ -238,11 +244,20 @@
 }
 
 /* A run of steps reads as one block (05 §5): 2px apart, not the column's gap. */
-.step + .step {
+.column > .step + .step {
   margin-top: -22px;
 }
 
-.step summary {
+.group {
+  color: var(--text-muted);
+}
+
+.group > summary {
+  margin: 0 16px;
+}
+
+.step summary,
+.group > summary {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -264,11 +279,13 @@
   flex: none;
 }
 
-.step summary svg:last-child {
+.step summary svg:last-child,
+.group > summary svg {
   transform: rotate(-90deg);
 }
 
-.step[open] summary svg:last-child {
+.step[open] summary svg:last-child,
+.group[open] > summary svg {
   transform: none;
 }
 
@@ -279,9 +296,21 @@
 .summary {
   min-width: 0;
   overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: var(--code-size, 13px);
   text-overflow: ellipsis;
+}
+
+.lines {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.plus {
+  color: var(--added);
+}
+
+.minus {
+  color: var(--danger);
 }
 
 .spinner {
@@ -316,7 +345,14 @@
   white-space: pre-wrap;
 }
 
-.panel pre + pre {
+.panel button {
+  width: 100%;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.panel pre + pre,
+.panel table + pre {
   border-top: 1px solid var(--border);
 }
 

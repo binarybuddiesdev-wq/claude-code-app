@@ -98,10 +98,11 @@ Allow:
   "response":{"behavior":"allow","updatedInput":{ ...the request's input, unchanged... }}}}
 ```
 
-Deny:
+Deny. The reason the user gave follows a sentence saying that the user wrote it; sent bare,
+Claude took it for a fault of the tool and did not follow it (2.1.358, seen 2026-12-24):
 ```json
 {"type":"control_response","response":{"subtype":"success","request_id":"<id from request>",
-  "response":{"behavior":"deny","message":"User denied this action."}}}
+  "response":{"behavior":"deny","message":"The user denied this action."}}}
 ```
 
 "Always allow in this chat" (**Tested, 2.1.355**): allow as above and add
@@ -129,6 +130,10 @@ Reply: `control_response` with `subtype: "success"`, then a `user` message conta
 **2.1.355:** with stdin left open the process stays alive and takes the next message.
 The reply to the interrupt is `{"still_queued":[]}`, and the partial text arrives as a
 normal `assistant` message.
+
+**2.1.358:** an interrupt sent before the first `init` is acted on only when every start-up
+script has ended (33 s in one test). The app therefore ends that process, which has not
+worked on the message yet, and starts another under the same session id.
 
 Any other `control_request` from the CLI, and a `can_use_tool` the app cannot read, is
 answered so the CLI does not wait for ever:
@@ -168,6 +173,7 @@ Seen in testing. Ignore every field not listed.
 |---|---|---|
 | `system` / `init` | Start of every turn (not only the first) | `session_id`, `model`, `permissionMode`, `cwd`, `claude_code_version`, `slash_commands` |
 | `system` / `status` | State changes | `status` (e.g. `requesting`) |
+| `system` / `hook_started`, `hook_response` | A start-up script (hook) of a plugin or the user began, or ended | `hook_event`; only `SessionStart` was seen without `--include-hook-events` |
 | `system` / `thinking_tokens` | While thinking | `estimated_tokens` |
 | `stream_event` | Partial output | `event` (see §6), `parent_tool_use_id` |
 | `assistant` | A complete assistant message | `message.id`, `message.model`, `message.content[]` (blocks: `text`, `thinking`, `tool_use` with `id`, `name`, `input`), `parent_tool_use_id` |
@@ -183,6 +189,11 @@ Seen in testing. Ignore every field not listed.
 - `parent_tool_use_id` is non-null for messages produced inside a sub-agent. First
   release: show the sub-agent's Task step as one activity row and do not render its
   inner messages.
+- **Tested, 2.1.358:** no message is worked on until every `SessionStart` script has ended,
+  and `initialize` is answered only then too. With no plugins the first word came after 3.5 s,
+  with 6 scripts after about 16 s, all of the difference being the scripts.
+- After the last text, `message_delta` has `delta.stop_reason: "end_turn"`; `result`
+  follows once the closing scripts (`Stop` hooks) have ended, 3 to 6 s later with plugins.
 - A turn is over only when `result` arrives or the process exits.
 
 ## 6. Streaming events

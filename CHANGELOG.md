@@ -12,14 +12,27 @@ released yet.
 - Modes, model and effort pickers, slash commands and the Focus transcript view.
 - Chat history, search, projects, scheduled messages and incognito chats.
 - Sections: headings of your own that group chats in the sidebar.
+- Writing the next message while Claude is still working.
 - Attachments by button, drag and drop, or paste.
 - Plugins, connectors, marketplaces and skills.
 - Settings, including usage, account, folders, reply language and Code settings.
 - One window per chat ("Open in new window") and chat links ("Copy link").
 - Per-user Windows installer.
 
+### Changed
+
+- The first reply comes much sooner: the app starts no other Claude Code process while a
+  chat is starting, and "New" finds one ready after a reply.
+- Steps read in plain words, an edit opens as a diff, and a finished run of steps folds
+  into one line.
+- "Starting…" says when it waits for plugins' scripts, and "Finishing…" when only they
+  still run.
+- The `/` list has the commands of the chat's own folder.
+
 ### Fixed
 
+- Stop works at once while Claude Code is still starting.
+- Claude follows the reason given with Deny instead of taking it for an error.
 - A chat's menu in the sidebar is no longer cut off at the top of the list.
 
 ### Security

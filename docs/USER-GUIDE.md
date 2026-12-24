@@ -19,6 +19,16 @@ choose "More info", then "Run anyway".
 - Attach with the plus button, by dropping files on the window or by pasting a picture:
   10 files at most, 5 MB per image, 20 MB per other file.
 
+While Claude works you can already write the next message: it waits above the box and is sent
+when the reply ends. The pencil puts it back in the box, × removes it, and Stop gives all of
+them back.
+
+Each step says what Claude did. Click it to see the change or the output. When Claude has
+moved on, a long run of steps folds into one line; click that to see them.
+
+"Starting…" can take many seconds the first time: Claude Code runs the start-up scripts of
+your plugins before it reads your message.
+
 ## Sections
 
 A section is a heading of your own in the sidebar. Choose "Move to section" in a chat's "⋯"

@@ -59,14 +59,15 @@ function setup() {
     signals.push(signal);
     return Promise.resolve(args.includes("--available") ? AVAILABLE : LIST);
   };
+  const cache = createPluginCache(
+    join(mkdtempSync(join(tmpdir(), "plugins-")), "plugin-cache.json"),
+  );
   const reader = createInventoryReader({
     locator: new FakeLocator(),
     workspace: new FakeWorkspace(),
     timers,
     clock: { now: () => new Date("2026-12-23T10:00:00Z") },
-    cache: createPluginCache(
-      join(mkdtempSync(join(tmpdir(), "plugins-")), "plugin-cache.json"),
-    ),
+    cache,
     factoryFor: () => (start) => {
       const transport = factory(start);
       begin();
@@ -82,7 +83,7 @@ function setup() {
     if (transport === undefined) throw new Error("no process");
     return transport;
   };
-  return { reader, timers, cli, ran, signals };
+  return { reader, timers, cli, ran, signals, cache };
 }
 
 const change = (action: "disable" | "install", id: string) =>
@@ -183,6 +184,19 @@ describe("the installed inventory (F20)", () => {
       ok: true,
       value: [{ id: "new@b", installs: 3 }],
     });
+  });
+
+  it("asks ahead only for what was never kept", async () => {
+    const { reader, ran, cache } = setup();
+    await cache.write({
+      usage: { plan: null, limits: [], asOf: "2026-01-01T00:00:00.000Z" },
+      reported: { skills: [], connectors: [] },
+      installed: [],
+    });
+
+    await reader.warm();
+
+    expect(ran).toEqual(["plugin list --json --available"]);
   });
 
   it("changes only what it listed, with its own scope (S16)", async () => {

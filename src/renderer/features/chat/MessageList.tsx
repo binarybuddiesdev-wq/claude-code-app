@@ -1,9 +1,11 @@
 import { Announcer } from "./Announcer";
+import { answers, blocksOf, withoutAnswered } from "./blocks";
+import { StepGroup } from "./StepGroup";
 import type { Preferences } from "../../../shared/preferences";
 import type { ReadFile } from "../approvals/FileChange";
 import type { ApprovalDecision } from "../../../shared/chat";
 import { useEffect, useRef, useState } from "react";
-import type { ChatStatus } from "../../../shared/chat";
+import type { ChatStatus, Scripts } from "../../../shared/chat";
 import type { Item } from "../../stores/apply-event";
 import type { Copy } from "../../ui/CopyButton";
 import { Icon } from "../../ui/icons";
@@ -17,6 +19,7 @@ const NEAR_BOTTOM = 40;
 export function MessageList(props: {
   readonly items: readonly Item[];
   readonly status: ChatStatus;
+  readonly scripts?: Scripts | undefined;
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   readonly onEdit: (text: string) => void;
@@ -49,12 +52,17 @@ export function MessageList(props: {
     };
   }, [isFollowing]);
 
+  const items = withoutAnswered(props.items);
   const shown =
     props.view === "focus"
-      ? props.items.filter(
-          (item) => item.kind !== "tool" && item.kind !== "thinking",
-        )
-      : props.items;
+      ? items.filter((item) => item.kind !== "tool" && item.kind !== "thinking")
+      : items;
+  // Verbose shows every step, so nothing is folded away in it (F26).
+  const blocks =
+    props.view === "verbose"
+      ? shown.map((item) => ({ id: item.id, item }))
+      : blocksOf(shown);
+  const ends = answers(items, props.status);
 
   const oldestOpen = props.items.find(
     (item) => item.kind === "approval" && item.decision === undefined,
@@ -72,6 +80,32 @@ export function MessageList(props: {
     lastSaid?.kind === "user" && lastSaid.attachments === undefined
       ? props.items.findLast((item) => item.kind === "assistant")
       : undefined;
+
+  const draw = (item: Item) => (
+    <Message
+      key={item.id}
+      isOpen={
+        item.kind === "tool"
+          ? props.view === "verbose"
+          : props.view === "verbose" || props.view === "thinking"
+      }
+      item={item}
+      isActive={item.id === oldestOpen?.id}
+      onOpenLink={props.onOpenLink}
+      onRetry={props.onRetry}
+      canRetry={lastSaid?.kind === "user" && lastSaid.attachments === undefined}
+      // Not while a reply is on its way: nothing can be sent then.
+      hasActions={ends.has(item.id)}
+      isLatest={
+        props.status === "idle" &&
+        (item.id === lastSaid?.id || item.id === lastReply?.id)
+      }
+      onEdit={props.onEdit}
+      onCopy={props.onCopy}
+      onAnswer={props.onAnswer}
+      readFile={props.readFile}
+    />
+  );
 
   return (
     <div
@@ -93,33 +127,23 @@ export function MessageList(props: {
         // Typed-out text would be read piece by piece; the announcer says it once.
         aria-live="off"
       >
-        {shown.map((item) => (
-          <Message
-            key={item.id}
-            isOpen={
-              item.kind === "tool"
-                ? props.view === "verbose"
-                : props.view === "verbose" || props.view === "thinking"
-            }
-            item={item}
-            isActive={item.id === oldestOpen?.id}
-            onOpenLink={props.onOpenLink}
-            onRetry={props.onRetry}
-            canRetry={
-              lastSaid?.kind === "user" && lastSaid.attachments === undefined
-            }
-            // Not while a reply is on its way: nothing can be sent then.
-            isLatest={
-              props.status === "idle" &&
-              (item.id === lastSaid?.id || item.id === lastReply?.id)
-            }
-            onEdit={props.onEdit}
-            onCopy={props.onCopy}
-            onAnswer={props.onAnswer}
-            readFile={props.readFile}
-          />
-        ))}
-        <Working status={props.status} last={shown.at(-1)} />
+        {blocks.map((block) =>
+          "item" in block ? (
+            draw(block.item)
+          ) : (
+            <StepGroup
+              key={`run-${String(block.id)}`}
+              tools={block.steps.filter((step) => step.kind === "tool")}
+            >
+              {block.steps.map(draw)}
+            </StepGroup>
+          ),
+        )}
+        <Working
+          status={props.status}
+          last={shown.at(-1)}
+          scripts={props.scripts}
+        />
       </div>
       <Announcer items={props.items} />
       {!isFollowing && (

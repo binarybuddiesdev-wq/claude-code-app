@@ -19,6 +19,9 @@ import type { PermissionUpdate } from "./always-allow";
 
 export type CliMessage =
   | { readonly kind: "init" }
+  /** A start-up script of a plugin or the user began, or ended. */
+  | { readonly kind: "startup_script"; readonly isDone: boolean }
+  | { readonly kind: "answer_complete" }
   | { readonly kind: "mode"; readonly mode: PermissionMode }
   | { readonly kind: "thinking" }
   | { readonly kind: "message_start"; readonly messageId: string }
@@ -100,8 +103,13 @@ const User = z.object({
     content: z.union([z.string(), z.array(z.unknown())]),
   }),
 });
+const Hook = z.object({ hook_event: z.literal("SessionStart") });
 const StreamEvent = z.object({
   event: z.discriminatedUnion("type", [
+    z.object({
+      type: z.literal("message_delta"),
+      delta: z.object({ stop_reason: z.string().nullish() }),
+    }),
     z.object({
       type: z.literal("message_start"),
       message: z.object({ id: z.string() }),
@@ -223,6 +231,12 @@ function parseSystem(subtype: string | undefined, json: unknown): CliMessage {
   if (status !== undefined) {
     return { kind: "mode", mode: status.permissionMode };
   }
+  if (
+    (subtype === "hook_started" || subtype === "hook_response") &&
+    Hook.safeParse(json).success
+  ) {
+    return { kind: "startup_script", isDone: subtype === "hook_response" };
+  }
   if (subtype === "thinking_tokens") return { kind: "thinking" };
   return ignored(`system/${subtype ?? ""}`);
 }
@@ -311,6 +325,11 @@ function parseStream(json: unknown): CliMessage {
   const { event } = parsed.data;
   if (event.type === "message_start") {
     return { kind: "message_start", messageId: event.message.id };
+  }
+  if (event.type === "message_delta") {
+    return event.delta.stop_reason === "end_turn"
+      ? { kind: "answer_complete" }
+      : ignored("stream_event/message_delta");
   }
   const { type, text } = event.delta;
   if (type === "text_delta" && text !== undefined) {

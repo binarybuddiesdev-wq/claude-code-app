@@ -14,6 +14,8 @@ export function registerPluginChannels(
   handle: Handle,
   inventory: InventoryReader,
   dialogs: Pick<Dialogs, "confirm">,
+  /** A process already started still has the old ones. */
+  onChanged: () => Promise<void>,
 ): void {
   handle(CHANNELS.pluginsList, ReportedRequestSchema, ({ isFresh }) =>
     inventory.installed(isFresh),
@@ -34,7 +36,9 @@ export function registerPluginChannels(
       });
       if (!isConfirmed) return ok(undefined);
     }
-    return inventory.change(change);
+    const changed = await inventory.change(change);
+    await onChanged();
+    return changed;
   });
   handle(CHANNELS.accountGet, NoRequestSchema, () => inventory.account());
   handle(CHANNELS.usageGet, ReportedRequestSchema, ({ isFresh }) =>
@@ -58,6 +62,7 @@ export function registerPluginChannels(
     );
     if (!isConfirmed) return ok(false);
     const added = await inventory.add(addition);
+    await onChanged();
     return added.ok ? ok(true) : added;
   });
 }

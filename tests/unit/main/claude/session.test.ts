@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Session } from "../../../../src/main/claude/session";
 import type { SessionStart } from "../../../../src/main/ports";
 import type { ChatEvent } from "../../../../src/shared/chat";
@@ -209,6 +209,50 @@ describe("Session events", () => {
       messageId: "m1",
       text: "b",
     });
+  });
+
+  it("says how far the start-up scripts are, also those before the message (F3)", () => {
+    const { session, cli, events } = setup();
+    const script = (subtype: string, event = "SessionStart") => {
+      cli().say({ type: "system", subtype, hook_event: event });
+    };
+    session.warm();
+    script("hook_started");
+    script("hook_started");
+    script("hook_response");
+    expect(events).toEqual([]);
+
+    session.send(hello);
+    script("hook_response");
+    cli().say(INIT);
+    script("hook_started");
+    script("hook_started", "Stop");
+
+    const counts = events.flatMap((event) =>
+      event.kind === "status" && event.scripts !== undefined
+        ? [event.scripts]
+        : [],
+    );
+    expect(counts).toEqual([
+      { done: 1, total: 2 },
+      { done: 2, total: 2 },
+    ]);
+  });
+
+  it("is finishing once the answer is complete, not between steps", () => {
+    const { cli, kinds } = running();
+    const stops = (reason: string | null) => {
+      cli().say({
+        type: "stream_event",
+        event: { type: "message_delta", delta: { stop_reason: reason } },
+      });
+    };
+    stops("tool_use");
+    expect(kinds()).not.toContain("status:finishing");
+    stops("end_turn");
+    expect(kinds().at(-1)).toBe("status:finishing");
+    cli().say(RESULT);
+    expect(kinds().at(-1)).toBe("status:idle");
   });
 
   it("logs only the label of a line it ignores", () => {
@@ -472,6 +516,33 @@ describe("Session controls", () => {
     cli().exit({ code: 1, signal: null });
 
     expect(events.at(-2)).toEqual({ kind: "turn_end", outcome: "stopped" });
+  });
+
+  it("stops at once while still starting, and gets another process ready", async () => {
+    const { session, cli, kinds, started } = setup();
+    session.send(hello);
+
+    session.stop();
+
+    expect(kinds().slice(-2)).toEqual(["turn_end", "status:idle"]);
+    expect(cli().isKilled).toBe(true);
+    await vi.waitFor(() => {
+      expect(started).toHaveLength(2);
+    });
+    // Claude never had the message, so there is nothing to resume.
+    expect(cli().start).toEqual(start);
+    expect(session.send(hello).ok).toBe(true);
+    expect(started).toHaveLength(2);
+  });
+
+  it("starts nothing after a stop when the chat goes meanwhile (S22)", async () => {
+    const { session, started } = setup();
+    session.send(hello);
+
+    session.stop();
+    await session.dispose();
+
+    expect(started.map((each) => each.isKilled)).toEqual([true]);
   });
 
   it("does nothing on stop when no turn is running", () => {

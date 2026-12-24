@@ -52,8 +52,18 @@ const api: Api = {
     delete: (sectionId) => call(CHANNELS.sectionsDelete, { sectionId }),
   },
   chats: {
-    create: (folderId, projectId = null, isIncognito = false) =>
-      call(CHANNELS.chatsCreate, { folderId, projectId, isIncognito }),
+    create: (
+      folderId,
+      projectId = null,
+      isIncognito = false,
+      heldChatId = null,
+    ) =>
+      call(CHANNELS.chatsCreate, {
+        folderId,
+        projectId,
+        isIncognito,
+        heldChatId,
+      }),
     send: (chatId, text, attachmentIds) =>
       call(CHANNELS.chatsSend, { chatId, text, attachmentIds }),
     list: () => call(CHANNELS.chatsList),

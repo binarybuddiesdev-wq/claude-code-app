@@ -20,7 +20,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | F1 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | F2 | ui, chat, reducer, `reveal` (typing effect), `renderer/drafts` and e2e `drafts` (unsent text) |
 | F4 | ui, chat, reducer, svc (Allow once and Deny; diff view and Always allow: Phase 3) |
-| F3 | ui, reducer |
+| F3 | component (rows, diff, long output, folding, start-up and closing scripts), reducer, `claude/session` (script counts, finishing) |
 | F5 | ui, svc, `store/settings-store`, channels, args, session |
 | F10 | ui, svc, `store/settings-store`, channels, args |
 | F6 | ui, chat, reducer, bridge `session`, contract |
@@ -40,6 +40,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | A6 | none yet: Phase 5 |
 | F8, S38, S40 (store) | `store/chat-store` |
 | 02 §3 process limits | `claude/manager` |
+| 02 §3 waiting chat | `services` (used again only while it fits, dropped when a plugin changes), component (started when a reply ends, held by New), `claude/inventory` (asks ahead only for what was never kept) |
 | F9 history, resume, delete | svc (`ChatService`, `ChatHistory`), channels |
 | F8 sidebar, F9 read-only view | ui, `renderer/chat-groups` |
 | F7, S31 to S33 | `attachments/files`, session, svc, channels, ui |
@@ -143,6 +144,8 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F13, F24 | ui (sections, name greeting, send key, Escape after Delete all), channels, `store/settings-store` |
 | F25 | `claude/inventory` (only limits are read), channels, `usage-text`, component, e2e `settings` |
 | F15 | `model-order`, `catalog-cache` |
+| F6 while starting | `claude/session` (ends at once, another process gets ready, nothing left at quit) |
+| F35 | component `queue` (sent after the reply, also in another chat; edit, remove, taken back after Stop), e2e `chat` |
 | F23 | `app-commands`, component, e2e `settings` |
 | F29 | `arrange`, component, e2e `sidebar` |
 | F30 | `data-service`, `data-files`, `background`, e2e `background` |

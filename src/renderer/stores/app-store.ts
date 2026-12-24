@@ -27,6 +27,7 @@ import type {
 } from "../../shared/ipc";
 import type { Section } from "../../shared/sections";
 import { chatIdFromLink, chatLink } from "../../shared/chat-link";
+import { addTo, queuedFor, without, type Queued, type Queues } from "./queue";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
 import { createStore, type Store } from "./create-store";
 import {
@@ -95,6 +96,8 @@ export interface AppState {
   readonly projects: readonly Project[];
   /** The user's own headings in the sidebar (F32). */
   readonly sections: readonly Section[];
+  /** Messages waiting for a reply to end (F35). */
+  readonly queues: Queues;
   readonly tasks: readonly ScheduledTask[];
   /** The project a new chat will belong to (F19). */
   readonly project: Project | null;
@@ -139,6 +142,7 @@ const initial: AppState = {
   trail: atStart,
   projects: [],
   sections: [],
+  queues: {},
   tasks: [],
   project: null,
   drafts: noDrafts,
@@ -172,9 +176,10 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   const { getState, setState } = store;
   const kept = keep === undefined ? undefined : readCatalog(keep);
   if (kept !== undefined) setState({ catalog: kept });
-  let isCatalogFresh = false;
   const plugins = createPluginStore(api);
   let waiting: ChatEvent[] = [];
+  /** Numbers the queued messages. */
+  let queued = 0;
   /** The chat created ahead of the first message, so Claude Code is already starting. */
   let ahead:
     { key: string; created: ReturnType<Api["chats"]["create"]> } | undefined;
@@ -247,17 +252,28 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   function prepare(): void {
     const { folderId, projectId, isIncognito, key } = target();
-    const created = api.chats.create(folderId, projectId, isIncognito);
+    const held = ahead?.key === key ? ahead.created : undefined;
+    const created = create();
+    async function create() {
+      const last = await held;
+      const heldId = last?.ok === true ? last.value.chatId : null;
+      return api.chats.create(folderId, projectId, isIncognito, heldId);
+    }
     ahead = { key, created };
     void created.then(loadCatalog);
   }
 
+  /** Ready before "New" is pressed. Only for what "New" would start. */
+  function prepareNext(): void {
+    const { isChatWindow, isIncognito, project } = getState();
+    if (isChatWindow || isIncognito || project !== null) return;
+    if (ahead === undefined) prepare();
+  }
+
   /** Model versions come from the started process, so they arrive a little later. */
   async function loadCatalog(): Promise<void> {
-    if (isCatalogFresh) return;
     const listed = await api.model.list();
     if (!listed.ok) return;
-    isCatalogFresh = listed.value.defaultModel !== undefined;
     // Before the process has answered, the list is empty: keep the last one.
     if (listed.value.models.length === 0) return;
     setState({ catalog: listed.value });
@@ -302,6 +318,10 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     }
     // The order in the list is by last message.
     if (event.kind === "turn_end") {
+      if (event.outcome !== "done") takeBack(chatId);
+      else if (queuedFor(getState().queues, chatId).length > 0) {
+        void sendQueued(chatId);
+      } else if (chatId === getState().chatId) prepareNext();
       // A reply you were not looking at is marked until the chat is opened.
       if (chatId === getState().chatId) void loadChats();
       else if (getState().chats.some((chat) => chat.chatId === chatId)) {
@@ -559,10 +579,72 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   /** Sends what is in the box, which is empty at once. */
   async function sendDraft(): Promise<void> {
-    const { chat, drafts } = getState();
-    if (chat.status !== "idle") return;
+    const { chat, chatId, drafts, attachments } = getState();
+    if (chat.status !== "idle") {
+      const text = shownText(drafts);
+      // Its chat is still being made: the text stays in the box.
+      if (chatId === null) return;
+      if (text.trim() === "" && attachments.length === 0) return;
+      setDraft("");
+      if (runCommand(text)) return;
+      const item = { id: ++queued, text, attachments };
+      setState({
+        queues: addTo(getState().queues, chatId, item),
+        attachments: [],
+        attachError: null,
+      });
+      return;
+    }
     setDraft("");
     await send(shownText(drafts), drafts.at);
+  }
+
+  /** The next message of a chat, shown or not, once its reply has ended (F35). */
+  async function sendQueued(chatId: string): Promise<void> {
+    const [next] = queuedFor(getState().queues, chatId);
+    if (next === undefined) return;
+    setState({ queues: without(getState().queues, chatId, next.id) });
+    const ids = next.attachments.map((item) => item.attachmentId);
+    const sent = await api.chats.send(chatId, next.text, ids);
+    if (sent.ok) return;
+    putInBox(chatId, [next]);
+    takeBack(chatId);
+    report(sent.error);
+  }
+
+  /** After a stop or a failure nothing is sent by itself: the user decides. */
+  function takeBack(chatId: string): void {
+    const items = queuedFor(getState().queues, chatId);
+    if (items.length === 0) return;
+    setState({ queues: { ...getState().queues, [chatId]: [] } });
+    putInBox(chatId, items);
+  }
+
+  function putInBox(chatId: string, items: readonly Queued[]): void {
+    const { drafts, attachments } = getState();
+    const text = items.map((item) => item.text).filter((each) => each !== "");
+    if (text.length > 0) {
+      setState({ drafts: putBack(drafts, chatId, text.join("\n")) });
+    }
+    const files = items.flatMap((item) => item.attachments);
+    if (chatId === getState().chatId) {
+      setState({ attachments: [...files, ...attachments] });
+    } else discard(files);
+  }
+
+  function discard(files: readonly Attachment[]): void {
+    for (const each of files) void api.attachments.remove(each.attachmentId);
+  }
+
+  function unqueue(id: number, isEdited: boolean): void {
+    const { chatId, queues } = getState();
+    const item = queuedFor(queues, chatId).find((each) => each.id === id);
+    if (chatId === null || item === undefined) return;
+    setState({ queues: without(queues, chatId, id) });
+    if (isEdited) {
+      putInBox(chatId, [item]);
+      setState({ edits: getState().edits + 1 });
+    } else discard(item.attachments);
   }
 
   /** `from` is the draft the text was taken from, to put it back if it is not sent. */
@@ -590,9 +672,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         fail(error);
         return;
       }
-      for (const each of attachments) {
-        void api.attachments.remove(each.attachmentId);
-      }
+      discard(attachments);
       report(error);
     };
     let { chatId } = getState();
@@ -605,9 +685,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       chatId = created.value.chatId;
       // Left while it was being made: an incognito message is not sent at all.
       if (isIncognito && at !== view) {
-        for (const each of attachments) {
-          void api.attachments.remove(each.attachmentId);
-        }
+        discard(attachments);
         const removed = await api.chats.delete(chatId);
         if (!removed.ok) report(removed.error);
         return;
@@ -915,6 +993,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       setState({
         trail: forget(getState().trail, chatId),
         drafts: write(getState().drafts, chatId, ""),
+        queues: { ...getState().queues, [chatId]: [] },
       });
       // The chat view is emptied, without leaving the page being looked at.
       if (chatId === getState().chatId) await showNewChat();
@@ -991,6 +1070,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     start,
     sendDraft: () => void sendDraft(),
     setDraft,
+    unqueue,
     stop,
     selectFolder,
     pickFolder,

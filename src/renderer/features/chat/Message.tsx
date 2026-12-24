@@ -23,6 +23,8 @@ export const Message = memo(function Message(props: {
   readonly onRetry: () => void;
   /** The last message can be sent again whole. */
   readonly canRetry: boolean;
+  /** A reply that ends an answer, not one between two steps. */
+  readonly hasActions: boolean;
   /** It is the latest message of its side, so it can be sent again or changed. */
   readonly isLatest: boolean;
   readonly onEdit: (text: string) => void;
@@ -69,6 +71,7 @@ export const Message = memo(function Message(props: {
           text={item.text}
           isStreaming={item.isStreaming}
           isLive={item.isLive}
+          hasActions={props.hasActions}
           at={item.at}
           onSendAgain={props.isLatest ? props.onRetry : undefined}
           onOpenLink={props.onOpenLink}
@@ -120,6 +123,7 @@ function Reply(props: {
   readonly text: string;
   readonly isStreaming: boolean;
   readonly isLive: boolean;
+  readonly hasActions: boolean;
   readonly at: string | undefined;
   readonly onSendAgain: (() => void) | undefined;
   readonly onOpenLink: (url: string) => void;
@@ -136,7 +140,7 @@ function Reply(props: {
         onOpenLink={props.onOpenLink}
         onCopy={props.onCopy}
       />
-      {!isWriting && (
+      {!isWriting && props.hasActions && (
         <MessageActions at={props.at}>
           <CopyButton
             text={props.text}

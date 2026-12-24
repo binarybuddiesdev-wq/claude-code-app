@@ -10,6 +10,8 @@ export function Composer(props: {
   /** Two rows on the new-chat screen, one row inside a chat. */
   readonly layout: "new" | "reply";
   readonly isBusy: boolean;
+  /** Messages can be written ahead of the end of the reply (F35). */
+  readonly canQueue: boolean;
   readonly attachments: readonly Attachment[];
   readonly onAttach: () => void;
   /** Only before the chat starts, when its folder can still be chosen. */
@@ -40,7 +42,7 @@ export function Composer(props: {
     area?.setSelectionRange(area.value.length, area.value.length);
   }, [edits]);
   const hasContent = text.trim() !== "" || props.attachments.length > 0;
-  const isReady = !props.isBusy && hasContent;
+  const isReady = hasContent && (!props.isBusy || props.canQueue);
   const typed = /^\/(\S*)$/.exec(text)?.[1];
   const commands =
     typed === undefined || closed === text
@@ -153,7 +155,7 @@ export function Composer(props: {
         }}
       />
       <div className={styles["buttons"]}>
-        {props.isBusy ? (
+        {props.isBusy && (
           <button
             type="button"
             className={styles["send"]}
@@ -163,14 +165,13 @@ export function Composer(props: {
           >
             <Icon name="stop" />
           </button>
-        ) : (
+        )}
+        {(!props.isBusy || isReady) && (
           <button
             type="button"
             className={styles["send"]}
             aria-label="Send"
-            title={
-              props.sendKey === "enter" ? "Send (Enter)" : "Send (Ctrl+Enter)"
-            }
+            title={`${props.isBusy ? "Send after this reply" : "Send"} (${props.sendKey === "enter" ? "Enter" : "Ctrl+Enter"})`}
             disabled={!isReady}
             onClick={send}
           >

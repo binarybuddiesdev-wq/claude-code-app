@@ -117,6 +117,28 @@ test("Stop ends a long reply and the next message works (F6)", async ({
   await expect(page.getByRole("table")).toBeVisible();
 });
 
+test("a message written ahead waits, and Stop gives it back (F35)", async ({
+  appPage: page,
+}) => {
+  const box = page.getByRole("textbox", { name: "Message" });
+  const waiting = page.getByRole("list", { name: "Sent after this reply" });
+  await box.fill("slow");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  await box.fill("sample");
+  await page.keyboard.press("Enter");
+  await expect(waiting).toContainText("sample");
+  await expect(waiting).toBeInViewport();
+  await expect(box).toHaveValue("");
+
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  await expect(box).toHaveValue("sample");
+  await expect(waiting).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("table").last()).toBeInViewport();
+});
+
 test("the view stays at the newest text when the window shrinks (05 §6)", async ({
   appPage: page,
   electronApp: app,

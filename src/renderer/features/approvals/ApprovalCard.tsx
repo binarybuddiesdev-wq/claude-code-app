@@ -94,8 +94,10 @@ export function ApprovalCard(props: {
     ? (MAIN_FIELDS[toolName] ?? [])
     : [];
   const rest = Object.entries(input).filter(
-    ([key]) =>
+    ([key, value]) =>
       !main.includes(key) &&
+      // Off is what an edit does anyway; on is shown.
+      !(toolName === "Edit" && key === "replace_all" && value === false) &&
       !(toolName === "ExitPlanMode" && key === "planFilePath"),
   );
   // Nothing can be allowed before a write is shown in full (S25).

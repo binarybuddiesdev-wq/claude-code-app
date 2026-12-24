@@ -280,13 +280,11 @@ function main(): void {
           )
       : createCommandRunner(process.env),
   });
-  registerPluginChannels(handle, inventory, dialogs);
+  registerPluginChannels(handle, inventory, dialogs, () => chats.dropWaiting());
   // Not in the end-to-end build, where the answers are made up.
-  // Later, so it does not slow the first chat.
   if (!__E2E__) {
-    // Early, because the CLI takes some seconds to start (F25).
-    systemTimers.after(1_000, () => void inventory.usage(true));
-    systemTimers.after(10_000, () => void inventory.warm());
+    // Late, so it does not slow the first chat (02 §3).
+    systemTimers.after(30_000, () => void inventory.warm());
   }
   const schedules = new ScheduleService({
     store: new FileScheduleStore(

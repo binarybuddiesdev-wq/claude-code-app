@@ -2,6 +2,7 @@ import { useState } from "react";
 import { greeting } from "../features/chat/greeting";
 import { MessageList } from "../features/chat/MessageList";
 import { Composer } from "../features/composer/Composer";
+import { QueuedMessages } from "../features/composer/QueuedMessages";
 import { DropOverlay } from "../features/composer/DropOverlay";
 import { ModeMenu } from "../features/composer/ModeMenu";
 import { ModelMenu } from "../features/composer/ModelMenu";
@@ -11,12 +12,14 @@ import type { ChatStatus } from "../../shared/chat";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
 import { shownText } from "../stores/drafts";
+import { queuedFor } from "../stores/queue";
 import styles from "./app.module.css";
 
 const STATUS_TEXT: Readonly<Record<ChatStatus, string>> = {
   starting: "Starting…",
   thinking: "Thinking…",
   responding: "",
+  finishing: "",
   waiting_approval: "Waiting for your approval",
   idle: "",
 };
@@ -26,6 +29,7 @@ const NONE: readonly never[] = [];
 export function ChatScreen({ store }: { readonly store: AppStore }) {
   const items = useSelector(store, (state) => state.chat.items);
   const status = useSelector(store, (state) => state.chat.status);
+  const scripts = useSelector(store, (state) => state.chat.scripts);
   const folder = useSelector(store, (state) => state.folder);
   const recent = useSelector(store, (state) => state.recent);
   const folderError = useSelector(store, (state) => state.folderError);
@@ -40,6 +44,10 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const edits = useSelector(store, (state) => state.edits);
   const attachments = useSelector(store, (state) => state.attachments);
   const attachError = useSelector(store, (state) => state.attachError);
+  const chatId = useSelector(store, (state) => state.chatId);
+  const queue = useSelector(store, (state) =>
+    queuedFor(state.queues, state.chatId),
+  );
   const isReadOnly = useSelector(store, (state) => state.isReadOnly);
   const name = useSelector(store, (state) =>
     state.preferences.isGreetingByName ? state.preferences.name : "",
@@ -78,9 +86,19 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   );
   const composer = (
     <>
+      <QueuedMessages
+        items={queue}
+        onEdit={(id) => {
+          store.unqueue(id, true);
+        }}
+        onRemove={(id) => {
+          store.unqueue(id, false);
+        }}
+      />
       <Composer
         layout={isNew ? "new" : "reply"}
         isBusy={status !== "idle"}
+        canQueue={chatId !== null}
         attachments={attachments}
         onAttach={store.pickAttachments}
         onAddFolder={isNew ? () => void store.pickFolder() : undefined}
@@ -91,7 +109,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         onRemove={store.removeAttachment}
         onSend={store.sendDraft}
         onStop={() => void store.stop()}
-        commands={reported?.skills ?? NONE}
+        commands={catalog.commands ?? reported?.skills ?? NONE}
         sendKey={sendKey}
         onSlash={store.plugins.loadCommands}
       />
@@ -144,6 +162,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
       <MessageList
         items={items}
         status={status}
+        scripts={scripts}
         onOpenLink={store.openLink}
         onRetry={store.retry}
         onEdit={store.editMessage}

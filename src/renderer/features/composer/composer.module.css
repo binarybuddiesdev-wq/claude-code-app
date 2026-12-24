@@ -50,6 +50,7 @@
 
 .buttons {
   display: flex;
+  gap: 6px;
   justify-content: flex-end;
   height: 28px;
 }
@@ -68,6 +69,46 @@
 /* Nothing to send: the button keeps its place but is not shown. */
 .send:disabled {
   visibility: hidden;
+}
+
+.queue {
+  width: 100%;
+  max-width: var(--content-width);
+  max-height: 132px;
+  margin: 0;
+  padding: 4px 16px;
+  overflow: auto;
+  color: var(--text-muted);
+  list-style: none;
+}
+
+.queue li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+}
+
+.queue svg {
+  flex: none;
+}
+
+.queue span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.queue button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-muted);
 }
 
 .effort {

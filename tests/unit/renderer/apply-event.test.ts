@@ -123,6 +123,7 @@ describe("applyEvent", () => {
         id: 0,
         kind: "approval",
         requestId: "r",
+        toolUseId: "t",
         toolName: "Bash",
         input: { command: "ls" },
         canAlwaysAllow: false,

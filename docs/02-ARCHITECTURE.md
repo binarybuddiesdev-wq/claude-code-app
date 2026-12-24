@@ -63,6 +63,15 @@ Renderer state uses the small store pattern in `07-CODE-DESIGN.md` §7.
   as the new-chat screen or a trusted folder is chosen, or a saved chat is opened, because start-up takes many
   seconds with plugins and MCP servers; it stays alive between messages. At most one
   started process that has had no message is kept: choosing again stops the old one.
+- The next one is started when a reply ends, so "New" finds it ready. The window names the
+  waiting chat it holds and main hands it out again only if it is still alive and would be
+  started the same way now (folder, program, project and instructions). A chat the window
+  has taken for a message is no longer held, so two messages never meet in one chat.
+  Changing a plugin or connector ends the waiting process, which has the old ones.
+- Nothing else is started while the app opens: every `claude.exe` runs the user's start-up
+  scripts, and several at once made the first reply take 41 s instead of 14 s (measured
+  2026-12-24). The Plugins and Usage pages show what was last kept and refresh when opened;
+  only what was never kept is asked for in the background, 30 s after the start.
 - A process is stopped when its chat has been idle for 10 minutes, when the chat is
   deleted, or when the app quits. At most 3 run at once; starting a fourth stops the one
   idle longest. A process that is mid-reply or waiting for approval is never stopped by
@@ -127,12 +136,12 @@ Requests (renderer → main):
 | `folders.listRecent()` / `folders.trust(folderId)` | Recent list, record trust |
 | `chats.list()` / `chats.search(query)` | Sidebar data |
 | `mode.get()` / `mode.set(mode)` | The permission mode (F5), kept in `settings.json`; applies to open chats |
-| `chats.create({folderId})` | New chat; returns the chat. `folderId` null means the app's workspace (F1) |
+| `chats.create({folderId, heldChatId})` | New chat; returns the chat. `folderId` null means the app's workspace (F1). `heldChatId`: the waiting chat to use again if it still fits (§3) |
 | `chats.open(chatId)` | Stored events, status, mode, folder id and whether it is read-only; work cut off by a quit is closed. The mode is the stricter of the saved and the current one |
 | `chats.rename(chatId, title)` / `chats.delete(chatId)` | |
 | `chats.send(chatId, text, attachmentIds)` | Sends a message |
 | `chats.stop(chatId)` | Interrupt |
-| `model.list()` | Model names with versions and effort levels, from the started process |
+| `model.list()` | Model names with versions and effort levels, and the commands for `/` (F23), from the started process |
 | `effort.get()` / `effort.set(effort, chatId)` | As the model (F10) |
 | `model.get()` / `model.set(model, chatId)` | The model (F10): the shown chat and new chats, kept in `settings.json` |
 | `approvals.currentFile(chatId, requestId)` | The file of a pending Write or Edit, for the diff; main picks the path |
