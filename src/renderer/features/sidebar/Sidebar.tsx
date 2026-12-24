@@ -1,13 +1,16 @@
 import { useState } from "react";
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
+import type { Section } from "../../../shared/sections";
 import type { Place } from "../../stores/navigation";
 import { Icon } from "../../ui/icons";
-import { arrange } from "./arrange";
+import { arrange, type Group } from "./arrange";
 import type { ProjectName } from "./chat-menu";
 import { ChatRow, type Activity } from "./ChatRow";
+import { Heading, type SectionActions } from "./Heading";
 import { ListFilter } from "./ListFilter";
 import { loadView, saveView } from "./view-cache";
 import { DeleteDialog } from "./DeleteDialog";
+import { SectionDialog } from "./SectionDialog";
 import { AccountMenu, type AccountMenuProps } from "./AccountMenu";
 import { TopBar, type TopBarProps } from "./TopBar";
 import styles from "./sidebar.module.css";
@@ -37,16 +40,30 @@ export function Sidebar(
       readonly onShowChats: () => void;
       readonly projects: readonly ProjectName[];
       readonly onMove: (chatId: string, projectId: string | null) => void;
+      readonly sections: readonly Section[];
+      readonly sectionActions: SectionActions;
     },
 ) {
   const [doomed, setDoomed] = useState<readonly ChatSummary[]>([]);
   const [folded, setFolded] = useState<readonly string[]>([]);
   const [view, setView] = useState(loadView);
-  const sections = arrange(props.chats, view, props.projects, new Date());
+  /** A section is being named, for this chat or for none. */
+  const [naming, setNaming] = useState<{ chatId: string | null } | null>(null);
+  const groups = arrange(
+    props.chats,
+    view,
+    props.projects,
+    props.sections,
+    new Date(),
+  );
   // The filter stays reachable when it leaves nothing to list.
-  const listed =
-    sections.length > 0 ? sections : [{ label: "Recents", chats: [] }];
-  const firstUnpinned = listed.findIndex((each) => each.label !== "Pinned");
+  const listed: readonly Group[] =
+    groups.length > 0
+      ? groups
+      : [{ id: "recents", label: "Recents", chats: [] }];
+  const firstUnpinned = listed.findIndex(
+    (each) => each.id !== "pinned" && each.section === undefined,
+  );
   const filterAt = firstUnpinned === -1 ? 0 : firstUnpinned;
   const isNew = props.page === "chat" && props.shownChatId === null;
 
@@ -99,27 +116,27 @@ export function Sidebar(
         Plugins
       </button>
       <div className={styles["list"]} data-scroll>
-        {listed.map(({ label, chats }, index) => {
-          const isOpen = !folded.includes(label);
+        {listed.map(({ id, label, chats, section, note }, index) => {
+          const isOpen = !folded.includes(id);
           return (
-            <section key={label}>
-              <div className={styles["labelRow"]}>
-                <h2 className={styles["label"]}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => {
-                      setFolded(
-                        isOpen
-                          ? [...folded, label]
-                          : folded.filter((each) => each !== label),
-                      );
-                    }}
-                  >
-                    {label}
-                    <Icon name="chevronDown" />
-                  </button>
-                </h2>
+            <section key={id}>
+              <Heading
+                label={label}
+                isOpen={isOpen}
+                onToggle={() => {
+                  setFolded(
+                    isOpen
+                      ? [...folded, id]
+                      : folded.filter((each) => each !== id),
+                  );
+                }}
+                own={section}
+                sections={props.sections}
+                actions={props.sectionActions}
+                held={
+                  props.chats.filter((chat) => chat.sectionId === id).length
+                }
+              >
                 {index === filterAt && (
                   <ListFilter
                     view={view}
@@ -127,9 +144,15 @@ export function Sidebar(
                       setView(next);
                       saveView(next);
                     }}
+                    onNewSection={() => {
+                      setNaming({ chatId: null });
+                    }}
                   />
                 )}
-              </div>
+              </Heading>
+              {isOpen && note !== undefined && (
+                <p className={styles["note"]}>{note}</p>
+              )}
               {isOpen &&
                 chats.map((chat) => (
                   <ChatRow
@@ -138,6 +161,13 @@ export function Sidebar(
                     projects={props.projects}
                     onMove={(projectId) => {
                       props.onMove(chat.chatId, projectId);
+                    }}
+                    sections={props.sections}
+                    onSection={(sectionId) => {
+                      props.sectionActions.put(chat.chatId, sectionId);
+                    }}
+                    onNewSection={() => {
+                      setNaming({ chatId: chat.chatId });
                     }}
                     isShown={
                       props.page === "chat" && chat.chatId === props.shownChatId
@@ -163,7 +193,7 @@ export function Sidebar(
             </section>
           );
         })}
-        {sections.length === 0 && (
+        {groups.length === 0 && (
           <p className={styles["hint"]}>
             {props.chats.length === 0
               ? "Chats you start will show up here"
@@ -183,6 +213,17 @@ export function Sidebar(
       <div className={styles["footer"]}>
         <AccountMenu account={props} />
       </div>
+      {naming !== null && (
+        <SectionDialog
+          sections={props.sections}
+          onCreate={(name) => {
+            props.sectionActions.create(name, naming.chatId);
+          }}
+          onClose={() => {
+            setNaming(null);
+          }}
+        />
+      )}
       <DeleteDialog
         chats={doomed}
         onDelete={props.onDelete}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
+import type { Section } from "../../../shared/sections";
 import { Menu } from "../../ui/Menu";
 import { chatMenu, type ProjectName } from "./chat-menu";
 import { RenameInput } from "./RenameInput";
@@ -21,6 +22,9 @@ export function ChatRow(props: {
   readonly onOpen: () => void;
   readonly projects: readonly ProjectName[];
   readonly onMove: (projectId: string | null) => void;
+  readonly sections: readonly Section[];
+  readonly onSection: (sectionId: string | null) => void;
+  readonly onNewSection: () => void;
   readonly onRename: (title: string) => void;
   readonly onDelete: () => void;
   readonly onFlag: (flag: ChatFlag, value: boolean) => void;
@@ -86,14 +90,16 @@ export function ChatRow(props: {
           label={`Options for ${chat.title}`}
           buttonLabel={`Options for ${chat.title}`}
           button="⋯"
-          align="end"
-          {...chatMenu(chat, props.projects, {
+          isFloating
+          {...chatMenu(chat, props.projects, props.sections, {
             rename: () => {
               setRenaming(true);
             },
             remove: props.onDelete,
             flag: props.onFlag,
             move: props.onMove,
+            section: props.onSection,
+            newSection: props.onNewSection,
             link: props.onLink,
           })}
         />

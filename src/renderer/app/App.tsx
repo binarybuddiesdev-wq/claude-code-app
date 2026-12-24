@@ -40,6 +40,7 @@ export function App({ store }: { readonly store: AppStore }) {
   const page = place?.page ?? "chat";
   const tasks = useSelector(store, (state) => state.tasks);
   const projects = useSelector(store, (state) => state.projects);
+  const sections = useSelector(store, (state) => state.sections);
   const shownProject =
     place?.page === "project"
       ? projects.find((each) => each.projectId === place.projectId)
@@ -192,6 +193,8 @@ export function App({ store }: { readonly store: AppStore }) {
             chats={chats}
             projects={projects}
             onMove={store.setProject}
+            sections={sections}
+            sectionActions={store.sections}
             page={page}
             activity={activity}
             shownChatId={chatId}
@@ -226,6 +229,8 @@ export function App({ store }: { readonly store: AppStore }) {
                   onLink={store.linkChat}
                   projects={projects}
                   onMove={store.setProject}
+                  sections={sections}
+                  sectionActions={store.sections}
                 />
               ))}
             {shownTitle !== null && folder !== null && (

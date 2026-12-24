@@ -1,4 +1,5 @@
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
+import type { Section } from "../../../shared/sections";
 import type { MenuItem } from "../../ui/Menu";
 
 export interface ProjectName {
@@ -10,11 +11,14 @@ export interface ProjectName {
 export function chatMenu(
   chat: ChatSummary,
   projects: readonly ProjectName[],
+  sections: readonly Section[],
   on: {
     readonly rename: () => void;
     readonly remove: () => void;
     readonly flag: (flag: ChatFlag, value: boolean) => void;
     readonly move: (projectId: string | null) => void;
+    readonly section: (sectionId: string | null) => void;
+    readonly newSection: () => void;
     readonly link: (action: "copyLink" | "openWindow") => void;
   },
 ) {
@@ -54,29 +58,61 @@ export function chatMenu(
       },
     },
   ];
-  const current = projects.find((each) => each.projectId === chat.projectId);
-  const choice = (projectId: string | null, label: string): MenuItem => ({
-    id: projectId ?? "none",
-    label,
-    isSelected: (current?.projectId ?? null) === projectId,
-    onSelect: () => {
-      on.move(projectId);
+  const choices = (
+    current: string | null,
+    none: string,
+    each: readonly (readonly [id: string, name: string])[],
+    choose: (id: string | null) => void,
+  ): readonly MenuItem[] => {
+    const known = each.some(([id]) => id === current) ? current : null;
+    return [[null, none] as const, ...each].map(([id, label]) => ({
+      id: id ?? "none",
+      label,
+      isSelected: id === known,
+      onSelect: () => {
+        choose(id);
+      },
+    }));
+  };
+  const project = projects.find((each) => each.projectId === chat.projectId);
+  const submenus = [
+    {
+      label: "Move to section",
+      isSeparated: true,
+      value: "",
+      items: [
+        ...(sections.length === 0
+          ? []
+          : choices(
+              chat.sectionId,
+              "No section",
+              sections.map((each) => [each.sectionId, each.name]),
+              on.section,
+            )),
+        {
+          id: "new",
+          label: "New section",
+          isAction: true,
+          isSeparated: sections.length > 0,
+          onSelect: on.newSection,
+        },
+      ],
     },
-  });
-  const submenus =
-    projects.length === 0
+    ...(projects.length === 0
       ? []
       : [
           {
             label: "Move to project",
-            isSeparated: true,
-            value: current?.name ?? "",
-            items: [
-              choice(null, "No project"),
-              ...projects.map((each) => choice(each.projectId, each.name)),
-            ],
+            value: project?.name ?? "",
+            items: choices(
+              chat.projectId,
+              "No project",
+              projects.map((each) => [each.projectId, each.name]),
+              on.move,
+            ),
           },
-        ];
+        ]),
+  ];
   const tail: readonly MenuItem[] = [
     {
       ...action(

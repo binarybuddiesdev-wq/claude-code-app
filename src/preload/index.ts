@@ -45,6 +45,12 @@ const api: Api = {
     save: (draft) => call(CHANNELS.projectsSave, draft),
     delete: (projectId) => call(CHANNELS.projectsDelete, { projectId }),
   },
+  sections: {
+    list: () => call(CHANNELS.sectionsList),
+    save: (draft) => call(CHANNELS.sectionsSave, draft),
+    move: (sectionId, by) => call(CHANNELS.sectionsMove, { sectionId, by }),
+    delete: (sectionId) => call(CHANNELS.sectionsDelete, { sectionId }),
+  },
   chats: {
     create: (folderId, projectId = null, isIncognito = false) =>
       call(CHANNELS.chatsCreate, { folderId, projectId, isIncognito }),
@@ -58,6 +64,8 @@ const api: Api = {
     delete: (chatId) => call(CHANNELS.chatsDelete, { chatId }),
     setProject: (chatId, projectId) =>
       call(CHANNELS.chatsSetProject, { chatId, projectId }),
+    setSection: (chatId, sectionId) =>
+      call(CHANNELS.chatsSetSection, { chatId, sectionId }),
     setFlag: (chatId, flag, value) =>
       call(CHANNELS.chatsSetFlag, { chatId, flag, value }),
     stop: (chatId) => call(CHANNELS.chatsStop, { chatId }),

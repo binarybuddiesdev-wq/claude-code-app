@@ -5,11 +5,13 @@ import type {
   DataFiles,
   Dialogs,
   ProjectStore,
+  SectionStore,
 } from "../ports";
 
 export interface DataDependencies {
   readonly chats: ChatStore;
   readonly projects: ProjectStore;
+  readonly sections: SectionStore;
   readonly dialogs: Dialogs;
   readonly files: DataFiles;
   readonly clock: Clock;
@@ -28,16 +30,19 @@ export class DataService {
     if (!records.ok) return records;
     const projects = await this.deps.projects.list();
     if (!projects.ok) return projects;
+    const sections = await this.deps.sections.list();
+    if (!sections.ok) return sections;
     const chats = [];
     for (const record of records.value) {
       const events = await this.deps.chats.events(record.chatId);
       if (!events.ok) return events;
-      const { title, createdAt, updatedAt, projectId } = record;
+      const { title, createdAt, updatedAt, projectId, sectionId } = record;
       chats.push({
         title,
         createdAt,
         updatedAt,
         projectId,
+        sectionId,
         events: events.value,
       });
     }
@@ -54,6 +59,7 @@ export class DataService {
             name,
             instructions,
           })),
+          sections: sections.value,
           chats,
         },
         null,

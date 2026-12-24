@@ -25,6 +25,7 @@ import type {
   ScheduledTask,
   ScheduleDraft,
 } from "../../shared/ipc";
+import type { Section } from "../../shared/sections";
 import { chatIdFromLink, chatLink } from "../../shared/chat-link";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
 import { createStore, type Store } from "./create-store";
@@ -92,6 +93,8 @@ export interface AppState {
   /** Where the window is, and where it has been (F14). */
   readonly trail: Trail;
   readonly projects: readonly Project[];
+  /** The user's own headings in the sidebar (F32). */
+  readonly sections: readonly Section[];
   readonly tasks: readonly ScheduledTask[];
   /** The project a new chat will belong to (F19). */
   readonly project: Project | null;
@@ -135,6 +138,7 @@ const initial: AppState = {
   isSettingsOpen: false,
   trail: atStart,
   projects: [],
+  sections: [],
   tasks: [],
   project: null,
   drafts: noDrafts,
@@ -195,8 +199,14 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   let incognitoId: string | undefined;
 
   async function loadChats(): Promise<void> {
-    const listed = await api.chats.list();
-    if (listed.ok) setState({ chats: listed.value });
+    const [listed, sections] = await Promise.all([
+      api.chats.list(),
+      api.sections.list(),
+    ]);
+    setState({
+      ...(listed.ok ? { chats: listed.value } : {}),
+      ...(sections.ok ? { sections: sections.value } : {}),
+    });
     const { query } = getState();
     if (query !== null) await search(query);
   }
@@ -933,6 +943,25 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     await loadChats();
   }
 
+  /** Shows what went wrong, and what the sections and their chats are now (F32). */
+  async function changeSections(
+    change: Promise<Result<unknown>>,
+  ): Promise<void> {
+    const done = await change;
+    if (!done.ok) report(done.error);
+    await loadChats();
+  }
+
+  async function createSection(
+    name: string,
+    chatId: string | null,
+  ): Promise<Result<unknown>> {
+    const saved = await api.sections.save({ sectionId: null, name });
+    return saved.ok && chatId !== null
+      ? api.chats.setSection(chatId, saved.value.sectionId)
+      : saved;
+  }
+
   async function exportData(): Promise<boolean> {
     const done = await api.data.export();
     if (!done.ok) report(done.error);
@@ -981,7 +1010,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,
     openChat: (chatId: string) => void openChat(chatId),
-    refreshMode: () => void refreshMode(),
+    /** Another window may have changed the mode, the chats or the sections (F29). */
+    refresh: () => {
+      void refreshMode();
+      void loadChats();
+    },
     knownFolders,
     addKnownFolder,
     removeKnownFolder,
@@ -995,6 +1028,18 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       void setFlag(chatIds, flag, value),
     setProject: (chatId: string, projectId: string | null) =>
       void setProject(chatId, projectId),
+    sections: {
+      create: (name: string, chatId: string | null) =>
+        void changeSections(createSection(name, chatId)),
+      rename: (sectionId: string, name: string) =>
+        void changeSections(api.sections.save({ sectionId, name })),
+      move: (sectionId: string, by: -1 | 1) =>
+        void changeSections(api.sections.move(sectionId, by)),
+      remove: (sectionId: string) =>
+        void changeSections(api.sections.delete(sectionId)),
+      put: (chatId: string, sectionId: string | null) =>
+        void changeSections(api.chats.setSection(chatId, sectionId)),
+    },
     toggleIncognito: () => void toggleIncognito(),
     editMessage: (text: string) => {
       setDraft(text);

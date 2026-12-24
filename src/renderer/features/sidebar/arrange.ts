@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ChatSummary } from "../../../shared/ipc";
+import type { Section } from "../../../shared/sections";
 import type { ProjectName } from "./chat-menu";
 
 /** Which chats the sidebar lists, and how (F29). */
@@ -28,17 +29,25 @@ const AGES = [
   { label: "Older", upTo: Infinity },
 ];
 
-export interface Section {
+/** A heading and the chats under it. */
+export interface Group {
+  /** Not the label: a section may be called "Recents" too (F32). */
+  readonly id: string;
   readonly label: string;
   readonly chats: readonly ChatSummary[];
+  /** Set for one of the user's own. */
+  readonly section?: Section;
+  /** Said in place of the chats when a section shows none. */
+  readonly note?: string;
 }
 
 export function arrange(
   chats: readonly ChatSummary[],
   view: ListView,
   projects: readonly ProjectName[],
+  sections: readonly Section[],
   now: Date,
-): readonly Section[] {
+): readonly Group[] {
   const kept = chats.filter(
     (chat) =>
       (view.status === "all" ||
@@ -53,11 +62,30 @@ export function arrange(
     const at = view.sort === "created" ? "createdAt" : "updatedAt";
     return b[at].localeCompare(a[at]);
   });
-  const rest = sorted.filter((chat) => !chat.isPinned);
+  const unpinned = sorted.filter((chat) => !chat.isPinned);
+  const own: readonly Group[] = sections.map((section) => {
+    const { sectionId, name } = section;
+    const held = unpinned.filter((chat) => chat.sectionId === sectionId);
+    const isHiding = chats.some(
+      (chat) =>
+        chat.sectionId === sectionId && !chat.isPinned && !chat.isArchived,
+    );
+    const note = isHiding ? "No chats match" : "No chats";
+    return {
+      id: sectionId,
+      label: name,
+      chats: held,
+      section,
+      ...(held.length === 0 ? { note } : {}),
+    };
+  });
+  const mine = new Set(sections.map((each) => each.sectionId));
+  const rest = unpinned.filter((chat) => !mine.has(chat.sectionId ?? ""));
   const known = new Set(projects.map((each) => each.projectId));
-  const groups: readonly Section[] =
+  const groups: readonly Group[] =
     view.group === "date"
       ? AGES.map(({ label, upTo }, index) => ({
+          id: label,
           label,
           chats: rest.filter((chat) => {
             const age = daysAgo(chat.updatedAt, now);
@@ -67,17 +95,26 @@ export function arrange(
       : view.group === "project"
         ? [
             ...projects.map((project) => ({
+              id: project.projectId,
               label: project.name,
               chats: rest.filter(
                 (chat) => chat.projectId === project.projectId,
               ),
             })),
             {
+              id: "none",
               label: "No project",
               chats: rest.filter((chat) => !known.has(chat.projectId ?? "")),
             },
           ]
-        : [{ label: "Recents", chats: rest }];
-  const pinned = { label: "Pinned", chats: sorted.filter((c) => c.isPinned) };
-  return [pinned, ...groups].filter((section) => section.chats.length > 0);
+        : [{ id: "recents", label: "Recents", chats: rest }];
+  const pinned: Group = {
+    id: "pinned",
+    label: "Pinned",
+    chats: sorted.filter((chat) => chat.isPinned),
+  };
+  // A section stays when empty, so that a chat can be put in it.
+  return [pinned, ...own, ...groups].filter(
+    (group) => group.section !== undefined || group.chats.length > 0,
+  );
 }

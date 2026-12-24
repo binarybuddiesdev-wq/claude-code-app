@@ -17,6 +17,7 @@ const saved = (chatId: string, title: string) => ({
   isPinned: false,
   isArchived: false,
   isUnread: false,
+  sectionId: null,
   isScheduled: false,
   projectId: null,
 });

@@ -14,6 +14,7 @@ const summaries = (
     ? ok(
         found.value.map((chat) => ({
           projectId: chat.projectId,
+          sectionId: chat.sectionId,
           chatId: chat.chatId,
           title: chat.title,
           updatedAt: chat.updatedAt,
@@ -72,6 +73,7 @@ export class ChatHistory {
       | "updatedAt"
       | "sessionLost"
       | "isScheduled"
+      | "sectionId"
       | ChatFlag
     >,
     firstMessage: string,
@@ -89,6 +91,7 @@ export class ChatHistory {
         isArchived: false,
         isUnread: false,
         isScheduled: false,
+        sectionId: null,
       }),
     );
   }
@@ -134,6 +137,10 @@ export class ChatHistory {
 
   setProject(chatId: string, projectId: string | null): Promise<Result<void>> {
     return this.store.update(chatId, { projectId });
+  }
+
+  setSection(chatId: string, sectionId: string | null): Promise<Result<void>> {
+    return this.store.update(chatId, { sectionId });
   }
 
   setFlag(

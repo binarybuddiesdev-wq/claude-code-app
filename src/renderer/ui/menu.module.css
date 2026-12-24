@@ -170,6 +170,10 @@
   color: var(--blue);
 }
 
+.list.floating .more svg {
+  color: var(--text-muted);
+}
+
 /* The current choice is lit until the pointer picks out another row. */
 .list.floating:not(:hover) button[aria-checked="true"] {
   background: var(--bg-menu-hover);

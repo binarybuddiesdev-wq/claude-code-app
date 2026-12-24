@@ -19,6 +19,7 @@ import {
 } from "./chat";
 import type { Preferences } from "./preferences";
 import type { AppError, Result, AppErrorCode } from "./errors";
+import { SECTION_NAME_LENGTH, type Section } from "./sections";
 
 export const CHANNELS = {
   healthCheck: "health:check",
@@ -38,6 +39,11 @@ export const CHANNELS = {
   chatsDelete: "chats:delete",
   chatsSetFlag: "chats:set-flag",
   chatsSetProject: "chats:set-project",
+  chatsSetSection: "chats:set-section",
+  sectionsList: "sections:list",
+  sectionsSave: "sections:save",
+  sectionsMove: "sections:move",
+  sectionsDelete: "sections:delete",
   pluginsList: "plugins:list",
   pluginsDiscover: "plugins:discover",
   pluginsReported: "plugins:reported",
@@ -168,7 +174,26 @@ export interface ChatSummary extends Readonly<Record<ChatFlag, boolean>> {
   /** Started by a scheduled task (F21). */
   readonly isScheduled: boolean;
   readonly projectId: string | null;
+  /** May name a section since deleted, which counts as none (F32). */
+  readonly sectionId: string | null;
 }
+
+/** F32. */
+export const SectionSaveRequestSchema = z.strictObject({
+  /** Null makes a new section. */
+  sectionId: z.uuid().nullable(),
+  name: z.string().trim().min(1).max(SECTION_NAME_LENGTH),
+});
+export type SectionDraft = z.infer<typeof SectionSaveRequestSchema>;
+export const SectionIdRequestSchema = z.strictObject({ sectionId: z.uuid() });
+export const SectionMoveRequestSchema = z.strictObject({
+  sectionId: z.uuid(),
+  by: z.union([z.literal(-1), z.literal(1)]),
+});
+export const ChatSectionRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  sectionId: z.uuid().nullable(),
+});
 
 export const ChatProjectRequestSchema = z.strictObject({
   chatId: z.uuid(),
@@ -403,6 +428,15 @@ export interface Api {
     save(draft: ProjectDraft): Promise<Result<Project>>;
     delete(projectId: string): Promise<Result<void>>;
   };
+  readonly sections: {
+    /** In the user's order. */
+    list(): Promise<Result<readonly Section[]>>;
+    save(draft: SectionDraft): Promise<Result<Section>>;
+    /** One place up (-1) or down (1). */
+    move(sectionId: string, by: -1 | 1): Promise<Result<void>>;
+    /** Its chats are kept. */
+    delete(sectionId: string): Promise<Result<void>>;
+  };
   readonly chats: {
     create(
       folderId: string | null,
@@ -424,6 +458,7 @@ export interface Api {
     rename(chatId: string, title: string): Promise<Result<void>>;
     delete(chatId: string): Promise<Result<void>>;
     setProject(chatId: string, projectId: string | null): Promise<Result<void>>;
+    setSection(chatId: string, sectionId: string | null): Promise<Result<void>>;
     setFlag(
       chatId: string,
       flag: ChatFlag,

@@ -26,10 +26,12 @@ import type {
   PluginAddition,
   Project,
   ProjectDraft,
+  SectionDraft,
   ScheduledTask,
   ScheduleDraft,
   Account,
 } from "../../src/shared/ipc";
+import type { Section } from "../../src/shared/sections";
 
 export const FOLDER: Folder = {
   folderId: "11111111-1111-4111-8111-111111111111",
@@ -246,6 +248,27 @@ export class FakeApi implements Api {
       return this.record(`projects.delete ${id}`, ok(undefined));
     },
   };
+  savedSections: Section[] = [];
+  readonly sections = {
+    list: () => this.record("sections.list", ok(this.savedSections)),
+    save: ({ sectionId, name }: SectionDraft) => {
+      const section = {
+        sectionId: sectionId ?? "88888888-8888-4888-8888-888888888888",
+        name,
+      };
+      this.savedSections = [
+        ...this.savedSections.filter((s) => s.sectionId !== sectionId),
+        section,
+      ];
+      return this.record(`sections.save ${name}`, ok(section));
+    },
+    move: (id: string, by: -1 | 1) =>
+      this.record(`sections.move ${id} ${String(by)}`, ok(undefined)),
+    delete: (id: string) => {
+      this.savedSections = this.savedSections.filter((s) => s.sectionId !== id);
+      return this.record(`sections.delete ${id}`, ok(undefined));
+    },
+  };
   readonly chats = {
     list: () => this.record("chats.list", ok(this.saved)),
     search: (query: string) =>
@@ -268,6 +291,15 @@ export class FakeApi implements Api {
         `chats.setProject ${chatId} ${projectId ?? "none"}`,
         ok(undefined),
       ),
+    setSection: (chatId: string, sectionId: string | null) => {
+      this.saved = this.saved.map((chat) =>
+        chat.chatId === chatId ? { ...chat, sectionId } : chat,
+      );
+      return this.record(
+        `chats.setSection ${chatId} ${sectionId ?? "none"}`,
+        ok(undefined),
+      );
+    },
     setFlag: (chatId: string, flag: ChatFlag, value: boolean) => {
       this.saved = this.saved.map((chat) =>
         chat.chatId === chatId ? { ...chat, [flag]: value } : chat,
@@ -299,6 +331,7 @@ export class FakeApi implements Api {
           isPinned: false,
           isArchived: false,
           isUnread: false,
+          sectionId: null,
           isScheduled: false,
           createdAt: "2026-01-01T00:00:00.000Z",
           projectId: null,

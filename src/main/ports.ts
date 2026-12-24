@@ -28,6 +28,7 @@ export type LogFields = Readonly<
 
 /** Structured logging. Implementations write one entry per call and never throw. */
 import type { Preferences } from "../shared/preferences";
+import type { Section } from "../shared/sections";
 
 export interface Logger {
   debug(event: string, fields?: LogFields): void;
@@ -262,6 +263,7 @@ export interface ChatRecord extends Pick<
   readonly isUnread: boolean;
   readonly isScheduled: boolean;
   readonly projectId: string | null;
+  readonly sectionId: string | null;
 }
 
 export interface StoredTask extends Omit<ScheduledTask, "folder"> {
@@ -344,6 +346,14 @@ export interface ProjectStore {
     },
   ): Promise<Result<StoredProject>>;
   remove(projectId: string): Promise<Result<void>>;
+}
+
+export interface SectionStore {
+  list(): Promise<Result<readonly Section[]>>;
+  /** Saves what `update` makes of the list; nothing when it refuses. */
+  change(
+    update: (sections: readonly Section[]) => Result<readonly Section[]>,
+  ): Promise<Result<void>>;
 }
 
 /** The app's own history. Every call runs in the order made. */

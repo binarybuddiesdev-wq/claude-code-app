@@ -44,6 +44,7 @@ const KEYS = ["status", "within", "scheduled", "group", "sort"] as const;
 export function ListFilter(props: {
   readonly view: ListView;
   readonly onChange: (view: ListView) => void;
+  readonly onNewSection: () => void;
 }) {
   const isFiltered = KEYS.some((key) => props.view[key] !== DEFAULT_VIEW[key]);
   return (
@@ -73,6 +74,15 @@ export function ListFilter(props: {
             })),
           };
         })}
+        tail={[
+          {
+            id: "section",
+            label: "New section",
+            isAction: true,
+            isSeparated: true,
+            onSelect: props.onNewSection,
+          },
+        ]}
       />
     </div>
   );

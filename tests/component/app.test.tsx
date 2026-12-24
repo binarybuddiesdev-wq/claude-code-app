@@ -1089,6 +1089,7 @@ describe("history (F8, F9)", () => {
         isPinned: false,
         isArchived: false,
         isUnread: false,
+        sectionId: null,
         isScheduled: false,
         createdAt: "2026-01-01T00:00:00.000Z",
         projectId: null,
@@ -1438,6 +1439,7 @@ describe("the chat menu (F29)", () => {
     isPinned: false,
     isArchived: false,
     isUnread: false,
+    sectionId: null,
     isScheduled: false,
     projectId: null,
   };
@@ -1463,6 +1465,132 @@ describe("the chat menu (F29)", () => {
     await user.click(screen.getByRole("menuitemradio", { name: "Portal" }));
 
     expect(api.calls).toContain(`chats.setProject ${OTHER} ${ID}`);
+  });
+
+  const WORK = { sectionId: ID, name: "Work" };
+  const heading = (name: string) =>
+    screen.queryByRole("heading", { level: 2, name });
+  const item = (name: string | RegExp) =>
+    screen.getByRole("menuitem", { name });
+
+  it("makes a section from a chat's menu and puts the chat in it (F32)", async () => {
+    const api = new FakeApi();
+    api.saved = [saved];
+    const { user } = await open(api);
+
+    await user.click(button("Options for Fix the build"));
+    await user.click(item(/^Move to section/));
+    // With no sections there is nothing to leave.
+    expect(screen.queryByRole("menuitemradio", { name: "No section" })).toBe(
+      null,
+    );
+    await user.click(item("New section"));
+    await user.keyboard("  Work {Enter}");
+
+    expect(api.calls).toContain("sections.save Work");
+    expect(api.saved[0]?.sectionId).toBe(api.savedSections[0]?.sectionId);
+    expect(heading("Work")).not.toBeNull();
+    expect(heading("Recents")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("moves a chat between sections and out of them (F32)", async () => {
+    const api = new FakeApi();
+    api.saved = [saved];
+    api.savedSections = [WORK];
+    const { user } = await open(api);
+    const choose = async (name: string) => {
+      await user.click(button("Options for Fix the build"));
+      await user.click(item(/^Move to section/));
+      await user.click(screen.getByRole("menuitemradio", { name }));
+    };
+
+    expect(screen.getByText("No chats")).toBeDefined();
+    await choose("Work");
+    expect(api.calls).toContain(`chats.setSection ${OTHER} ${ID}`);
+    expect(screen.queryByText("No chats")).toBeNull();
+    await choose("No section");
+
+    expect(api.calls).toContain(`chats.setSection ${OTHER} none`);
+  });
+
+  it("says a section name is taken and stays open; Escape drops it (F32)", async () => {
+    const api = new FakeApi();
+    api.savedSections = [WORK];
+    const { user } = await open(api);
+    const filter = button("Filter and sort chats");
+    await user.click(filter);
+    await user.click(item("New section"));
+
+    await user.keyboard("work{Enter}");
+
+    expect(screen.getByRole("alert").textContent).toContain("already");
+    expect(api.calls).not.toContain("sections.save work");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(filter);
+  });
+
+  it("renames, moves and deletes a section, asking when it holds chats (F32)", async () => {
+    const api = new FakeApi();
+    api.saved = [{ ...saved, sectionId: ID }];
+    const home = { sectionId: CHAT_ID, name: "Home" };
+    api.savedSections = [WORK, home];
+    const { user } = await open(api);
+
+    await user.click(button("Options for section Work"));
+    expect(screen.queryByRole("menuitem", { name: "Move up" })).toBeNull();
+    await user.click(item("Move down"));
+    expect(api.calls).toContain(`sections.move ${ID} 1`);
+
+    await user.click(button("Options for section Work"));
+    await user.click(item("Rename"));
+    await user.clear(screen.getByRole("textbox", { name: "Section name" }));
+    await user.keyboard("home{Enter}");
+    expect(screen.getByRole("alert").textContent).toContain("already");
+    await user.clear(screen.getByRole("textbox", { name: "Section name" }));
+    await user.keyboard("Office{Enter}");
+    expect(api.calls).toContain("sections.save Office");
+
+    await user.click(button("Options for section Office"));
+    await user.click(item("Delete"));
+    expect(api.calls.join()).not.toContain("sections.delete");
+    await user.click(button("Delete section"));
+    expect(api.calls).toContain(`sections.delete ${ID}`);
+    expect(button("Fix the build")).toBeDefined();
+    expect(heading("Recents")).not.toBeNull();
+
+    // An empty one goes at once.
+    await user.click(button("Options for section Home"));
+    await user.click(item("Delete"));
+    expect(api.calls).toContain(`sections.delete ${CHAT_ID}`);
+  });
+
+  it("folds a section apart from a built-in heading of the same name (F32)", async () => {
+    const api = new FakeApi();
+    api.saved = [saved];
+    api.savedSections = [{ ...WORK, name: "Recents" }];
+    const { user } = await open(api);
+    const [own, builtIn] = screen.getAllByRole("button", { name: "Recents" });
+    if (own === undefined) throw new Error("No heading");
+
+    await user.click(own);
+
+    expect(own.getAttribute("aria-expanded")).toBe("false");
+    expect(builtIn?.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("shows what another window changed when it gets the focus (F32)", async () => {
+    const api = new FakeApi();
+    api.saved = [saved];
+    const { store } = await open(api);
+    api.savedSections = [WORK];
+
+    act(() => {
+      store.refresh();
+    });
+
+    expect(await screen.findByRole("heading", { name: "Work" })).toBeDefined();
   });
 
   it("marks a reply unread when its chat is not the one shown", async () => {
@@ -1708,6 +1836,7 @@ describe("desktop parity (F14 to F17)", () => {
     isPinned: false,
     isArchived: false,
     isUnread: false,
+    sectionId: null,
     isScheduled: false,
     createdAt: "2026-01-01T00:00:00.000Z",
     projectId: null,
@@ -1819,6 +1948,7 @@ describe("chat actions (F18, F22)", () => {
         isPinned: false,
         isArchived: false,
         isUnread: false,
+        sectionId: null,
         isScheduled: false,
         createdAt: "2026-01-01T00:00:00.000Z",
         projectId: null,

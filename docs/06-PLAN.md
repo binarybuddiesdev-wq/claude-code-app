@@ -224,7 +224,7 @@ Tasks, in this order, one commit or more each
    which the desktop app did not offer that day. Those two stay our own design.
 2. Contract test for starting from a terminal session (protocol "Terminal sessions"). Done
    2026-12-24.
-3. Sections (F32).
+3. Sections (F32). Built 2026-12-24.
 4. Edit sidebar (F33).
 5. The session reader with fixtures made by hand, never copied from a real session (the
    repo is public), then the import service, the panel, and continuing an imported chat

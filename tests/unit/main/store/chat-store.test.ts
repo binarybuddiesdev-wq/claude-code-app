@@ -40,6 +40,7 @@ const record = (chatId: string, updatedAt = "2026-01-01T00:00:00.000Z") =>
     isPinned: false,
     isArchived: false,
     isUnread: false,
+    sectionId: null,
     isScheduled: false,
     projectId: null,
   }) satisfies ChatRecord;

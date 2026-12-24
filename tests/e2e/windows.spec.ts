@@ -84,3 +84,42 @@ test("a copied link finds its chat in Search", async ({
   await expect(page.getByRole("option", { name: "linked" })).toBeVisible();
   await page.keyboard.press("Escape");
 });
+
+test("a section made in a chat's own window shows in the main one (F32)", async ({
+  appPage: page,
+  electronApp,
+}) => {
+  await make(page, "filed");
+  const opened = electronApp.waitForEvent("window");
+  await menu(page, "filed", "Open in new window");
+  const other = await opened;
+
+  await other.getByRole("button", { name: "Chat menu" }).click();
+  await other.getByRole("menuitem", { name: /^Move to section/ }).click();
+  await other.getByRole("menuitem", { name: "New section" }).click();
+  await other.getByRole("textbox", { name: "Section name" }).fill("Elsewhere");
+  await other.keyboard.press("Enter");
+  // Saved once its menu says so; closing the window sooner would cut that off.
+  await expect(async () => {
+    await other.getByRole("button", { name: "Chat menu" }).click();
+    await other.getByRole("menuitem", { name: /^Move to section/ }).click();
+    const choice = other.getByRole("menuitemradio", { name: "Elsewhere" });
+    const isSaved = await choice.isChecked();
+    await other.keyboard.press("Escape");
+    await other.keyboard.press("Escape");
+    expect(isSaved).toBe(true);
+  }).toPass();
+  await other.close();
+  // Which window Windows puts in front is not the test's to decide.
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+
+  const heading = list(page).getByRole("heading", { name: "Elsewhere" });
+  await expect(heading).toBeVisible();
+  await heading.hover();
+  await list(page)
+    .getByRole("button", { name: "Options for section Elsewhere" })
+    .click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete section" }).click();
+  await expect(heading).toHaveCount(0);
+});

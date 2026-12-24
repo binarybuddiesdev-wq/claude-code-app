@@ -5,6 +5,9 @@ import { ok } from "../../../../src/shared/errors";
 import { registerScheduleChannels } from "../../../../src/main/ipc/schedules";
 import { ScheduleService } from "../../../../src/main/services/schedule-service";
 import { FileScheduleStore } from "../../../../src/main/store/schedule-store";
+import { registerSectionChannels } from "../../../../src/main/ipc/sections";
+import { SectionService } from "../../../../src/main/services/section-service";
+import { FileSectionStore } from "../../../../src/main/store/section-store";
 import { registerProjectChannels } from "../../../../src/main/ipc/projects";
 import { ProjectService } from "../../../../src/main/services/project-service";
 import { FileProjectStore } from "../../../../src/main/store/project-store";
@@ -100,6 +103,15 @@ function setup() {
     new FakeClock(),
     sink,
   );
+  registerSectionChannels(
+    handle,
+    new SectionService(
+      new FileSectionStore(
+        join(mkdtempSync(join(tmpdir(), "sections-")), "sections.json"),
+      ),
+      history,
+    ),
+  );
   const attachments = new FileAttachments(
     mkdtempSync(join(tmpdir(), "attached-")),
     () => "",
@@ -188,6 +200,19 @@ const CASES: [string, unknown, unknown][] = [
       folderId: null,
       path: "C:\\x",
     },
+  ],
+  [CHANNELS.sectionsList, undefined, 1],
+  [
+    CHANNELS.sectionsSave,
+    { sectionId: null, name: "Work" },
+    { sectionId: null, name: "x".repeat(51) },
+  ],
+  [CHANNELS.sectionsMove, { sectionId: ID, by: 1 }, { sectionId: ID, by: 9 }],
+  [CHANNELS.sectionsDelete, { sectionId: ID }, { sectionId: "../x" }],
+  [
+    CHANNELS.chatsSetSection,
+    { chatId: ID, sectionId: null },
+    { chatId: ID, sectionId: "Work" },
   ],
   [CHANNELS.projectsDelete, { projectId: ID }, { projectId: "../x" }],
   [

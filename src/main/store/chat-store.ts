@@ -31,6 +31,7 @@ const RecordSchema = z.object({
   isUnread: z.boolean().default(false),
   isScheduled: z.boolean().default(false),
   projectId: z.uuid().nullable().default(null),
+  sectionId: z.uuid().nullable().default(null),
 });
 const IndexSchema = z.array(RecordSchema);
 

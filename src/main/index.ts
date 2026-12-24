@@ -34,6 +34,9 @@ import { ScheduleService } from "./services/schedule-service";
 import { FileScheduleStore } from "./store/schedule-store";
 import { registerProjectChannels } from "./ipc/projects";
 import { FileProjectStore } from "./store/project-store";
+import { FileSectionStore } from "./store/section-store";
+import { SectionService } from "./services/section-service";
+import { registerSectionChannels } from "./ipc/sections";
 import { ProjectService } from "./services/project-service";
 import { registerHealthChannels } from "./ipc/health";
 import { createHandle } from "./ipc/register";
@@ -145,6 +148,9 @@ function main(): void {
   const projects = new FileProjectStore(
     join(app.getPath("userData"), "projects.json"),
     systemClock,
+  );
+  const sections = new FileSectionStore(
+    join(app.getPath("userData"), "sections.json"),
   );
   // Read at start and after each change, so an event never waits for the disk.
   let preferences: Preferences = DEFAULT_PREFERENCES;
@@ -294,6 +300,7 @@ function main(): void {
   registerScheduleChannels(handle, schedules);
   void schedules.start();
   registerProjectChannels(handle, new ProjectService(projects, folders));
+  registerSectionChannels(handle, new SectionService(sections, history));
   registerAttachmentChannels(handle, attachments, dialogs);
   const applyTheme = (theme: Theme) => {
     nativeTheme.themeSource = theme;
@@ -334,6 +341,7 @@ function main(): void {
     new DataService({
       chats: chatStore,
       projects,
+      sections,
       dialogs,
       files: createDataFiles(),
       clock: systemClock,

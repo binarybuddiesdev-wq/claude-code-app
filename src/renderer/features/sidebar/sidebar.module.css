@@ -38,6 +38,8 @@
 }
 
 .label {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   padding: 16px 8px 4px;
   font-size: 13px;
@@ -48,13 +50,21 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  max-width: 100%;
   height: 24px;
   padding: 0 10px;
   color: var(--text-muted);
   font-weight: 600;
 }
 
+.label button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .label button svg {
+  flex: none;
   width: 12px;
   opacity: 0;
 }
@@ -146,6 +156,7 @@
 }
 
 .chat:hover .options,
+.labelRow:hover .options,
 .selectedChat .options,
 .options:focus-within {
   opacity: 1;
@@ -189,11 +200,6 @@
 .list .rename {
   width: calc(100% - 16px);
   margin-bottom: 2px;
-}
-
-/* The menu's usual width would reach past the sidebar's left edge. */
-.list .options [role="menu"] {
-  width: 160px;
 }
 
 .account {
@@ -279,8 +285,45 @@
 }
 
 .filter,
-.filtered {
+.filtered,
+.labelRow .options {
   padding-bottom: 4px;
+}
+
+.note,
+.problem {
+  margin: 0;
+  font-size: 13px;
+}
+
+.note {
+  padding: 4px 18px;
+  color: var(--text-muted);
+}
+
+.problem {
+  color: var(--danger);
+}
+
+.list .problem {
+  padding: 4px 18px;
+}
+
+.sectionName {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Room is kept, so the buttons do not move when there is something to say. */
+.sectionName + .problem {
+  min-height: 20px;
+  margin: 4px 0 12px;
 }
 
 .filter {

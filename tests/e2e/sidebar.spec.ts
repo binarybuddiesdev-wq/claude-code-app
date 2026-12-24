@@ -98,3 +98,69 @@ test("pointing at a chat shows its date", async ({ appPage: page }) => {
     list(page).getByText(/^dated[A-Z][a-z]{2} \d{1,2}$/),
   ).toBeVisible();
 });
+
+test("a chat moves to a section and stays there (F32)", async ({
+  appPage: page,
+  electronApp,
+}) => {
+  const group = (name: string) =>
+    list(page).locator("section", {
+      has: page.getByRole("button", { name, exact: true }),
+    });
+  const menuOf = async (name: string, choice: string) => {
+    await group(name).getByRole("heading").hover();
+    await list(page)
+      .getByRole("button", { name: `Options for section ${name}` })
+      .click();
+    await page.getByRole("menuitem", { name: choice, exact: true }).click();
+  };
+  await make(page, "sorted");
+
+  await options(page, "sorted");
+  await page.getByRole("menuitem", { name: /^Move to section/ }).click();
+  await page.getByRole("menuitem", { name: "New section" }).click();
+  await page.getByRole("textbox", { name: "Section name" }).fill("Work");
+  await page.keyboard.press("Enter");
+  await expect(group("Work").getByText("sorted")).toBeVisible();
+  await expect(group("Recents").getByText("sorted")).toHaveCount(0);
+
+  // The longest name neither pushes the buttons out nor widens the list.
+  const long = "W".repeat(50);
+  await menuOf("Work", "Rename");
+  await page.getByRole("textbox", { name: "Section name" }).fill(long);
+  await page.keyboard.press("Enter");
+  await group(long).getByRole("heading").hover();
+  const button = list(page).getByRole("button", {
+    name: `Options for section ${long}`,
+  });
+  await expect(button).toBeInViewport({ ratio: 1 });
+  expect(
+    await list(page)
+      .locator("[data-scroll]")
+      .evaluate((box) => box.scrollWidth - box.clientWidth),
+  ).toBe(0);
+
+  // In a low window, every row of a chat's menu can still be reached.
+  const resize = (height: number) =>
+    electronApp.evaluate(({ BrowserWindow: windows }, wanted) => {
+      windows.getAllWindows()[0]?.setContentSize(1100, wanted);
+    }, height);
+  await resize(520);
+  await options(page, "sorted");
+  for (const name of ["Pin", "Rename", "Delete"]) {
+    await expect(
+      page.getByRole("menuitem", { name, exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+  }
+  await page.keyboard.press("Escape");
+  await resize(700);
+
+  // From the disk, not from the window.
+  await page.reload();
+  await expect(group(long).getByText("sorted")).toBeVisible();
+
+  await menuOf(long, "Delete");
+  await page.getByRole("button", { name: "Delete section" }).click();
+  await expect(group("Recents").getByText("sorted")).toBeVisible();
+  await expect(group(long)).toHaveCount(0);
+});

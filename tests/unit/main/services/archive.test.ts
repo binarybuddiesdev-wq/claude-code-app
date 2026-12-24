@@ -22,6 +22,7 @@ describe("archiving quiet chats (F15)", () => {
         isPinned,
         isArchived: false,
         isUnread: false,
+        sectionId: null,
         isScheduled: false,
         sessionLost: false,
         projectId: null,

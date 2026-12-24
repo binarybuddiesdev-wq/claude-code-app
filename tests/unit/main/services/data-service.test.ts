@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createDataFiles } from "../../../../src/main/platform/data-files";
 import { DataService } from "../../../../src/main/services/data-service";
 import { FileChatStore } from "../../../../src/main/store/chat-store";
+import { FileSectionStore } from "../../../../src/main/store/section-store";
 import { FileProjectStore } from "../../../../src/main/store/project-store";
 
 let root = "";
@@ -21,6 +22,7 @@ const service = (picked: string | null) =>
     projects: new FileProjectStore(join(root, "projects.json"), {
       now: () => new Date(),
     }),
+    sections: new FileSectionStore(join(root, "sections.json")),
     dialogs: {
       pickFiles: () => Promise.resolve([]),
       pickFolder: () => Promise.resolve(picked),
@@ -49,6 +51,7 @@ describe("exporting data (F30)", () => {
     expect(JSON.parse(await readFile(join(root, name), "utf8"))).toMatchObject({
       chats: [],
       projects: [],
+      sections: [],
     });
   });
 });

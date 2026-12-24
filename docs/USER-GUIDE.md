@@ -19,6 +19,13 @@ choose "More info", then "Run anyway".
 - Attach with the plus button, by dropping files on the window or by pasting a picture:
   10 files at most, 5 MB per image, 20 MB per other file.
 
+## Sections
+
+A section is a heading of your own in the sidebar. Choose "Move to section" in a chat's "⋯"
+menu, then "New section" or one you already have. "New section" is also in the filter menu
+beside Recents. The "⋯" beside a section's name renames, moves or deletes it; deleting a
+section keeps its chats.
+
 ## Projects
 
 Projects in the sidebar keeps a name, an optional folder and standing instructions. "New

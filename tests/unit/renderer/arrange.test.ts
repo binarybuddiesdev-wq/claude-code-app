@@ -19,6 +19,7 @@ const chat = (title: string, part: Partial<ChatSummary> = {}): ChatSummary => ({
   isPinned: false,
   isArchived: false,
   isUnread: false,
+  sectionId: null,
   isScheduled: false,
   ...part,
 });
@@ -37,6 +38,7 @@ const listed = (view: Partial<ListView>) =>
     CHATS,
     { ...DEFAULT_VIEW, ...view },
     [{ projectId: "p1", name: "Portal" }],
+    [],
     NOW,
   ).map((section) => [section.label, section.chats.map((c) => c.title)]);
 
@@ -79,6 +81,50 @@ describe("the chat list (F29)", () => {
     expect(listed({ group: "project" }).slice(1)).toEqual([
       ["Portal", ["c old"]],
       ["No project", ["b today", "a yesterday", "e scheduled"]],
+    ]);
+  });
+});
+
+describe("sections in the chat list (F32)", () => {
+  const SECTIONS = [
+    { sectionId: "s1", name: "Work" },
+    { sectionId: "s2", name: "Recents" },
+  ];
+  const grouped = (
+    chats: readonly ChatSummary[],
+    view: Partial<ListView> = {},
+  ) =>
+    arrange(chats, { ...DEFAULT_VIEW, ...view }, [], SECTIONS, NOW).map(
+      ({ id, chats: held, note }) => [id, held.map((c) => c.title), note],
+    );
+
+  it("puts them between Pinned and the rest, in the user's order", () => {
+    expect(
+      grouped([
+        chat("free"),
+        chat("in work", { sectionId: "s1" }),
+        chat("pinned", { sectionId: "s1", isPinned: true }),
+        chat("of a deleted section", { sectionId: "gone" }),
+      ]),
+    ).toEqual([
+      ["pinned", ["pinned"], undefined],
+      ["s1", ["in work"], undefined],
+      ["s2", [], "No chats"],
+      ["recents", ["free", "of a deleted section"], undefined],
+    ]);
+  });
+
+  it("groups only the chats in no section, and filters them all", () => {
+    const chats = [
+      chat("old", { sectionId: "s1", updatedAt: ago(40) }),
+      chat("put away", { sectionId: "s2", isArchived: true }),
+      chat("free"),
+    ];
+
+    expect(grouped(chats, { group: "date", within: "7" })).toEqual([
+      ["s1", [], "No chats match"],
+      ["s2", [], "No chats"],
+      ["Today", ["free"], undefined],
     ]);
   });
 });
