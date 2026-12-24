@@ -212,6 +212,39 @@ Covers: spec F14 to F22, in this order, one commit or more each:
 
 Each is compared with its reference screenshot in the running app before it is done.
 
+## Phase 8b · Sections, sidebar and terminal sessions (owner, 2026-12-24)
+
+Covers: spec F32 to F34; architecture "Sections", "Edit sidebar" and "Import of terminal
+sessions"; protocol "Terminal sessions"; security S46.
+
+Tasks, in this order, one commit or more each
+1. The reference screenshots show the menu rows ("Move to section", "New section", "More",
+   "Edit sidebar…", "Import … Claude Code CLI sessions") but not what they open. Capture
+   those by opening and looking only, and correct `05-UI.md` where the desktop app differs.
+2. Contract test for starting from a terminal session: the points marked "Not tested" in
+   protocol "Terminal sessions". If one fails, stop and change the design first.
+3. Sections (F32).
+4. Edit sidebar (F33).
+5. The session reader with fixtures made by hand, never copied from a real session (the
+   repo is public), then the import service, the panel, and continuing an imported chat
+   (F34).
+6. Rows for S46 in `SECURITY-CHECK.md`; `USER-GUIDE.md`; `TEST-MAP.md`.
+
+Checks
+- A chat moved to a section leaves Recents and is still there after a restart. Deleting the
+  section keeps the chat.
+- With every page hidden, each is still reached through "More", and a scheduled message
+  still runs.
+- Before the import panel is opened, no file in Claude Code's folder has been read by the
+  app.
+- An imported chat shows every message typed in the terminal session, also from before it
+  was compacted, and none that was rewound.
+- The terminal session's file is the same to the byte after the import and after the chat
+  has been continued in the app, and the reply knows the earlier conversation.
+- An imported chat whose folder is unknown, untrusted or gone starts no process until a
+  folder has been chosen and trusted.
+- Cancelling, a damaged file and a full disk each leave no half-imported chat.
+
 ## Phase 9 · Later features
 
 Each is a separate small project. Confirm priority with the owner first. Suggested order:

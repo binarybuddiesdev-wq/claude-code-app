@@ -17,7 +17,8 @@ chat history saved to the Claude account.
 - G5. The user approves or denies file edits and commands, as in Claude Code.
 - G6. The user can attach files and images to a message.
 - G7. Chat history is kept by the app, on this PC, separate from terminal Claude Code
-  sessions, and survives Claude Code's own transcript clean-up.
+  sessions, and survives Claude Code's own transcript clean-up. The user can copy
+  terminal sessions into it (F34); the two stay separate afterwards.
 - G8. No security holes introduced by the app: see `04-SECURITY.md`.
 
 ## 3. Non-goals
@@ -71,7 +72,7 @@ Each feature has an ID used by the plan and the checks.
   folder unused. (Why: `claude -p` skips Claude Code's own trust dialog.) The workspace
   is not asked about: the app made it for itself.
 - A chosen folder is shown in the chat header. The folder cannot be changed after the
-  first message of a chat.
+  first message of a chat. An imported chat (F34) can be given one once, to continue it.
 
 ### F2 · Streaming chat
 - The user types a message and sends it with Enter. Shift+Enter inserts a new line.
@@ -143,7 +144,8 @@ stays visible, marked as stopped.
 - The user can delete a chat after a confirmation. Deleting removes the app's copy and
   its attachments.
 - Search (F17) filters by title and message text.
-- Only chats created in this app are listed. Terminal Claude Code sessions never appear.
+- Only chats created in this app, and terminal sessions the user imported (F34), are
+  listed. A terminal session never appears by itself.
 - History is stored by the app (see `02-ARCHITECTURE.md` §6) and stays readable after
   Claude Code deletes its own old transcripts.
 
@@ -189,7 +191,7 @@ on Usage. Changes apply at once.
 - **Privacy:** open the data folder; delete all chats, after asking.
 - **Plugins:** what is in use, filtered by name and kind, with a link to the Plugins page.
 - **Code:** default model and permission mode, send key, Claude Code's version and path,
-  re-detect.
+  re-detect, import of terminal sessions (F34).
 - **Desktop app:** version, run on startup, keep the computer awake, keyboard shortcuts.
 
 Not offered, because they belong to the claude.ai account and not to this app: billing,
@@ -305,7 +307,8 @@ the requests that chat is waiting on) and "Copy link". The link works inside thi
 pasted into Search it shows the chat. Nothing is registered with Windows (S8).
 
 A chat's menu, as the desktop app's: Pin (P), Mark as unread (U), Rename (R), Move to
-project, Archive (A), Delete (Backspace); the letters work while the menu is open. A reply
+section (F32), Move to project, Archive (A), Delete (Backspace); the letters work while the
+menu is open. A reply
 that arrives while its chat is not shown marks it unread, and opening it clears that.
 Recents has a filter: Status (Active, Archived, All), Last activity (All, 1, 3, 7, 30
 days), Scheduled (Shown, Hidden), Group by (None, Date, Project), Sort by (Last activity,
@@ -313,9 +316,9 @@ Created, Name), remembered on this PC. Pointing at a chat shows its title and da
 
 ### F30 · Data and background
 Privacy: links to Anthropic's Privacy Center and Policy and to the account's model-training
-choice, and Export data, which asks for a folder and writes chats and projects to one JSON
-file, never over an existing one. Desktop app: the space chats take; "Keep running in the
-system tray" (off by default), where closing the window hides it and denies open approvals
+choice, and Export data, which asks for a folder and writes chats, projects and sections
+(F32) to one JSON file, never over an existing one. Desktop app: the space chats take; "Keep
+running in the system tray" (off by default), where closing the window hides it and denies open approvals
 (S23); "Quick entry shortcut" (off by default), Ctrl+Alt+Space brings the window forward.
 
 ### F31 · Incognito chat
@@ -323,6 +326,111 @@ A ghost button on the new-chat screen starts a chat that is not kept: it is not 
 sidebar, search, history or export, Claude Code is started with
 `--no-session-persistence`, and leaving it (or quitting) removes its attachments. If its
 process has to start again, the earlier messages are lost and the chat says so.
+
+### F32 · Sections
+Headings of the user's own that group chats in the sidebar.
+
+- **Make one:** "New section", the last row of the Recents filter menu, or "New
+  section…" in a chat's "Move to section", which also moves the chat there. Both ask for the
+  name in a small dialog, so it works with the sidebar closed and in a chat's own window. A
+  name has 1 to 50 characters after trimming. Two sections cannot have the same name,
+  whatever the capitals; the dialog says so and stays open. There can be up to 50.
+- **Move a chat:** "Move to section" in the chat's menu, above "Move to project": "No
+  section", each section with a check mark on the current one, then "New section…". A chat
+  is in one section at most. Its section and its project (F19) do not affect each other.
+- **Order in the sidebar:** Pinned, then the sections in the user's order, then Recents. A
+  chat in a section is not under Recents as well. A pinned chat is shown under Pinned only,
+  and goes back to its section when unpinned.
+- The filter (F29) applies to every heading: Status, Last activity, Scheduled and Sort by
+  work inside sections. Group by divides only the chats that are in no section.
+- A section heading folds like the others. It is shown even when empty, with the muted text
+  "No chats", or "No chats match" when the filter hides what it holds.
+- **Change one:** the heading's "⋯" menu has Rename, Move up, Move down and Delete. Deleting
+  asks first when the section holds chats, and deletes no chat: they go back to Recents.
+- Archiving keeps the section, so a chat that comes back returns to it. The all-chats page
+  (F16) and search (F17) do not show sections.
+
+Not included: dragging, colours or icons, and sections inside sections.
+
+### F33 · Edit sidebar
+The user chooses which pages the sidebar lists, and in what order.
+
+- It covers the pages Projects, Scheduled and Plugins. New, Search and the chat list always
+  stay.
+- A last row, "More", opens a menu with the hidden pages, a line, and "Edit sidebar…". It is
+  always there, so a hidden page is never out of reach. While a hidden page is open, "More"
+  is shown as the selected row.
+- "Edit sidebar…" opens a dialog with one row per page: its icon and name, a switch to show
+  it, and Move up and Move down. "Reset" shows every page in the first order again. Changes
+  apply at once and are kept on this PC. Escape and the close button close the dialog.
+- At first every page is shown, in the order above. A page added to the app later is shown
+  at the end until the user hides it.
+
+Hiding a page changes only the sidebar: scheduled messages still run and plugins still work.
+
+### F34 · Import terminal sessions
+Copies conversations held with Claude Code in a terminal into the app, where they can be
+read, searched and continued (owner, 2026-12-24). Nothing is imported by itself.
+
+**Opening it.** "Import Claude Code sessions" under the box on the new-chat screen, until
+the first import, and always in Settings, Code. The app reads no session file before the
+user opens this panel, so the row shows no count (the desktop app's does). It is not
+offered in an incognito chat (F31) or a chat's own window (F29).
+
+**Choosing.** The panel lists the terminal sessions on this PC, latest first: title, folder
+and when it was last used. A search box filters by title and folder. The user ticks some,
+or "Select all", which takes what the search shows, and presses "Import 12". The panel
+says: "The app makes its own copy. Your terminal sessions are not changed."
+
+- Listed are sessions started in a terminal. Left out are this app's own chats, sessions
+  started by other programs, and sessions already imported.
+- The title is the one Claude Code gave the session, else the start of the first message,
+  as for any chat (F8), else "Untitled session".
+- A session file over 200 MB is listed, but cannot be ticked, and says it is too large.
+- The panel shows when it is reading, when there is nothing to import, and when the
+  sessions could not be read.
+
+**Importing.** Sessions are copied one after another with a count ("Importing 3 of 12") and
+a Cancel button, which keeps the finished ones. Each session is imported whole or not at
+all. At the end the panel says how many were imported and names each one that was not, with
+the reason. No model is called and no `claude.exe` is started.
+
+- Copied: what the user typed, Claude's replies, its thinking where there is text, and each
+  tool step with its result.
+- Left out: what Claude Code added by itself (reminders, notices, summaries made when a
+  long conversation was compacted), prompts the user rewound and typed again, with what
+  followed them, and the inner steps of subagents. A picture is shown as a chip without the
+  picture.
+- Old permission requests are not shown as cards; a step that was refused is marked as
+  failed.
+- The chat keeps the dates of its first and last message, so it takes its place among the
+  others.
+
+**Continuing.** An imported chat is an ordinary chat in every other way.
+
+- It continues as a copy: Claude Code is given the terminal session to start from and a new
+  session of its own. The terminal session is never written to, and what is said in one
+  afterwards does not appear in the other.
+- It uses the app's permission mode, model and effort, not those of the terminal.
+- If the folder it was held in is one the app knows and the user has trusted, it runs there.
+  Otherwise the chat can be read, and "Choose folder to continue" stands in place of the
+  message box, with the old folder's path. It opens the Windows folder dialog, at the old
+  folder if that still exists; another folder may be chosen, for a project that has moved.
+  The trust question follows as for any folder (F1).
+- Claude Code is not started ahead for it. If the terminal session has grown since the
+  import, the app first copies it again, so what is shown is what Claude knows.
+- If Claude Code has already deleted the terminal session (after 30 days, unless the user
+  changed that), the chat stays readable but cannot be continued (F9); if no folder was
+  chosen for it, the button there starts a new chat without one. Once it has had a reply in
+  the app it no longer needs the terminal session.
+- The first message sends the earlier conversation to Claude again, so in a long chat it can
+  use much of the plan's limit. The panel says so.
+
+Deleting an imported chat removes the app's copy only; the terminal session can then be
+imported again.
+
+Not included: importing from the Claude desktop app, from claude.ai or from another PC;
+keeping the two in step; and sending chats back to the terminal.
 
 ## 8. Later features (agreed, not in the first release)
 

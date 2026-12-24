@@ -314,3 +314,71 @@ fields, which include folders on this PC, are dropped. No token is printed.
 
 `--no-session-persistence` ("Don't save sessions to disk; they can't be resumed (only
 works with --print)", `claude --help`, 2.1.355) is added for an incognito chat (F31).
+
+## Terminal sessions (F34)
+
+### Starting from one
+
+The first start of an imported chat has, in place of `--session-id <sessionId>`:
+
+```
+  --resume <terminal session id> --fork-session --session-id <sessionId>
+```
+
+Later starts are the usual `--resume <sessionId>`.
+
+- **Tested (2026-12-24, 2.1.358, `-p` with a text prompt):** the reply knows the earlier
+  conversation, carries the new session id, and a new file with that name appears. The
+  original file stays the same to the byte.
+- **Tested (same run):** `--resume <id>` finds a session that was started in another folder.
+  Without `--fork-session` it writes to the original file.
+- **Documented:** two processes that resume one session both write to its file, and messages
+  can be missing later; Anthropic's advice is `--fork-session`
+  (`code.claude.com/docs/en/sessions`).
+- **Not tested:** the three arguments with stream-json input; a session started in a
+  terminal rather than with `-p`; what is saved when the process ends before the first
+  message. Phase 8b task 2 tests them before anything is built on them.
+
+### The files
+
+`%USERPROFILE%\.claude\projects\<folder>\<session id>.jsonl`, or the same below
+`CLAUDE_CONFIG_DIR` when the user has set it. One JSON object per line.
+
+**Documented:** the format is internal and may change with any version, and files are deleted
+after `cleanupPeriodDays` (30 by default). A change can therefore stop imports, but not harm
+chats already imported, which are the app's own copy. The supported way to read sessions is
+the Agent SDK (`listSessions`, `getSessionMessages`). It is not used, for the reason in
+`02-ARCHITECTURE.md` §1; it is the fallback if this reader cannot be kept working.
+
+**Seen** in 81 terminal sessions written by 2.1.331 to 2.1.358 (2026-12-24; structure only):
+
+| Fact | Used for |
+|---|---|
+| `entrypoint` is `cli` for a terminal and `sdk-cli` for `-p`, which is how this app starts it | Listing only terminal sessions |
+| `cwd` changes during a session. The first one is the folder it was started in, within the first 8 lines | The folder |
+| `{"type":"ai-title","aiTitle"}` is repeated through the file; in the last 256 KB wherever there was one (72 of 81) | The title |
+| A `user` line typed by a person has `origin.kind: "human"`. Others are tool results, reminders, notices from tasks or other sessions, or summaries (`isMeta`, `isCompactSummary`) | What counts as typed |
+| `assistant` lines hold `text`, `thinking` (often empty) or `tool_use` blocks; tool results are `tool_result` blocks in `user` lines | The events |
+| `parentUuid` links each line to the one before | Rewound prompts |
+| At a `compact_boundary` that link is null, and `logicalParentUuid` often names a line that is not in the file | See below |
+| Many other line types, some holding copies of messages (`api-request-blob`); lines up to 2 MB; a few cut lines | Ignored |
+
+**Order.** Take the lines as they stand in the file. When two typed prompts have the same
+parent, the earlier one was rewound: leave it out with everything below it. Do not walk back
+from the last line instead: the link breaks at a compacted conversation, and in 24 of the 81
+sessions that would have dropped messages the user typed before it. The rule above left out
+6 of 1,627, all of them rewound.
+
+**Conversion.**
+
+| Line | Becomes |
+|---|---|
+| `user`, `origin.kind` is `human` | `user_message` with its time. A command (`<command-message>`) is shown as it was typed, such as `/name text`; an image is an attachment without a thumbnail |
+| `user` text starting `[Request interrupted` | `turn_end`, `stopped` |
+| `user` with `tool_result` | `tool_result`; `denied` is false, a refusal shows as failed |
+| `assistant` `text`, `thinking`, `tool_use` | `assistant_text` with its time, `thinking` unless empty, `tool_call` |
+| Anything else | Nothing |
+
+A `turn_end`, `done`, goes before each typed message that follows a reply, and at the end,
+unless that turn has already ended as `stopped`. A tool call without a result is closed as
+for any chat that was cut off.

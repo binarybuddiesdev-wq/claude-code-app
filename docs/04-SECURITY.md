@@ -166,6 +166,23 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   upload, no update check, no remote fonts or assets. Fonts and icons are bundled. The spellchecker is off, because
   it downloads its dictionaries.
 - **S37 MUST** The app opens no listening socket or local HTTP server.
+- **S46 MUST** Claude Code's session files are read only to import terminal sessions (F34):
+  - only after the user opens the import panel, and in full only for the sessions the user
+    ticked, plus once more before the first message of an imported chat;
+  - read-only: the app never writes, moves or deletes anything in Claude Code's folder;
+  - only regular files at `projects\<folder>\<uuid>.jsonl` in Claude Code's configuration
+    folder. A link anywhere below `projects`, a file with a second hard link and a network
+    path are refused. No other file there is opened, so S35 holds;
+  - the renderer names a session by an id that main itself listed, never by a path (S16);
+  - a file over 200 MB is refused, and lines are checked against a schema and skipped when
+    they do not fit;
+  - what is imported is untrusted content: S10 to S13 apply. A past approval is never turned
+    into a card, an open request or an answer (S23);
+  - a folder named in a session file is only shown, compared with the folders the user has
+    already chosen and trusted, and used as the starting point of the native folder dialog.
+    It never becomes a working directory unless the user chose it in that dialog, then or
+    before (S16), and trusted it (S29);
+  - logs hold counts, ids, sizes and error codes, never titles or folders (S39).
 
 ### 3.9 Data at rest
 
@@ -207,6 +224,7 @@ These cannot be removed by the app. The owner should know them.
 | The user's own plugins, hooks and MCP servers | They run inside every chat, as in the terminal | Same exposure as terminal Claude Code |
 | Undocumented CLI protocol | A Claude Code update can change it | Defensive parsing, the contract tests, the fallback in `03` §9 |
 | Unsigned installer | Windows SmartScreen warns; the binary's origin is not provable | Build it locally from this source; do not download builds |
+| Imported terminal sessions (F34) | The app then holds a second copy of what they contain, including any secret typed or read in them, and keeps it after Claude Code deletes its own | Only sessions the user ticks; deleting the chat removes the copy (S40) |
 | Plan visibility | Usage counts against the Claude plan and is visible there; what a plan administrator can see is unchecked | Outside the app's control |
 | Other Windows users or admins of this PC | They can read the profile folder | Windows account security, BitLocker |
 
@@ -233,5 +251,9 @@ that implements it, and the test or manual step that proves it. Minimum automate
   Enter on a fresh card; assert deny and no file change.
 - S32, S33: unit tests with a text file renamed `.png` and names such as
   `..\..\evil.txt`, `CON`, and a 300-character name.
+- S46: unit tests with a link, a hard link, a name that is not a UUID, a path outside
+  `projects`, an unlisted id, a file over the limit, lines that are cut, unknown or hostile
+  (`<script>`, a `javascript:` link); a test that no file in the source folder changes; and a
+  test that nothing is read before the panel is opened.
 - S36, S37: run the app with a network monitor hook in the test and assert the app
   process itself opened no connection and no listening port.

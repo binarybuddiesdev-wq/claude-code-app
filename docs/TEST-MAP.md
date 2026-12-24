@@ -153,3 +153,4 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F28 reply language | `services` (instruction line), component (account menu), e2e `language` |
 | F27 | `single-key`, component, e2e `settings` |
 | F26 | `app-commands`, component, e2e `settings` |
+| F32, F33, F34, S46 | none yet: Phase 8b |
