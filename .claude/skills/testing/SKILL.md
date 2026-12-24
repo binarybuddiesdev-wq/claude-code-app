@@ -28,6 +28,16 @@ Add the row to `docs/TEST-MAP.md` in the same commit. No `vi.mock` of Node or El
 - The app gets a throwaway data folder. Never point a test at the real one.
 - A test that uses Copy overwrites the real clipboard.
 
+## The real app with the real Claude Code
+
+The scripted CLI proves nothing about waiting times or about how Claude reacts. For a change
+to the chat, also try it for real: a throwaway project folder, the `haiku` model, short
+prompts, a build in its own folder (`pnpm exec electron-vite build --outDir <folder>`).
+Remove the folder and the sessions you made afterwards.
+
+`out/` is shared: any other build replaces the end-to-end one, and the specs then talk to the
+real Claude Code. If they fail oddly, `grep -c "Fable 9" out/main/index.js` must print 1.
+
 ## Flaky tests
 
 A test that fails sometimes is a bug. Do not rerun it until green or raise a timeout.

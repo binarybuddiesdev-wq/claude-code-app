@@ -39,6 +39,7 @@ How to use it: [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
 | [docs/04-SECURITY.md](docs/04-SECURITY.md) | Threat model and required controls |
 | [docs/05-UI.md](docs/05-UI.md) | Layout, components, look and feel |
 | [docs/06-PLAN.md](docs/06-PLAN.md) | Build phases and how to check each one |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | Where the work stands: read first in a new session |
 | [docs/NEXT.md](docs/NEXT.md) | What to build next, and known faults |
 | [docs/07-CODE-DESIGN.md](docs/07-CODE-DESIGN.md) | Layers, interfaces, errors, state, tests, review |
 | [CLAUDE.md](CLAUDE.md) | Standing rules for anyone, or any agent, writing code |

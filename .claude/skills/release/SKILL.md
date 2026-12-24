@@ -18,6 +18,9 @@ description: Use in Claude Code App when building the Windows installer, prepari
 
 Push only when the owner asks. The repository is public.
 
+Check rule 15 of `CLAUDE.md` once more for all the commits together: `node
+scripts/check-docs.mjs` prints nothing, and `docs/HANDOFF.md` is right for the next session.
+
 1. Scan every commit that will go, not only the last one:
 
    ```bash

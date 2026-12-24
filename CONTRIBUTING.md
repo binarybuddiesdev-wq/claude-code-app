@@ -14,7 +14,7 @@ Use pnpm only; other package managers are refused.
 
 ## Before you write code
 
-Read [CLAUDE.md](CLAUDE.md) (the rules apply to people too) and the documents in
+Start with [docs/HANDOFF.md](docs/HANDOFF.md), where the work stands. Read [CLAUDE.md](CLAUDE.md) (the rules apply to people too) and the documents in
 [docs/](docs/). Features come from [docs/01-SPEC.md](docs/01-SPEC.md): change the spec
 first. Security rules in [docs/04-SECURITY.md](docs/04-SECURITY.md) are not negotiable.
 

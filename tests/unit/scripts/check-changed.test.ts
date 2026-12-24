@@ -38,6 +38,7 @@ describe("commandsFor", () => {
       commands.map(({ name, args, shell }) => [name, args.slice(1), shell]),
     ).toEqual([
       ["format", ["--check", "--ignore-unknown", "a b.md", "x.ts"], false],
+      ["docs", [], false],
       ["lint", ["--cache", "--no-warn-ignored", "x.ts"], false],
       ["types", ["-b", "tsconfig.node.json"], false],
       [
@@ -70,7 +71,7 @@ describe("runChecks", () => {
     );
 
     expect(isOk).toBe(true);
-    expect(lines).toEqual(["format: ok", "lint: ok"]);
+    expect(lines).toEqual(["format: ok", "docs: ok", "lint: ok"]);
   });
 
   it("runs the remaining checks after a failure and reports failure", () => {
@@ -83,7 +84,7 @@ describe("runChecks", () => {
     );
 
     expect(isOk).toBe(false);
-    expect(lines).toEqual(["format: FAILED", "lint: ok"]);
+    expect(lines).toEqual(["format: FAILED", "docs: ok", "lint: ok"]);
   });
 
   it("treats a command that never exited normally as a failure", () => {

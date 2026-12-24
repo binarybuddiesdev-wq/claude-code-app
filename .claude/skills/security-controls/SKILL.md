@@ -5,7 +5,7 @@ description: Use before writing or changing code in Claude Code App that touches
 
 # Security controls
 
-`docs/04-SECURITY.md` defines controls S1 to S45. Every MUST is a requirement. This
+`docs/04-SECURITY.md` defines the controls. Every MUST is a requirement. This
 skill tells you which ones your change is responsible for.
 
 ## 1. Find your controls
@@ -20,6 +20,7 @@ skill tells you which ones your change is responsible for.
 | Folder picking and trust | S29, S30 |
 | `main/attachments/` | S31 to S34 |
 | Anything reading files or env near the Claude config | S35 |
+| Reading Claude Code's session files, for the import (F34) | S46 |
 | Any network-capable API, fonts, images, update or telemetry ideas | S36, S37 |
 | `main/store/`, logging, deletion | S38 to S40 |
 | Message, markdown, link, image, tool-result rendering | S10 to S13 |

@@ -8,10 +8,12 @@ description: Use every time you commit in Claude Code App. Covers the Convention
 ## Before staging
 
 1. The checks for what you changed have passed (`verify-implementation` skill).
-2. Run `git status --short`. Stage only files that belong to this one logical change,
+2. Nothing is stale (`CLAUDE.md` rule 15): documents, skills, `docs/NEXT.md` and
+   `docs/HANDOFF.md` match the code in this same commit.
+3. Run `git status --short`. Stage only files that belong to this one logical change,
    by path. Never `git add -A` or `git add .`: another session may have files in
    progress in the same working tree.
-3. Read `git diff --staged` in full. The repo is **public**. The diff must not contain:
+4. Read `git diff --staged` in full. The repo is **public**. The diff must not contain:
    - a Windows user name or a `C:\Users\<name>` path (use `%USERPROFILE%` or a relative
      path);
    - an email address, an employer name or the name of another project;

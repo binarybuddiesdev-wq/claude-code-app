@@ -79,47 +79,7 @@ Renderer state uses the small store pattern in `07-CODE-DESIGN.md` §7.
 
 ## 4. Source layout
 
-**The authoritative layout is `07-CODE-DESIGN.md` §3**, which adds the `services/` and
-`platform/` layers and the renderer's feature folders. The tree below is the overview.
-
-```
-claude-code-app/
-  package.json  pnpm-lock.yaml  electron.vite.config.ts  electron-builder.yml
-  src/
-    shared/            types and zod schemas used by main and renderer
-      ipc.ts           channel names + request/response schemas
-      chat.ts          Chat, ChatEvent, Attachment types
-    main/
-      index.ts         app start-up, window, security set-up
-      security.ts      CSP, navigation blocks, permission handler
-      ipc/             one file per channel group; validates, then calls services
-      claude/
-        locate.ts      find claude.exe, read version
-        args.ts        build the argument list
-        process.ts     spawn, line reader, write queue, kill
-        protocol.ts    zod schemas for CLI messages; unknown types pass through
-        session.ts     one chat's live session: state machine, approvals
-        manager.ts     the set of live sessions, idle and limit rules
-      store/
-        paths.ts       data folder paths
-        json-file.ts   atomic read/write
-        chats.ts       index + per-chat event log
-        settings.ts    folders.ts
-      attachments/     validate, copy, thumbnail
-    preload/
-      index.ts         contextBridge: exposes the typed api object only
-    renderer/
-      index.html  main.tsx
-      app/             layout, routing between chats
-      components/      Sidebar, ChatView, Message, ActivityStep, ApprovalCard,
-                       DiffView, Composer, AttachmentChip, ModelMenu, ModeSwitch, ...
-      state/           chat list, active chat, settings
-      styles/          tokens.css, base.css
-  tests/
-    unit/  contract/  e2e/
-  spikes/              throwaway protocol scripts (reference only)
-  docs/
-```
+See `07-CODE-DESIGN.md` §3, the only place that lists it.
 
 ## 5. IPC between renderer and main
 

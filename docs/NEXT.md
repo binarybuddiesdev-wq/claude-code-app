@@ -1,16 +1,8 @@
 # Next set of items
 
-Written 2026-12-24. The order is the recommended one. An item that is not yet in
+The order is the recommended one. An item that is not yet in
 `01-SPEC.md` goes there first; the documents change before the code. Take an item off this
-list in the commit that finishes it.
-
-## Done in the last session
-
-- Sections (F32).
-- The chat was tried with the real Claude Code on a small project with bugs, and made faster
-  and clearer: first reply 41 s → 19 s, the next new chat 7.7 s (one run each, on a busy PC),
-  plain-word steps with diffs, messages written ahead (F35), Stop while starting, and the
-  reason given with Deny.
+list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.md`.
 
 ## 1. Chat, first
 
@@ -60,7 +52,7 @@ list in the commit that finishes it.
 - `docs/handoff/` note for Phase 8b, and the reviewer's acceptance of the phases since 2.
 - Rows for S46 in `SECURITY-CHECK.md` (with F34).
 - Build the installer again: the one in `dist/` is older than all of this.
-- Push. Nothing since `origin/main` has been pushed; the owner says when.
+- Push, when the owner says so.
 
 ## 5. For the owner
 

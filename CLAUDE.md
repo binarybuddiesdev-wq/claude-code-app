@@ -1,6 +1,7 @@
 # Rules for the implementing agent
 
-Read `README.md`, then every file in `docs/` in number order, before writing code.
+Read `docs/HANDOFF.md` first: where the work stands and what comes next. Then `README.md`
+and every numbered file in `docs/`, in order, before writing code.
 
 ## Hard rules
 
@@ -50,6 +51,18 @@ Read `README.md`, then every file in `docs/` in number order, before writing cod
     covers, and name the skills you used in each hand-off note. A skill never overrides
     the documents in `docs/`; if they disagree, the document wins and you tell the
     reviewer.
+
+15. **Nothing goes stale.** Before every commit and every push, even one of the two alone:
+    1. the skills the table below asks for were loaded and followed;
+    2. every document, skill and rule that describes what changed says what the code now
+       does, in the same commit, and `pnpm check:changed` reports `docs: ok`;
+    3. `docs/HANDOFF.md` is right for whoever opens the next session, and finished items
+       are gone from `docs/NEXT.md`;
+    4. anything learned the hard way is in the skill that would have prevented it. A skill
+       that is wrong, or was not useful, is corrected or removed.
+
+    The check finds missing files, features without a test row and skills missing from the
+    table. It cannot tell whether a sentence is still true: read the ones you affected.
 
 ## Project skills
 

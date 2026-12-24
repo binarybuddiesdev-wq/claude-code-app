@@ -60,7 +60,7 @@ Covers: protocol §2 to §8; architecture §7; security S18 to S22.
 Tasks
 1. `locate.ts`: find `claude.exe` (S19), read `--version`.
 2. `args.ts`: build arguments for first start and resume. Unit test for S20.
-3. `process.ts`: spawn (S18, S21), line reader that handles split chunks and long lines,
+3. `transport.ts`: spawn (S18, S21), line reader that handles split chunks and long lines,
    stdin write queue, tree kill (S22).
 4. `protocol.ts`: zod schemas for every message in protocol §4 to §7, tolerant of
    unknown types and extra fields.
@@ -188,7 +188,7 @@ Covers: security S6, S7, S36, S37, S43, S44 and the full control list.
 Tasks
 1. electron-builder NSIS per-user installer; fuses (S6); DevTools off (S7); app icon.
 2. Write the automated security tests listed in security §5.
-3. Write `docs/SECURITY-CHECK.md`: one row per control S1 to S45 with the implementing
+3. Write `docs/SECURITY-CHECK.md`: one row per control in `04-SECURITY.md` with the implementing
    file and the proving test or manual step.
 4. `pnpm audit --prod`; confirm the Electron version is supported.
 5. Clean-machine style test: install with the installer, run through A1 to A8.

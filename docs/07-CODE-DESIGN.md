@@ -52,7 +52,7 @@ renderer ──(window.claudeCodeApp, typed)──► preload ──(ipc channel
   in the main process (`main/ipc/` may import the IPC types it needs).
 - These rules are enforced by ESLint (§10), not by convention.
 
-## 3. Source layout (replaces the tree in `02-ARCHITECTURE.md` §4)
+## 3. Source layout
 
 ```
 src/
@@ -60,6 +60,7 @@ src/
     ipc.ts            channel names, request/response zod schemas, the Api type
     chat.ts           Chat, ChatEvent, Attachment, PermissionMode, ModelChoice (+ schemas)
     errors.ts         AppErrorCode, AppError, Result<T>
+    preferences.ts  sections.ts  chat-link.ts
   main/
     index.ts          composition root: builds every object, wires them, starts the app
     security.ts       window options, CSP, navigation and permission blocks
@@ -67,47 +68,50 @@ src/
     ipc/
       register.ts     one generic `handle(channel, schema, fn)` helper (validation, sender
                       check, Result wrapping) used by every handler
-      chats.ts  folders.ts  approvals.ts  attachments.ts  settings.ts  health.ts  shell.ts
-    services/
-      chat-service.ts        create, open, send, stop, rename, delete, search
-      approval-service.ts    answer approvals
-      folder-service.ts      pick, trust, recent
-      settings-service.ts    get, set
-      health-service.ts      locate + version + status
+                      then one file per channel group: chats, folders, projects, plugins, ...
+    services/         one per area: chat, folder, project, schedule, section, health, data;
+                      chat-history.ts and next-run.ts are pure
     claude/
       locate.ts       implements ClaudeLocator
       args.ts         pure: builds argv
       env.ts          pure: builds the child environment
       line-reader.ts  pure: bytes → complete lines
       protocol.ts     zod schemas + pure converters: CLI message → ChatEvent[]
+      always-allow.ts pure: what "Always allow" may change
       transport.ts    implements ProcessTransport with node:child_process
       session.ts      implements ChatSession on top of a ProcessTransport
+      catalog-request.ts  asks a running session for its models and commands
+      inventory.ts    plugins, connectors, skills and usage, asked and kept
       manager.ts      implements SessionManager (idle and limit rules)
-    store/
-      paths.ts  json-file.ts
-      chat-store.ts  folder-store.ts  settings-store.ts   implement the store ports
-    attachments/
-      validate.ts     pure: limits, magic bytes, safe name
-      attachment-service.ts   implements AttachmentService
-    platform/
-      dialogs.ts  shell.ts  clock.ts  logger.ts   thin wrappers that implement ports
+    store/            json-file.ts, in-turn.ts, workspace.ts, plugin-cache.ts and one store
+                      per kind of data: chat, folder, project, schedule, section, settings
+    attachments/      files.ts implements the attachment port; image-type.ts, safe-name.ts
+                      and plugin-icon.ts check what comes in
+    platform/         thin wrappers that implement ports: dialogs, shell, clock, logger,
+                      tray, notify, background, chat-windows, thumbnail, files
   preload/
     index.ts          builds the Api object from shared/ipc.ts and exposes it
   renderer/
     main.tsx  index.html
-    app/              App shell, layout, providers
+    app/              App shell, chat screen, error boundary, lazy pages, single-key shortcuts
     features/
-      sidebar/  chat/  composer/  approvals/  folders/  settings/  health/
-                      each: components, its store slice or hooks, its styles
-    ui/               small presentational parts: Button, Menu, Dialog, Icon, Spinner
-    stores/           chat-list-store.ts, chat-store.ts, settings-store.ts, create-store.ts
+      sidebar/  chat/  chats/  composer/  approvals/  folders/  settings/  health/
+      plugins/  projects/  scheduled/  search/
+                      each: its components, pure helpers and styles
+    ui/               small shared parts: Menu, Dialog, CopyButton, icons
+    stores/           app-store.ts (state and actions), apply-event.ts (the pure reducer),
+                      plugin-store.ts, create-store.ts and pure helpers: drafts, queue,
+                      navigation, app-commands, catalog-cache
     api.ts            the single place that reads window.claudeCodeApp
     styles/           tokens.css, base.css
 tests/
   unit/  component/  contract/  e2e/  fakes/
+spikes/               throwaway protocol scripts, for reference only
 scripts/
   changed-files.mjs   pure: parse git status, pick files and projects, spot repo-wide config
   check-changed.mjs   effects: runs git and the tools on what changed-files selects
+  check-docs.mjs      finds documents and skills that no longer match the repository
+  make-icon.mjs       draws the app icon
   require-pnpm.mjs    preinstall guard (pure exported decision + guarded main)
 tsconfig.base.json    the compiler flags from §10, written once
 tsconfig.shared.json  tsconfig.node.json  tsconfig.web.json  tsconfig.e2e.json
@@ -284,7 +288,7 @@ No state library. One small helper and three stores.
 - **Test first for logic.** Write the failing test before the code for every pure
   module, the session state machine, the services and the reducer.
 - **Coverage.** At least 90% of lines in `main/claude/`, `main/services/`,
-  `main/attachments/validate.ts` and `renderer/stores/`. No global threshold; UI layout
+  `main/attachments/` and `renderer/stores/`. No global threshold; UI layout
   code is judged against screenshots, not coverage.
 - Every bug fix comes with a test that failed before the fix.
 
@@ -310,7 +314,7 @@ everything below; the only exemptions are listed at the end.
 | Every IPC channel | An integration test with a valid payload, a malformed payload, and an untrusted sender |
 | Every React component with behaviour (anything beyond layout) | A component test of what the user can do and see |
 | Every spec feature F1 to F13 and every acceptance criterion A1 to A10 that can be automated | At least one end-to-end test |
-| Every security control S1 to S45 that can be automated | A test at the lowest level that can prove it, as listed in `04-SECURITY.md` §5 |
+| Every control in `04-SECURITY.md` that can be automated | A test at the lowest level that can prove it, as listed in `04-SECURITY.md` §5 |
 | Every CLI message shape in `03-CLI-PROTOCOL.md` | A contract test against the real CLI, and a recorded fixture used by the unit and integration tests |
 
 Rules:
@@ -351,11 +355,13 @@ covers the change, and the full gate once per phase.
 last commit, staged, unstaged and untracked:
 
 1. `prettier --check` on those files only.
-2. `eslint --cache` on those files only.
-3. Type-check only the TypeScript projects that contain a changed file. The repo uses
+2. `scripts/check-docs.mjs`, always over all documents and skills: files they name exist,
+   every feature has a test row, every skill is in the table of `CLAUDE.md`.
+3. `eslint --cache` on those files only.
+4. Type-check only the TypeScript projects that contain a changed file. The repo uses
    project references (`tsconfig.node.json`, `tsconfig.web.json`, `tsconfig.shared.json`)
    with `tsc -b` and incremental build info, so an unchanged project is not rechecked.
-4. `vitest related <changed files> --run`, which runs only the tests that import the
+5. `vitest related <changed files> --run`, which runs only the tests that import the
    changed files.
 
 If a changed file is a config file that affects everything (`package.json`, a tsconfig,
@@ -377,7 +383,7 @@ Keeping output small:
 | Principle | What it means here |
 |---|---|
 | Single responsibility | One reason to change per file. `line-reader` knows bytes, `protocol` knows message shapes, `session` knows the conversation state, `transport` knows processes. A file that needs "and" to describe it is split. |
-| Open/closed | A new tool's approval view or activity summary is a new entry in a registry (`features/approvals/renderers.ts`, `features/chat/step-summaries.ts`), not a new branch in a growing `switch`. A new `ChatEvent` kind is a new case in the reducer and the converter, checked for exhaustiveness by the compiler (`never` check). |
+| Open/closed | What an approval card shows for a tool is an entry in the tables of `features/approvals/ApprovalCard.tsx`; a step's wording is in `features/chat/step-text.ts` and nowhere else. A new `ChatEvent` kind is a new case in the reducer and the converter, checked for exhaustiveness by the compiler (`never` check). |
 | Liskov substitution | Every fake in `tests/fakes/` honours the same contract as the real implementation, including error results. A port's contract is written as comments on the interface. |
 | Interface segregation | Ports are small and split by client. A service that only reads settings takes a read-only type, not the whole store. |
 | Dependency inversion | Services and `session` depend on `ports.ts`. Implementations depend on Node and Electron. Only `main/index.ts` knows both. |

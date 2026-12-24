@@ -19,10 +19,11 @@ Package manager is pnpm only. All commands run from the repo root.
 | Anything in `src/main/claude/` | `pnpm check:changed`, then `pnpm test:contract -- <the affected contract test file>` |
 | A feature that has an end-to-end spec, or window, preload or security set-up | `pnpm check:changed`, then `pnpm test:e2e -- <that spec file>` |
 | A repo-wide config (`package.json`, lockfile, `pnpm-workspace.yaml`, any tsconfig, ESLint, Prettier, Vite, Vitest or Playwright config) | `pnpm gate` (the changed-files script switches to it by itself and says so) |
-| Documents only (`*.md`) | `pnpm exec prettier --check <those files>` |
+| Documents or skills only (`*.md`) | `pnpm check:changed` |
 | A review fix | `pnpm check:changed` only, unless the reviewer asks for more |
 
-`pnpm check:changed` runs, on the files changed since the last commit: Prettier check,
+`pnpm check:changed` runs, on the files changed since the last commit: Prettier check, the check
+that documents and skills match the repository (`docs`, always whole),
 ESLint with cache, type-check of the TypeScript projects that contain a changed file,
 and `vitest related` for the tests that import them.
 
@@ -55,6 +56,7 @@ One line per check, plus the full text of any failure. Never paste a passing log
 
 ```
 format:   ok (6 files)
+docs:     ok
 lint:     ok (6 files)
 types:    ok (node, shared)
 unit:     23 passed, 0 failed (4 files)
@@ -68,7 +70,8 @@ State plainly anything you did not run and why.
 After the checks above pass for the whole phase:
 
 1. Everything committed (`git-commit` skill). Nothing pushed.
-2. `docs/TEST-MAP.md` updated for everything the phase added.
+2. `docs/TEST-MAP.md` updated for everything the phase added, and `docs/HANDOFF.md` and
+   `docs/NEXT.md` right for the next session.
 3. `docs/handoff/phase-N.md` written: what was built, departures from the documents and
    why, files exempt from tests, anything skipped.
 4. Message the reviewer with the commit range, the summary lines above, each check

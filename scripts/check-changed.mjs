@@ -43,6 +43,17 @@ export function commandsFor(plan) {
       ["--check", "--ignore-unknown"],
       plan.formatFiles,
     ),
+    // Always whole: a change in the code can make any document wrong.
+    ...(plan.formatFiles.length === 0
+      ? []
+      : [
+          {
+            name: "docs",
+            file: process.execPath,
+            args: ["scripts/check-docs.mjs"],
+            shell: false,
+          },
+        ]),
     ...tool(
       "lint",
       "eslint/bin/eslint.js",
