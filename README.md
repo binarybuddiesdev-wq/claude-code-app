@@ -51,6 +51,6 @@ How to use it: [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
   been confirmed with Anthropic. Check the current terms for your own case.
 - **Plan visibility.** The app keeps history out of your claude.ai chat list. It does not
   hide usage from your plan or its administrator.
-- **License.** None has been chosen yet, so the usual copyright rules apply.
+- **License.** [MIT](LICENSE). It covers this code only, not Claude Code or Anthropic's names.
 
 Security reports: [SECURITY.md](SECURITY.md).
