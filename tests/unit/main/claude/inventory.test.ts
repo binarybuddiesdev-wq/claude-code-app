@@ -65,6 +65,7 @@ function setup() {
     ),
     factoryFor: () => factory,
     command,
+    icon: (folder) => Promise.resolve(`data:image/png;base64,${folder}`),
   });
   const cli = async () => {
     await expect.poll(() => started.length).toBe(1);

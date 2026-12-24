@@ -14,6 +14,7 @@ import type {
   InstalledPlugin,
   PluginAnswers,
   PluginCache,
+  PluginIcon,
   Timers,
   Clock,
   TransportFactory,
@@ -45,6 +46,7 @@ const Installed = z.array(
     version: z.string(),
     enabled: z.boolean(),
     scope: z.string(),
+    installPath: z.string().optional(),
   }),
 );
 const Available = z.object({
@@ -71,10 +73,13 @@ function parsed<T>(output: string, schema: z.ZodType<T>): T | undefined {
 export function parseInstalled(
   output: string,
 ): readonly InstalledPlugin[] | undefined {
-  return parsed(output, Installed)?.map(({ enabled, ...plugin }) => ({
-    ...plugin,
-    isEnabled: enabled,
-  }));
+  return parsed(output, Installed)?.map(
+    ({ enabled, installPath, ...plugin }) => ({
+      ...plugin,
+      isEnabled: enabled,
+      folder: installPath,
+    }),
+  );
 }
 
 export function parseAvailable(output: string): DiscoverList | undefined {
@@ -87,12 +92,19 @@ export function parseAvailable(output: string): DiscoverList | undefined {
   }));
 }
 
-function listed(plugins: readonly InstalledPlugin[]): InstalledList {
-  return plugins.map(({ id, version, isEnabled, scope }) => {
-    const [name = id, source = ""] = id.split("@");
-    const canChange = CHANGEABLE.has(scope);
-    return { id, name, source, version, isEnabled, canChange };
-  });
+function listed(
+  plugins: readonly InstalledPlugin[],
+  iconOf: PluginIcon,
+): Promise<InstalledList> {
+  return Promise.all(
+    plugins.map(async ({ id, version, isEnabled, scope, folder }) => {
+      const [name = id, source = ""] = id.split("@");
+      const canChange = CHANGEABLE.has(scope);
+      const icon = folder === undefined ? undefined : await iconOf(folder);
+      const plugin = { id, name, source, version, isEnabled, canChange };
+      return icon === undefined ? plugin : { ...plugin, icon };
+    }),
+  );
 }
 
 function matching(plugins: DiscoverList, query: string): DiscoverList {
@@ -153,6 +165,7 @@ export interface InventoryDependencies {
   readonly cache: PluginCache;
   readonly factoryFor: (executable: string) => TransportFactory;
   readonly command: RunCommand;
+  readonly icon: PluginIcon;
 }
 
 export function createInventoryReader(
@@ -286,9 +299,9 @@ export function createInventoryReader(
   return {
     async installed(isFresh) {
       const kept = isFresh ? undefined : (await deps.cache.read()).installed;
-      if (kept !== undefined) return ok(listed(kept));
+      if (kept !== undefined) return ok(await listed(kept, deps.icon));
       const asked = await askInstalled();
-      return asked.ok ? ok(listed(asked.value)) : asked;
+      return asked.ok ? ok(await listed(asked.value, deps.icon)) : asked;
     },
     async discover(query, isFresh) {
       const kept = isFresh ? undefined : (await deps.cache.read()).available;

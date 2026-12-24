@@ -26,6 +26,7 @@ import { registerChatChannels } from "./ipc/chats";
 import { registerFolderChannels } from "./ipc/folders";
 import { createCommandRunner, createInventoryReader } from "./claude/inventory";
 import { createPluginCache } from "./store/plugin-cache";
+import { readPluginIcon } from "./attachments/plugin-icon";
 import { registerPluginChannels } from "./ipc/plugins";
 import { registerScheduleChannels } from "./ipc/schedules";
 import { ScheduleService } from "./services/schedule-service";
@@ -204,6 +205,7 @@ function main(): void {
     timers: systemTimers,
     clock: systemClock,
     factoryFor,
+    icon: readPluginIcon,
     cache: createPluginCache(
       join(app.getPath("userData"), "plugin-cache.json"),
     ),
@@ -212,7 +214,15 @@ function main(): void {
           Promise.resolve(
             args[0] === "auth"
               ? '{"loggedIn":true,"email":"tester@example.test","orgName":"Sample org","orgId":"00000000-0000-4000-8000-000000000001","subscriptionType":"pro"}'
-              : '[{"id":"sample@market","version":"1.0.0","enabled":true,"scope":"user"}]',
+              : JSON.stringify([
+                  {
+                    id: "sample@market",
+                    version: "1.0.0",
+                    enabled: true,
+                    scope: "user",
+                    installPath: join(app.getPath("userData"), "sample-plugin"),
+                  },
+                ]),
           )
       : createCommandRunner(process.env),
   });

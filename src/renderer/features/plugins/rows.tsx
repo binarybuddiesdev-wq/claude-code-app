@@ -21,9 +21,16 @@ const STATUS: Readonly<Record<string, string>> = {
   disabled: "Off",
 };
 
-const Tile = ({ name }: { readonly name: string }) => (
+const Tile = (props: {
+  readonly name: string;
+  readonly icon?: string | undefined;
+}) => (
   <span className={styles["tile"]} aria-hidden="true">
-    {name.slice(0, 1).toUpperCase()}
+    {props.icon === undefined ? (
+      props.name.slice(0, 1).toUpperCase()
+    ) : (
+      <img src={props.icon} alt="" />
+    )}
   </span>
 );
 
@@ -44,44 +51,47 @@ export function InstalledRows({
   if (plugins.length === 0) return <Empty />;
   return (
     <ul className={styles["rows"]}>
-      {plugins.map(({ id, name, source, version, isEnabled, canChange }) => (
-        <li key={id}>
-          <Tile name={name} />
-          <Text name={name} detail={`${source} · ${version}`} />
-          {busy === id && <em role="status">Working…</em>}
-          {canChange ? (
-            <>
-              <input
-                type="checkbox"
-                role="switch"
-                className={toggle["switch"]}
-                aria-label={`${name} is on`}
-                checked={isEnabled}
-                disabled={busy !== null}
-                onChange={() => {
-                  const action = isEnabled ? "disable" : "enable";
-                  onChange({ kind: "plugin", action, id });
-                }}
-              />
-              <Menu
-                label={`${name} menu`}
-                buttonLabel={`${name} menu`}
-                button="⋯"
-                items={(["update", "uninstall"] as const).map((action) => ({
-                  id: action,
-                  label: action === "update" ? "Update" : "Uninstall",
-                  isAction: true,
-                  onSelect: () => {
+      {plugins.map((plugin) => {
+        const { id, name, source, version, isEnabled, canChange } = plugin;
+        return (
+          <li key={id}>
+            <Tile name={name} icon={plugin.icon} />
+            <Text name={name} detail={`${source} · ${version}`} />
+            {busy === id && <em role="status">Working…</em>}
+            {canChange ? (
+              <>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className={toggle["switch"]}
+                  aria-label={`${name} is on`}
+                  checked={isEnabled}
+                  disabled={busy !== null}
+                  onChange={() => {
+                    const action = isEnabled ? "disable" : "enable";
                     onChange({ kind: "plugin", action, id });
-                  },
-                }))}
-              />
-            </>
-          ) : (
-            <em>{isEnabled ? "On, managed" : "Off, managed"}</em>
-          )}
-        </li>
-      ))}
+                  }}
+                />
+                <Menu
+                  label={`${name} menu`}
+                  buttonLabel={`${name} menu`}
+                  button="⋯"
+                  items={(["update", "uninstall"] as const).map((action) => ({
+                    id: action,
+                    label: action === "update" ? "Update" : "Uninstall",
+                    isAction: true,
+                    onSelect: () => {
+                      onChange({ kind: "plugin", action, id });
+                    },
+                  }))}
+                />
+              </>
+            ) : (
+              <em>{isEnabled ? "On, managed" : "Off, managed"}</em>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

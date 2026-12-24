@@ -249,6 +249,8 @@ export type InstalledList = readonly {
   readonly isEnabled: boolean;
   /** False for one set by an organization or synced from the account. */
   readonly canChange: boolean;
+  /** A data address; absent when the plugin ships none. */
+  readonly icon?: string;
 }[];
 
 /** The most installed of those that match, at most 40. */

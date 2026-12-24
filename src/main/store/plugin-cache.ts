@@ -9,6 +9,7 @@ const Installed = z.array(
     version: z.string(),
     isEnabled: z.boolean(),
     scope: z.string(),
+    folder: z.string().optional(),
   }),
 );
 const Available = z.array(

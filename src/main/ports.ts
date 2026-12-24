@@ -281,7 +281,12 @@ export interface InstalledPlugin {
   readonly version: string;
   readonly isEnabled: boolean;
   readonly scope: string;
+  /** Where Claude Code installed it. */
+  readonly folder?: string | undefined;
 }
+
+/** The icon a plugin ships with, as a data address; undefined when it has none. */
+export type PluginIcon = (folder: string) => Promise<string | undefined>;
 
 /** What Claude Code last said, so the page opens at once (F20). */
 export interface PluginAnswers {
