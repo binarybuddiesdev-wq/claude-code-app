@@ -47,6 +47,10 @@ const connectors = (status: string) =>
 
 function setup() {
   const { factory, started } = fakeTransports();
+  let begin: () => void = () => undefined;
+  const first = new Promise<void>((resolve) => {
+    begin = resolve;
+  });
   const timers = new FakeTimers();
   const ran: string[] = [];
   const signals: AbortSignal[] = [];
@@ -63,12 +67,17 @@ function setup() {
     cache: createPluginCache(
       join(mkdtempSync(join(tmpdir(), "plugins-")), "plugin-cache.json"),
     ),
-    factoryFor: () => factory,
+    factoryFor: () => (start) => {
+      const transport = factory(start);
+      begin();
+      return transport;
+    },
     command,
     icon: (folder) => Promise.resolve(`data:image/png;base64,${folder}`),
   });
+  // Awaited, not polled: the cache file is read first, and a busy disk is slow.
   const cli = async () => {
-    await expect.poll(() => started.length).toBe(1);
+    await first;
     const transport = started[0];
     if (transport === undefined) throw new Error("no process");
     return transport;

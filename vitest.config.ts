@@ -2,6 +2,9 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
+    // One worker for each physical core. The default, one for each logical processor,
+    // made tests that write files or start processes two to three times slower (07 §8).
+    maxWorkers: "50%",
     projects: [
       {
         test: {

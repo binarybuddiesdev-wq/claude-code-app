@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/renderer/app/App";
 import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
@@ -32,6 +32,12 @@ window.matchMedia = (query) =>
     addListener() {},
     removeListener() {},
   });
+
+// The pages loaded on first use, so that no test's time goes on reading their files.
+beforeAll(async () => {
+  await import("../../src/renderer/features/plugins/PluginsPage");
+  await import("../../src/renderer/features/scheduled/ScheduledPage");
+});
 
 afterEach(() => {
   cleanup();
@@ -1991,6 +1997,8 @@ describe("plugins (F20)", () => {
   const shown = async (api = new FakeApi()) => {
     const context = await open(api);
     await context.user.click(button("Plugins"));
+    // The page is loaded on first use, so it is not there as soon as the click ends.
+    await screen.findByRole("heading", { name: "Plugins" });
     return context;
   };
 

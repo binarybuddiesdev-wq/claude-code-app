@@ -167,12 +167,16 @@ describe("scheduled messages (F21)", () => {
     await service.save({ ...draft, name: "Second", prompt: "second" });
     goTo(at(23, 9));
     let release: () => void = () => undefined;
-    during.run = () =>
-      new Promise<void>((resolve) => {
-        release = resolve;
-      });
+    // Awaited, not polled: flushed writes come first, and a busy disk is slow.
+    const started = new Promise<void>((begun) => {
+      during.run = () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+          begun();
+        });
+    });
     const looking = service.look();
-    await expect.poll(() => ran.length).toBe(1);
+    await started;
 
     let isStopped = false;
     const stopping = service.stop().then(() => {

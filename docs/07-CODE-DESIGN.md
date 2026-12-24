@@ -288,6 +288,13 @@ No state library. One small helper and three stores.
   code is judged against screenshots, not coverage.
 - Every bug fix comes with a test that failed before the fix.
 
+- **Wait for the event, not for a time.** A test awaits the promise or the element that
+  says something happened. It does not poll with a deadline for work that goes through
+  files or processes, and a page loaded on first use is awaited.
+- **One worker for each physical core** (`maxWorkers` in `vitest.config.ts`). With one for
+  each logical processor, tests that write files or start processes ran two to three times
+  slower and crossed the 5 s limit on a busy PC.
+
 ### 8.1 What must have tests (mandatory)
 
 Code without its tests is not done and will not pass review. "Wherever possible" means
