@@ -25,6 +25,7 @@ import type {
   ScheduledTask,
   ScheduleDraft,
 } from "../../shared/ipc";
+import { chatIdFromLink, chatLink } from "../../shared/chat-link";
 import { applyEvent, emptyChat, type ChatView } from "./apply-event";
 import { createStore, type Store } from "./create-store";
 import {
@@ -191,6 +192,14 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       ...(query === null || query === "" ? { found: null } : {}),
     });
     if (query === null || query === "") return;
+    // A pasted chat link names its chat; there is nothing to search for.
+    const linked = chatIdFromLink(query);
+    if (linked !== undefined) {
+      setState({
+        found: getState().chats.filter((chat) => chat.chatId === linked),
+      });
+      return;
+    }
     const found = await api.chats.search(query);
     // A later keystroke has its own answer on the way.
     if (found.ok && getState().query === query) {
@@ -317,6 +326,9 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     setState({ preferences: { ...getState().preferences, ...change } });
     const saved = await api.preferences.set(change);
     if (!saved.ok) report(saved.error);
+    // Chosen outside Settings; the process started ahead has the old one.
+    else if (change.replyLanguage !== undefined) prepare();
+    else if (change.archiveAfter !== undefined) await loadChats();
   }
 
   /** Instructions as they were when Settings opened. */
@@ -337,7 +349,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     setState({ pageError: error.code });
   }
 
-  async function start(): Promise<void> {
+  /** `linked` is the chat this window was opened for (F29). */
+  async function start(linked?: string): Promise<void> {
     setState({ health: { kind: "checking" } });
     const health = await api.health.check();
     if (!health.ok) {
@@ -354,10 +367,47 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const theme = await api.theme.get();
     if (theme.ok) setState({ theme: theme.value });
     await loadPreferences();
-    prepare();
+    // A chat's own window starts no chat ahead.
+    if (linked === undefined) prepare();
     await loadChats();
     await loadProjects();
     await loadRecent();
+    if (linked !== undefined) await openChat(linked);
+  }
+
+  async function linkChat(
+    chatId: string,
+    action: "copyLink" | "openWindow",
+  ): Promise<void> {
+    const done =
+      action === "copyLink"
+        ? await api.shell.copyText(chatLink(chatId))
+        : await api.chats.openWindow(chatId);
+    if (!done.ok) report(done.error);
+  }
+
+  /** Every folder the app knows, for Settings (F11). */
+  async function knownFolders() {
+    const listed = await api.folders.list();
+    return listed.ok ? listed.value : [];
+  }
+
+  /** Known, not trusted: that is asked when a chat first uses it (S29). */
+  async function addKnownFolder(): Promise<void> {
+    const picked = await api.folders.pick();
+    if (!picked.ok) report(picked.error);
+    await loadRecent();
+  }
+
+  async function removeKnownFolder(folderId: string): Promise<void> {
+    const removed = await api.folders.remove(folderId);
+    if (!removed.ok) report(removed.error);
+    await loadRecent();
+  }
+
+  async function showClaudeSettings(): Promise<void> {
+    const shown = await api.shell.showClaudeSettings();
+    if (!shown.ok) report(shown.error);
   }
 
   async function loadRecent(): Promise<void> {
@@ -848,6 +898,12 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,
     openChat: (chatId: string) => void openChat(chatId),
+    knownFolders,
+    addKnownFolder,
+    removeKnownFolder,
+    showClaudeSettings: () => void showClaudeSettings(),
+    linkChat: (chatId: string, action: "copyLink" | "openWindow") =>
+      void linkChat(chatId, action),
     renameChat: (chatId: string, title: string) =>
       void renameChat(chatId, title),
     deleteChats: (chatIds: readonly string[]) => void deleteChats(chatIds),

@@ -77,7 +77,7 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   through `contextBridge`. It exposes no `ipcRenderer`, no Node API and no generic
   "invoke any channel" function.
 - **S15 MUST** Every handler in main validates its payload with a zod schema and rejects
-  anything that fails, and checks that the sender is the app's main frame.
+  anything that fails, and checks that the sender is the main frame of a window the app made.
 - **S16 MUST** The renderer never supplies an executable path, a command-line argument,
   a working directory or a file path to read or write. It supplies IDs. Folders come
   only from the native dialog opened by main; dropped files are resolved to paths in the

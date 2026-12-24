@@ -105,6 +105,11 @@ export class FakeApi implements Api {
   readonly folders = {
     pick: () => this.record("folders.pick", ok(this.picked)),
     listRecent: () => this.record("folders.listRecent", ok(this.recent)),
+    list: () => this.record("folders.list", ok(this.recent)),
+    remove: (id: string) => {
+      this.recent = this.recent.filter((folder) => folder.folderId !== id);
+      return this.record(`folders.remove ${id}`, ok(undefined));
+    },
     trust: (id: string) =>
       this.record(
         `folders.trust ${id}`,
@@ -250,6 +255,8 @@ export class FakeApi implements Api {
       ),
     open: (chatId: string) =>
       this.record(`chats.open ${chatId}`, ok(this.opened)),
+    openWindow: (chatId: string) =>
+      this.record(`chats.openWindow ${chatId}`, ok(undefined)),
     rename: (chatId: string, title: string) =>
       this.record(`chats.rename ${chatId} ${title}`, ok(undefined)),
     delete: (chatId: string) => {
@@ -350,6 +357,8 @@ export class FakeApi implements Api {
   };
   readonly shell = {
     openDataFolder: () => this.record("shell.openDataFolder", ok(undefined)),
+    showClaudeSettings: () =>
+      this.record("shell.showClaudeSettings", ok(undefined)),
     copyText: (text: string) =>
       this.record(`shell.copyText ${text}`, this.copyResult),
     openExternal: (url: string) =>

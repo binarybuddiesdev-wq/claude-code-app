@@ -148,5 +148,8 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F30 | `data-service`, `data-files`, `background`, e2e `background` |
 | F31 | `args`, component, e2e `incognito` |
 | F28 | `account`, `services`, component, e2e `settings` |
+| F29 new window, link | `chat-windows`, `chat-link`, channels, e2e `windows` |
+| F15 Code settings | `archive`, `services` (folders), e2e `code-settings` |
+| F28 reply language | `services` (instruction line), component (account menu), e2e `language` |
 | F27 | `single-key`, component, e2e `settings` |
 | F26 | `app-commands`, component, e2e `settings` |

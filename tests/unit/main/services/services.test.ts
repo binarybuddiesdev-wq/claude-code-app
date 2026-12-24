@@ -108,6 +108,21 @@ describe("FolderService", () => {
     ]);
   });
 
+  it("takes a removed folder off the lists, and picking it brings it back", async () => {
+    const { service, dialogs, store } = setup();
+    dialogs.folder = "C:\\a";
+    const picked = await service.pick();
+    const id = picked.ok ? (picked.value?.folderId ?? "") : "";
+
+    await service.remove(id);
+
+    expect(await service.list()).toEqual({ ok: true, value: [] });
+    // Its chats and tasks can still find it.
+    expect(await store.get(id)).toMatchObject({ ok: true });
+    await store.upsert("C:\\a", "a");
+    expect(await service.list()).toMatchObject({ value: [{ folderId: id }] });
+  });
+
   it("records trust", async () => {
     const { service, dialogs } = setup();
     dialogs.folder = "C:\\a";
@@ -278,9 +293,8 @@ describe("ChatService with the real session manager", () => {
     await context.create();
 
     expect(context.started.map((t) => t.isKilled)).toEqual([true, false]);
-    expect(await context.service.send(first, "hi")).toMatchObject({
-      error: { code: "NOT_FOUND" },
-    });
+    // Its chat stays: another window may be about to send to it (F29).
+    expect(await context.service.send(first, "hi")).toMatchObject({ ok: true });
   });
 
   it("never stops a chat that has had a message", async () => {
@@ -340,6 +354,17 @@ describe("ChatService with the real session manager", () => {
 
     expect(context.started[0]?.start.instructions).toBe(
       "The user wants to be called Sam.\n\nThe user's work: Design.",
+    );
+  });
+
+  it("tells a new chat which language to reply in (F28)", async () => {
+    const context = await setup();
+    context.settings.preferences.replyLanguage = "Français";
+
+    await context.create();
+
+    expect(context.started[0]?.start.instructions).toBe(
+      "Reply in this language: Français.",
     );
   });
 

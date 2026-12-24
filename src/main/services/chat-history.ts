@@ -144,6 +144,26 @@ export class ChatHistory {
     return this.store.update(chatId, { [flag]: value });
   }
 
+  /** Archives, never deletes, what has been quiet for `days` days (F15). */
+  async archiveInactive(
+    days: number,
+    isBusy: (chatId: string) => boolean,
+  ): Promise<void> {
+    const found = await this.store.list();
+    if (!found.ok) return;
+    const oldest = new Date(
+      this.clock.now().getTime() - days * 86_400_000,
+    ).toISOString();
+    for (const { chatId, updatedAt, isPinned, isArchived } of found.value) {
+      if (isPinned || isArchived || updatedAt >= oldest || isBusy(chatId)) {
+        continue;
+      }
+      const saving = this.store.update(chatId, { isArchived: true });
+      this.check(chatId, saving);
+      await saving;
+    }
+  }
+
   remove(chatId: string): Promise<Result<void>> {
     return this.store.remove(chatId);
   }

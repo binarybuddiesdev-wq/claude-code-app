@@ -17,4 +17,8 @@ export function registerFolderChannels(
   handle(CHANNELS.foldersTrust, FolderIdRequestSchema, ({ folderId }) =>
     folders.trust(folderId),
   );
+  handle(CHANNELS.foldersList, NoRequestSchema, () => folders.list());
+  handle(CHANNELS.foldersRemove, FolderIdRequestSchema, ({ folderId }) =>
+    folders.remove(folderId),
+  );
 }

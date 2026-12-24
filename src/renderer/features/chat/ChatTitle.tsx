@@ -13,6 +13,7 @@ export function ChatTitle(props: {
   readonly onMove: (chatId: string, projectId: string | null) => void;
   readonly onRename: (chatId: string, title: string) => void;
   readonly onDelete: (chatIds: readonly string[]) => void;
+  readonly onLink: (chatId: string, action: "copyLink" | "openWindow") => void;
   readonly onFlag: (
     chatIds: readonly string[],
     flag: ChatFlag,
@@ -54,6 +55,9 @@ export function ChatTitle(props: {
               },
               move: (projectId) => {
                 props.onMove(chat.chatId, projectId);
+              },
+              link: (action) => {
+                props.onLink(chat.chatId, action);
               },
             })}
           />

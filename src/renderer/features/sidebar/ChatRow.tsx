@@ -24,6 +24,7 @@ export function ChatRow(props: {
   readonly onRename: (title: string) => void;
   readonly onDelete: () => void;
   readonly onFlag: (flag: ChatFlag, value: boolean) => void;
+  readonly onLink: (action: "copyLink" | "openWindow") => void;
 }) {
   const { chat, activity } = props;
   const [isRenaming, setRenaming] = useState(false);
@@ -93,6 +94,7 @@ export function ChatRow(props: {
             remove: props.onDelete,
             flag: props.onFlag,
             move: props.onMove,
+            link: props.onLink,
           })}
         />
       </div>

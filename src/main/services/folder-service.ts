@@ -27,12 +27,24 @@ export class FolderService {
   }
 
   async listRecent(): Promise<Result<readonly Folder[]>> {
+    const all = await this.list();
+    return all.ok ? ok(all.value.slice(0, RECENT_LIMIT)) : all;
+  }
+
+  /** Those not removed, most recently used first. */
+  async list(): Promise<Result<readonly Folder[]>> {
     const all = await this.store.list();
     if (!all.ok) return all;
-    const recent = [...all.value]
-      .sort((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt))
-      .slice(0, RECENT_LIMIT);
-    return ok(recent.map(toFolder));
+    const listed = all.value
+      .filter((folder) => folder.isRemoved !== true)
+      .sort((a, b) => b.lastUsedAt.localeCompare(a.lastUsedAt));
+    return ok(listed.map(toFolder));
+  }
+
+  /** Forgets it in the lists only: nothing on disk changes. */
+  async remove(folderId: string): Promise<Result<void>> {
+    const saved = await this.store.setRemoved(folderId);
+    return saved.ok ? ok(undefined) : saved;
   }
 
   async trust(folderId: string): Promise<Result<Folder>> {

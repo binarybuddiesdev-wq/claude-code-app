@@ -23,6 +23,8 @@ const api: Api = {
     pick: () => call(CHANNELS.foldersPick),
     listRecent: () => call(CHANNELS.foldersListRecent),
     trust: (folderId) => call(CHANNELS.foldersTrust, { folderId }),
+    list: () => call(CHANNELS.foldersList),
+    remove: (folderId) => call(CHANNELS.foldersRemove, { folderId }),
   },
   schedules: {
     list: () => call(CHANNELS.schedulesList),
@@ -51,6 +53,7 @@ const api: Api = {
     list: () => call(CHANNELS.chatsList),
     search: (query) => call(CHANNELS.chatsSearch, { query }),
     open: (chatId) => call(CHANNELS.chatsOpen, { chatId }),
+    openWindow: (chatId) => call(CHANNELS.chatsOpenWindow, { chatId }),
     rename: (chatId, title) => call(CHANNELS.chatsRename, { chatId, title }),
     delete: (chatId) => call(CHANNELS.chatsDelete, { chatId }),
     setProject: (chatId, projectId) =>
@@ -112,6 +115,7 @@ const api: Api = {
   },
   shell: {
     openDataFolder: () => call(CHANNELS.openDataFolder),
+    showClaudeSettings: () => call(CHANNELS.showClaudeSettings),
     openExternal: (url) => call(CHANNELS.openExternal, { url }),
     copyText: (text) => call(CHANNELS.copyText, { text }),
   },

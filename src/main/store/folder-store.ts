@@ -5,7 +5,10 @@ import type { Clock, FolderStore, StoredFolder } from "../ports";
 import { readJson, writeJson } from "./json-file";
 
 const FoldersSchema = z.array(
-  FolderSchema.unwrap().extend({ lastUsedAt: z.string() }),
+  FolderSchema.unwrap().extend({
+    lastUsedAt: z.string(),
+    isRemoved: z.boolean().optional(),
+  }),
 );
 type Folders = readonly StoredFolder[];
 
@@ -50,6 +53,13 @@ export class FileFolderStore implements FolderStore {
     return this.change((all) => {
       const old = all.find((folder) => folder.folderId === folderId);
       return old === undefined ? undefined : { ...old, trusted: true };
+    });
+  }
+
+  setRemoved(folderId: string): Promise<Result<StoredFolder>> {
+    return this.change((all) => {
+      const old = all.find((folder) => folder.folderId === folderId);
+      return old === undefined ? undefined : { ...old, isRemoved: true };
     });
   }
 

@@ -1544,6 +1544,29 @@ describe("Account settings (F28)", () => {
     );
   });
 
+  it("picks the language Claude replies in from the account menu", async () => {
+    const { user, api } = await open(new FakeApi());
+
+    await user.click(
+      await screen.findByRole("button", { name: "Claude Code App" }),
+    );
+    await user.click(
+      screen.getByRole("menuitem", { name: /Claude replies in/ }),
+    );
+    await user.click(screen.getByRole("menuitemradio", { name: "Français" }));
+
+    expect(api.calls).toContain('preferences.set {"replyLanguage":"Français"}');
+    await user.click(button("Claude Code App"));
+    await user.click(
+      screen.getByRole("menuitem", { name: /Claude replies in/ }),
+    );
+    expect(
+      screen
+        .getByRole("menuitemradio", { name: "Français" })
+        .getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
   it("says so when Claude Code is not signed in", async () => {
     const api = new FakeApi();
     api.accountValue = {

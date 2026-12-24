@@ -197,6 +197,12 @@ the sidebar toggle, Back and Forward. Back and Forward (Alt+Left, Alt+Right) mov
 between the chats and pages visited.
 
 ### F15 · Pin and archive
+Settings, Code can archive sessions by itself after 1, 7 or 30 days without activity (Never
+by default), at start and when the choice changes; pinned and running chats stay, and nothing
+is deleted. The same page lists the folders the app knows, with Add folder and Remove (which
+forgets it in the lists only), has Open Account, and shows Claude Code's settings.json in
+Explorer without reading it.
+
 A chat can be pinned, which lists it under "Pinned", or archived, which takes it out of
 the sidebar. A new message in an archived chat brings it back.
 
@@ -282,7 +288,16 @@ and plan that `claude auth status` reports, asked when the page or the account m
 and kept only in memory. What belongs to claude.ai opens there in the browser. The account
 menu is headed by the email and also has Help and View all plans.
 
+The account menu's "Claude replies in" submenu (the desktop app's language menu) sets the
+language of Claude's replies, not of this app, which stays in English: Default (nothing is
+added), English, Français, Deutsch, Hindi, Indonesia, Italiano, 日本語, 한국어, Português
+(Brasil) and Español. A choice is added to the instructions of chats started afterwards.
+
 ### F29 · The chat list
+A saved chat's menu also has "Open in new window" (one window per chat; closing it denies
+the requests that chat is waiting on) and "Copy link". The link works inside this app only:
+pasted into Search it shows the chat. Nothing is registered with Windows (S8).
+
 A chat's menu, as the desktop app's: Pin (P), Mark as unread (U), Rename (R), Move to
 project, Archive (A), Delete (Backspace); the letters work while the menu is open. A reply
 that arrives while its chat is not shown marks it unread, and opening it clears that.

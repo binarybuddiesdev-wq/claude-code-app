@@ -1,4 +1,5 @@
 import { CodeThemes } from "./code-themes-row";
+import type { Folder } from "../../../shared/ipc";
 import { useEffect, useState } from "react";
 import type { ModelChoice } from "../../../shared/chat";
 import type { AppStore } from "../../stores/app-store";
@@ -341,11 +342,46 @@ const VIEWS = [
   { id: "verbose", label: "Verbose" },
 ] as const;
 
+function Folders({ store }: Section) {
+  const [folders, setFolders] = useState<readonly Folder[]>([]);
+  const load = () => store.knownFolders().then(setFolders);
+  useEffect(() => {
+    void store.knownFolders().then(setFolders);
+  }, [store]);
+  return (
+    <>
+      <Row title="Folders" hint="Removing one deletes nothing on this PC.">
+        <button
+          type="button"
+          onClick={() => void store.addKnownFolder().then(load)}
+        >
+          Add folder
+        </button>
+      </Row>
+      {folders.map((folder) => (
+        <Row key={folder.folderId} title={folder.name} hint={folder.path}>
+          <button
+            type="button"
+            aria-label={`Remove ${folder.name}`}
+            onClick={() =>
+              void store.removeKnownFolder(folder.folderId).then(load)
+            }
+          >
+            Remove
+          </button>
+        </Row>
+      ))}
+    </>
+  );
+}
+
 export function Code({
   store,
   onEditInstructions,
   onOpenAppearance,
+  onOpenAccount,
 }: Section & {
+  readonly onOpenAccount: () => void;
   readonly onEditInstructions: () => void;
   readonly onOpenAppearance: () => void;
 }) {
@@ -354,6 +390,10 @@ export function Code({
   const catalog = useSelector(store, (state) => state.catalog);
   const health = useSelector(store, (state) => state.health);
   const sendKey = useSelector(store, (state) => state.preferences.sendKey);
+  const archiveAfter = useSelector(
+    store,
+    (state) => state.preferences.archiveAfter,
+  );
   const view = useSelector(store, (state) => state.preferences.transcriptView);
   const listed = (value: string) =>
     catalog.models.find((each) => each.value === value)?.name;
@@ -372,6 +412,11 @@ export function Code({
       <Row title="Personal instructions">
         <button type="button" onClick={onEditInstructions}>
           Edit
+        </button>
+      </Row>
+      <Row title="All settings" hint="Claude Code's own settings.json">
+        <button type="button" onClick={store.showClaudeSettings}>
+          Show file
         </button>
       </Row>
       <h3>Claude Code</h3>
@@ -403,6 +448,26 @@ export function Code({
           Open Appearance
         </button>
       </Row>
+      <Row title="Claude Code sign-ins">
+        <button type="button" onClick={onOpenAccount}>
+          Open Account
+        </button>
+      </Row>
+      <Choice
+        label="Archive inactive sessions"
+        isFilled
+        hint="Pinned and running chats stay. Nothing is deleted."
+        value={archiveAfter}
+        options={[
+          { id: "never", label: "Never" },
+          { id: "1", label: "After 1 day" },
+          { id: "7", label: "After 7 days" },
+          { id: "30", label: "After 30 days" },
+        ]}
+        onChange={(chosen) => {
+          store.setPreferences({ archiveAfter: chosen });
+        }}
+      />
       <Choice
         label="Default model"
         isFilled
@@ -438,6 +503,7 @@ export function Code({
           </button>
         </Row>
       )}
+      <Folders store={store} />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { Usage } from "../../../shared/ipc";
+import { REPLY_LANGUAGES, type Preferences } from "../../../shared/preferences";
 import { Icon } from "../../ui/icons";
 import { Menu } from "../../ui/Menu";
 import styles from "./sidebar.module.css";
@@ -25,6 +26,8 @@ export interface AccountMenuProps {
   readonly onLoadUsage: () => void;
   readonly onSettings: () => void;
   readonly onOpenData: () => void;
+  readonly replyLanguage: Preferences["replyLanguage"];
+  readonly onReplyLanguage: (language: Preferences["replyLanguage"]) => void;
 }
 
 export function AccountMenu({
@@ -73,6 +76,22 @@ export function AccountMenu({
           isAction: true,
           onSelect: account.onSettings,
         },
+      ]}
+      submenus={[
+        {
+          label: "Claude replies in",
+          value: account.replyLanguage || "Default",
+          items: (["", ...REPLY_LANGUAGES] as const).map((language) => ({
+            id: language || "default",
+            label: language || "Default",
+            isSelected: language === account.replyLanguage,
+            onSelect: () => {
+              account.onReplyLanguage(language);
+            },
+          })),
+        },
+      ]}
+      tail={[
         {
           id: "help",
           label: "Help",

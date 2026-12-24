@@ -94,6 +94,7 @@ function setup() {
   );
   registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
   const sink = new FakeEventSink();
+  const opened: string[] = [];
   const history = new ChatHistory(
     new FileChatStore(mkdtempSync(join(tmpdir(), "channels-"))),
     new FakeClock(),
@@ -119,12 +120,15 @@ function setup() {
       sink,
     }),
     history,
+    (chatId) => {
+      opened.push(chatId);
+    },
   );
   registerThemeChannels(handle, new FakeSettingsStore(), () => {});
-  registerShellChannels(handle, shell, "C:\\data");
+  registerShellChannels(handle, shell, "C:\\data", "C:\\claude\\settings.json");
   const invoke = (channel: string, payload?: unknown, isTrusted = true) =>
     ipc.invoke(channel, { isTrusted }, payload);
-  return { invoke, shell };
+  return { invoke, shell, opened };
 }
 
 const CASES: [string, unknown, unknown][] = [
@@ -204,6 +208,11 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.chatsSearch, { query: "a" }, { query: 1 }],
   [CHANNELS.chatsOpen, { chatId: ID }, { chatId: "../x" }],
   [
+    CHANNELS.chatsOpenWindow,
+    { chatId: ID },
+    { chatId: ID, url: "https://x.test" },
+  ],
+  [
     CHANNELS.chatsRename,
     { chatId: ID, title: "a" },
     { chatId: ID, title: " " },
@@ -256,6 +265,17 @@ describe.each(CASES)("channel %s", (channel, valid, malformed) => {
     expect(await setup().invoke(channel, valid, false)).toMatchObject({
       error: { code: "UNTRUSTED_SENDER" },
     });
+  });
+});
+
+describe("chats:open-window", () => {
+  it("opens no window for a chat that is not saved (F31)", async () => {
+    const { invoke, opened } = setup();
+
+    expect(
+      await invoke(CHANNELS.chatsOpenWindow, { chatId: ID }),
+    ).toMatchObject({ error: { code: "NOT_FOUND" } });
+    expect(opened).toEqual([]);
   });
 });
 

@@ -10,7 +10,7 @@ export function registerPreferenceChannels(
   settings: SettingsStore,
   appVersion: string,
   /** Makes the window and Windows follow a choice. */
-  apply: (preferences: Preferences) => void,
+  apply: (preferences: Preferences) => void | Promise<void>,
 ): void {
   // Keeps the preferences and drops the other settings.
   const Picked = z.object(PreferencesSchema.shape);
@@ -28,7 +28,7 @@ export function registerPreferenceChannels(
         Object.entries(change).filter(([, value]) => value !== undefined),
       );
       const saved = await settings.setPreferences(sent);
-      if (saved.ok) apply(await read());
+      if (saved.ok) await apply(await read());
       return saved;
     },
   );

@@ -137,6 +137,8 @@ export interface Timers {
 
 export interface StoredFolder extends Folder {
   readonly lastUsedAt: string;
+  /** Off the app's lists; kept so its chats, projects and tasks still work. */
+  readonly isRemoved?: boolean | undefined;
 }
 
 /** The folders the app knows and whether the user trusts them (S29). */
@@ -146,6 +148,8 @@ export interface FolderStore {
   /** Adds the folder, untrusted, or marks a known one as just used. */
   upsert(path: string, name: string): Promise<Result<StoredFolder>>;
   setTrusted(folderId: string): Promise<Result<StoredFolder>>;
+  /** Undone by the next upsert of the same path. */
+  setRemoved(folderId: string): Promise<Result<StoredFolder>>;
 }
 
 export interface Dialogs {
@@ -182,6 +186,8 @@ export interface Shell {
   copyText(text: string): Promise<void>;
   /** For the app's own data folder only, never a path from a chat (S13). */
   openFolder(path: string): Promise<void>;
+  /** Selects the file in Explorer, or opens its folder when there is no such file. */
+  showFile(path: string): Promise<void>;
 }
 
 export interface EventSink {

@@ -25,6 +25,10 @@ export function Sidebar(
       readonly onOpen: (chatId: string) => void;
       readonly onRename: (chatId: string, title: string) => void;
       readonly onDelete: (chatIds: readonly string[]) => void;
+      readonly onLink: (
+        chatId: string,
+        action: "copyLink" | "openWindow",
+      ) => void;
       readonly onFlag: (
         chatIds: readonly string[],
         flag: ChatFlag,
@@ -147,6 +151,9 @@ export function Sidebar(
                     }}
                     onDelete={() => {
                       setDoomed([chat]);
+                    }}
+                    onLink={(action) => {
+                      props.onLink(chat.chatId, action);
                     }}
                     onFlag={(flag, value) => {
                       props.onFlag([chat.chatId], flag, value);

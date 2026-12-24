@@ -25,7 +25,23 @@ export const WORKS = [
   "Other",
 ] as const;
 
+/** The desktop app's language menu, here for what Claude replies in (F28). */
+export const REPLY_LANGUAGES = [
+  "English",
+  "Français",
+  "Deutsch",
+  "Hindi",
+  "Indonesia",
+  "Italiano",
+  "日本語",
+  "한국어",
+  "Português (Brasil)",
+  "Español",
+] as const;
+
 export const PreferencesSchema = z.strictObject({
+  /** Told to every chat; empty (Default) is not said. */
+  replyLanguage: z.enum(["", ...REPLY_LANGUAGES]),
   /** For the greeting (F24). */
   name: z.string().max(50),
   /** Shown by the avatar. */
@@ -41,6 +57,8 @@ export const PreferencesSchema = z.strictObject({
   isKeepingAwake: z.boolean(),
   /** Closing the window hides it; the app stays in the system tray. */
   isKeptInTray: z.boolean(),
+  /** Days without activity after which a chat is archived (F15). */
+  archiveAfter: z.enum(["never", "1", "7", "30"]),
   /** Ctrl+Alt+Space brings the app forward from anywhere. */
   isQuickEntry: z.boolean(),
   transcriptWidth: z.enum(["narrow", "medium", "wide"]),
@@ -74,12 +92,14 @@ export const DEFAULT_PREFERENCES: Preferences = {
   fullName: "",
   work: "",
   instructions: "",
+  replyLanguage: "",
   sendKey: "enter",
   isGreetingByName: true,
   isNotifyingReplies: true,
   isNotifyingApprovals: true,
   isKeepingAwake: false,
   isKeptInTray: false,
+  archiveAfter: "never",
   isQuickEntry: false,
   transcriptWidth: "narrow",
   transcriptView: "normal",

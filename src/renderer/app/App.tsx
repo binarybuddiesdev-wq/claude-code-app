@@ -178,6 +178,10 @@ export function App({ store }: { readonly store: AppStore }) {
             {...top}
             name={preferences.fullName || preferences.name}
             email={account?.email ?? null}
+            replyLanguage={preferences.replyLanguage}
+            onReplyLanguage={(replyLanguage) => {
+              store.setPreferences({ replyLanguage });
+            }}
             onOpenLink={store.openLink}
             usage={usage}
             onLoadUsage={() => {
@@ -194,6 +198,7 @@ export function App({ store }: { readonly store: AppStore }) {
             onRename={store.renameChat}
             onDelete={store.deleteChats}
             onFlag={store.setFlag}
+            onLink={store.linkChat}
             onShowChats={store.showChats}
             onShowProjects={store.showProjects}
             onShowPlugins={store.showPlugins}
@@ -215,6 +220,7 @@ export function App({ store }: { readonly store: AppStore }) {
                   onRename={store.renameChat}
                   onDelete={store.deleteChats}
                   onFlag={store.setFlag}
+                  onLink={store.linkChat}
                   projects={projects}
                   onMove={store.setProject}
                 />

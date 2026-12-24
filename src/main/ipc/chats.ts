@@ -14,6 +14,7 @@ import {
   ChatSearchRequestSchema,
   SendRequestSchema,
 } from "../../shared/ipc";
+import { err, ok } from "../../shared/errors";
 import type { ChatHistory } from "../services/chat-history";
 import type { ChatService } from "../services/chat-service";
 import type { Handle } from "./register";
@@ -22,8 +23,19 @@ export function registerChatChannels(
   handle: Handle,
   chats: ChatService,
   history: ChatHistory,
+  openWindow: (chatId: string) => void,
 ): void {
   handle(CHANNELS.chatsList, NoRequestSchema, () => history.list());
+  handle(CHANNELS.chatsOpenWindow, ChatIdRequestSchema, async ({ chatId }) => {
+    // Only a saved chat: an unknown or incognito one has no window.
+    const listed = await history.list();
+    if (!listed.ok) return listed;
+    if (!listed.value.some((chat) => chat.chatId === chatId)) {
+      return err("NOT_FOUND", "No such chat");
+    }
+    openWindow(chatId);
+    return ok(undefined);
+  });
   handle(CHANNELS.chatsSearch, ChatSearchRequestSchema, ({ query }) =>
     history.search(query),
   );

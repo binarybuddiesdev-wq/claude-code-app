@@ -19,6 +19,7 @@ import { scriptedTransports } from "../../tests/fakes/scripted-transport";
 import type { Theme } from "../shared/chat";
 import { DEFAULT_PREFERENCES, type Preferences } from "../shared/preferences";
 import { CHANNELS } from "../shared/ipc";
+import { ChatWindows } from "./platform/chat-windows";
 import { createClaudeLocator } from "./claude/locate";
 import { DefaultSessionManager } from "./claude/manager";
 import { createTransportFactory } from "./claude/transport";
@@ -147,10 +148,19 @@ function main(): void {
   );
   // Read at start and after each change, so an event never waits for the disk.
   let preferences: Preferences = DEFAULT_PREFERENCES;
+  /** Every window the app made: the only ones that get events or may call IPC. */
+  const appWindows = (): readonly BrowserWindow[] => [
+    ...(mainWindow === null ? [] : [mainWindow]),
+    ...chatWindows.all(),
+  ];
   const sink: EventSink = {
     emit: (chatId, event) => {
-      mainWindow?.webContents.send(CHANNELS.chatEvent, { chatId, event });
-      if (mainWindow !== null) {
+      for (const window of appWindows()) {
+        window.webContents.send(CHANNELS.chatEvent, { chatId, event });
+      }
+      // Nothing to say while one of the chats' own windows is in front.
+      const isSeen = chatWindows.all().some((window) => window.isFocused());
+      if (mainWindow !== null && !isSeen) {
         notify(mainWindow, event, preferences);
       }
     },
@@ -189,16 +199,54 @@ function main(): void {
     ipc: ipcMain,
     logger,
     isTrustedSender: (event) =>
-      mainWindow !== null &&
-      isTrustedSender(
-        event.senderFrame,
-        mainWindow.webContents.mainFrame,
-        allowedOrigins,
+      appWindows().some((window) =>
+        isTrustedSender(
+          event.senderFrame,
+          window.webContents.mainFrame,
+          allowedOrigins,
+        ),
       ),
   });
+  /** Main and chat windows are built here, so they are secured alike. */
+  const buildWindow = () => {
+    const window = createMainWindow(BrowserWindow, {
+      preloadPath: join(import.meta.dirname, "../preload/index.cjs"),
+      isPackaged: app.isPackaged,
+      isDark: nativeTheme.shouldUseDarkColors,
+    });
+    applyNavigationGuards(window.webContents);
+    window.webContents.on("did-finish-load", () => {
+      window.webContents.setZoomFactor(ZOOM[preferences.textSize]);
+    });
+    window.once("ready-to-show", () => {
+      window.show();
+    });
+    return window;
+  };
+  // The window names only a chat; the address is built here (S2, S16).
+  const chatWindows = new ChatWindows<BrowserWindow>(
+    (chatId) => {
+      const window = buildWindow();
+      // S23: a card that can no longer be seen is denied, by closing the window.
+      window.webContents.on("render-process-gone", () => {
+        window.destroy();
+      });
+      const url = `${devServerOrigin ?? APP_ENTRY_URL}#chat=${chatId}`;
+      // Closing it while it loads rejects; that is not a bug to exit on.
+      window.loadURL(url).catch(() => {
+        logger.warn("app.chat_window_not_loaded", {});
+      });
+      return window;
+    },
+    (chatId) => {
+      manager.find(chatId)?.denyPending();
+    },
+  );
   registerHealthChannels(handle, new HealthService(locator));
   registerFolderChannels(handle, new FolderService(folders, dialogs));
-  registerChatChannels(handle, chats, history);
+  registerChatChannels(handle, chats, history, (chatId) => {
+    chatWindows.open(chatId);
+  });
   const inventory = createInventoryReader({
     locator,
     workspace,
@@ -255,6 +303,7 @@ function main(): void {
     handle,
     createShell(shell, clipboard),
     app.getPath("userData"),
+    join(app.getPath("home"), ".claude", "settings.json"),
   );
 
   const showWindow = () => {
@@ -301,15 +350,25 @@ function main(): void {
       awake = undefined;
     }
   };
-  const applyPreferences = (next: Preferences) => {
+  /** F15: at start and when the choice changes. */
+  const archiveQuiet = async (after: Preferences["archiveAfter"]) => {
+    if (after === "never") return;
+    await history.archiveInactive(Number(after), (id) => chats.isBusy(id));
+  };
+  void settings.get().then(({ archiveAfter }) => archiveQuiet(archiveAfter));
+  const applyPreferences = async (next: Preferences) => {
+    const isNewAge = next.archiveAfter !== preferences.archiveAfter;
     keepAwake(next.isKeepingAwake);
     background.apply(next);
     preferences = next;
-    mainWindow?.webContents.setZoomFactor(ZOOM[next.textSize]);
+    for (const window of appWindows()) {
+      window.webContents.setZoomFactor(ZOOM[next.textSize]);
+    }
     // Unpackaged, this would register Electron itself to start with Windows.
     if (app.isPackaged) {
       app.setLoginItemSettings({ openAtLogin: next.isOpenAtLogin });
     }
+    if (isNewAge) await archiveQuiet(next.archiveAfter);
   };
   registerPreferenceChannels(
     handle,
@@ -391,6 +450,8 @@ function main(): void {
     });
     window.on("closed", () => {
       mainWindow = null;
+      // A chat's own window does not keep the app open on its own.
+      chatWindows.closeAll();
     });
 
     await window.loadURL(devServerOrigin ?? APP_ENTRY_URL);

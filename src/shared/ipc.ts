@@ -25,6 +25,9 @@ export const CHANNELS = {
   foldersPick: "folders:pick",
   foldersListRecent: "folders:list-recent",
   foldersTrust: "folders:trust",
+  foldersList: "folders:list",
+  foldersRemove: "folders:remove",
+  showClaudeSettings: "shell:show-claude-settings",
   chatsCreate: "chats:create",
   chatsSend: "chats:send",
   chatsStop: "chats:stop",
@@ -71,6 +74,7 @@ export const CHANNELS = {
   openDataFolder: "shell:open-data-folder",
   openExternal: "shell:open-external",
   copyText: "shell:copy-text",
+  chatsOpenWindow: "chats:open-window",
   chatEvent: "chat:event",
 } as const;
 
@@ -375,6 +379,10 @@ export interface Api {
     pick(): Promise<Result<Folder | null>>;
     listRecent(): Promise<Result<readonly Folder[]>>;
     trust(folderId: string): Promise<Result<Folder>>;
+    /** Every folder the app knows, most recently used first. */
+    list(): Promise<Result<readonly Folder[]>>;
+    /** Takes it off the app's lists; nothing on disk changes. */
+    remove(folderId: string): Promise<Result<void>>;
   };
   readonly schedules: {
     list(): Promise<Result<readonly ScheduledTask[]>>;
@@ -411,6 +419,8 @@ export interface Api {
     list(): Promise<Result<readonly ChatSummary[]>>;
     search(query: string): Promise<Result<readonly ChatSummary[]>>;
     open(chatId: string): Promise<Result<OpenedChat>>;
+    /** A window of its own for a saved chat; focused if already open. */
+    openWindow(chatId: string): Promise<Result<void>>;
     rename(chatId: string, title: string): Promise<Result<void>>;
     delete(chatId: string): Promise<Result<void>>;
     setProject(chatId: string, projectId: string | null): Promise<Result<void>>;
@@ -459,6 +469,8 @@ export interface Api {
   };
   readonly shell: {
     openDataFolder(): Promise<Result<void>>;
+    /** Shows Claude Code's settings.json in Explorer (S16). */
+    showClaudeSettings(): Promise<Result<void>>;
     openExternal(url: string): Promise<Result<void>>;
     copyText(text: string): Promise<Result<void>>;
   };

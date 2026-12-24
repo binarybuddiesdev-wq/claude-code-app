@@ -84,6 +84,11 @@ export function SettingsDialog(props: {
   useEffect(() => {
     panel.current?.focus();
   }, []);
+  /** From a button in a section: it goes away, so the keys move to the panel. */
+  const goTo = (section: SectionId) => {
+    setAt(section);
+    panel.current?.focus();
+  };
   const wanted = search.trim().toLowerCase();
   const groups = GROUPS.map((group) =>
     group.filter((each) =>
@@ -104,10 +109,13 @@ export function SettingsDialog(props: {
       <Code
         store={store}
         onEditInstructions={() => {
-          setAt("claude");
+          goTo("claude");
         }}
         onOpenAppearance={() => {
-          setAt("appearance");
+          goTo("appearance");
+        }}
+        onOpenAccount={() => {
+          goTo("account");
         }}
       />
     ),

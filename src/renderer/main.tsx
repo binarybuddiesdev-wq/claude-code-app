@@ -17,7 +17,8 @@ const store = createAppStore(
   },
   window.localStorage,
 );
-void store.start();
+// Main puts the chat in the address of a chat's own window (F29).
+void store.start(/^#chat=(.+)$/.exec(window.location.hash)?.[1]);
 createRoot(container).render(
   <StrictMode>
     <App store={store} />

@@ -15,6 +15,7 @@ export function chatMenu(
     readonly remove: () => void;
     readonly flag: (flag: ChatFlag, value: boolean) => void;
     readonly move: (projectId: string | null) => void;
+    readonly link: (action: "copyLink" | "openWindow") => void;
   },
 ) {
   const action = (
@@ -36,6 +37,22 @@ export function chatMenu(
       },
     ),
     action("rename", "Rename", "R", on.rename),
+    {
+      id: "window",
+      label: "Open in new window",
+      isAction: true,
+      onSelect: () => {
+        on.link("openWindow");
+      },
+    },
+    {
+      id: "link",
+      label: "Copy link",
+      isAction: true,
+      onSelect: () => {
+        on.link("copyLink");
+      },
+    },
   ];
   const current = projects.find((each) => each.projectId === chat.projectId);
   const choice = (projectId: string | null, label: string): MenuItem => ({

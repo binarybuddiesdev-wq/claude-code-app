@@ -291,6 +291,7 @@ test("the profile is saved and names the account menu (F28)", async ({
   await expect(menu.getByRole("menuitem")).toHaveText([
     /^Settings/,
     /^Usage/,
+    /^Claude replies in/,
     "Help",
     "View all plans",
     "Open data folder",

@@ -168,14 +168,13 @@ export class ChatService {
     return ok(chat);
   }
 
-  /** At quit: the chat started ahead leaves nothing behind. */
+  /** At quit: chats started ahead and incognito ones leave nothing behind. */
   async close(): Promise<void> {
-    const left = [...this.chats.values()].filter((chat) => chat.isIncognito);
-    for (const chatId of new Set([
-      ...left.map((chat) => chat.chatId),
-      ...(this.unused === undefined ? [] : [this.unused]),
-    ])) {
-      await this.deps.attachments.discard(chatId);
+    for (const chat of this.chats.values()) {
+      // discard() leaves a chat with a history alone.
+      if (!chat.isSaved || chat.isIncognito === true) {
+        await this.deps.attachments.discard(chat.chatId);
+      }
     }
   }
 
@@ -376,6 +375,9 @@ export class ChatService {
       name === "" ? "" : `The user wants to be called ${name}.`,
       settings.work === "" ? "" : `The user's work: ${settings.work}.`,
       settings.instructions.trim(),
+      settings.replyLanguage === ""
+        ? ""
+        : `Reply in this language: ${settings.replyLanguage}.`,
       project.trim(),
     ]
       .filter((part) => part !== "")
@@ -470,10 +472,9 @@ export class ChatService {
     const previous = this.unused;
     this.unused = chat.chatId;
     this.sessionFor(chat).warm();
-    if (previous === undefined) return;
-    this.chats.delete(previous);
-    await this.deps.manager.release(previous);
-    await this.deps.attachments.discard(previous);
+    // Only its process goes: another window may still send to it (F29).
+    // Its folder is removed at quit.
+    if (previous !== undefined) await this.deps.manager.release(previous);
   }
 
   private sessionFor(chat: OpenChat): ChatSession {

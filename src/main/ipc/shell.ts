@@ -14,7 +14,12 @@ export function registerShellChannels(
   handle: Handle,
   shell: Shell,
   dataFolder: string,
+  claudeSettings: string,
 ): void {
+  handle(CHANNELS.showClaudeSettings, NoRequestSchema, async () => {
+    await shell.showFile(claudeSettings);
+    return ok(undefined);
+  });
   // The window names no path: there is one folder this can open.
   handle(CHANNELS.openDataFolder, NoRequestSchema, async () => {
     await shell.openFolder(dataFolder);

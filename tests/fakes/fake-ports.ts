@@ -70,6 +70,14 @@ export class FakeFolderStore implements FolderStore {
     this.folders[this.folders.indexOf(found.value)] = trusted;
     return ok(trusted);
   }
+
+  async setRemoved(folderId: string): Promise<Result<StoredFolder>> {
+    const found = await this.get(folderId);
+    if (!found.ok) return found;
+    const removed = { ...found.value, isRemoved: true };
+    this.folders[this.folders.indexOf(found.value)] = removed;
+    return ok(removed);
+  }
 }
 
 export class FakeDialogs implements Dialogs {
@@ -94,6 +102,11 @@ export class FakeShell implements Shell {
   readonly opened: string[] = [];
   readonly copied: string[] = [];
   readonly folders: string[] = [];
+  readonly shown: string[] = [];
+  showFile(path: string): Promise<void> {
+    this.shown.push(path);
+    return Promise.resolve();
+  }
   openFolder(path: string): Promise<void> {
     this.folders.push(path);
     return Promise.resolve();
