@@ -258,15 +258,15 @@ record holds `sectionId` or null; an id that is not in the file counts as none, 
 a section never has to rewrite every chat before it is done. Channels: `sections.list`,
 `sections.save` (new or renamed), `sections.move`, `sections.delete` and
 `chats.setSection(chatId, sectionId)`. Main checks the name's length, the limit and that the
-name is free.
+name is free. The window reads the sections whenever it reads the chats, and reads both again
+when it gets the focus, so a change made in a chat's own window (F29) shows in the main one.
 
 The sidebar identifies its headings by id, not by label: a section may be called "Recents".
 
 ## Edit sidebar (F33)
 
-One more preference in `settings.json`: `sidebarPages`, a list of `{ page, isShown }` in
-order, where `page` is `projects`, `scheduled` or `plugins`, each once (S17). When it is
-read, a page it does not name is added at the end, shown.
+One more preference in `settings.json`: `hiddenPages`, a list of `projects`, `scheduled` and
+`plugins` (S17). It names what is hidden, so a page added later is shown.
 
 ## Import of terminal sessions (F34)
 

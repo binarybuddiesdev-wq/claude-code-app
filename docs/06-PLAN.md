@@ -218,11 +218,12 @@ Covers: spec F32 to F34; architecture "Sections", "Edit sidebar" and "Import of 
 sessions"; protocol "Terminal sessions"; security S46.
 
 Tasks, in this order, one commit or more each
-1. The reference screenshots show the menu rows ("Move to section", "New section", "More",
-   "Edit sidebar…", "Import … Claude Code CLI sessions") but not what they open. Capture
-   those by opening and looking only, and correct `05-UI.md` where the desktop app differs.
-2. Contract test for starting from a terminal session: the points marked "Not tested" in
-   protocol "Terminal sessions". If one fails, stop and change the design first.
+1. Captures of the desktop app, by opening and looking only. Done 2026-12-24 for the "Move to
+   section" and "More" menus and Edit sidebar, and the documents were corrected. Not seen:
+   how a new section is named, because opening it might make one, and the import screen,
+   which the desktop app did not offer that day. Those two stay our own design.
+2. Contract test for starting from a terminal session (protocol "Terminal sessions"). Done
+   2026-12-24.
 3. Sections (F32).
 4. Edit sidebar (F33).
 5. The session reader with fixtures made by hand, never copied from a real session (the

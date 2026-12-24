@@ -327,17 +327,20 @@ The first start of an imported chat has, in place of `--session-id <sessionId>`:
 
 Later starts are the usual `--resume <sessionId>`.
 
-- **Tested (2026-12-24, 2.1.358, `-p` with a text prompt):** the reply knows the earlier
-  conversation, carries the new session id, and a new file with that name appears. The
-  original file stays the same to the byte.
+- **Tested (2026-12-24, 2.1.358, stream-json input, from a session made in a terminal and
+  from one made with `-p`):** the reply knows the earlier conversation, carries the new
+  session id, and a new file with that name appears. A later `--resume <sessionId>` alone
+  knows it too. The original file stays the same to the byte.
+- **Tested (same run):** the copy's lines all have `entrypoint` `sdk-cli`, so a copy is never
+  taken for a terminal session.
+- **Tested (same run):** a start that ends before the first message leaves no file, and the
+  same id can be used again. An id that has a file is refused: "Session ID … is already in
+  use", exit code 1.
 - **Tested (same run):** `--resume <id>` finds a session that was started in another folder.
   Without `--fork-session` it writes to the original file.
 - **Documented:** two processes that resume one session both write to its file, and messages
   can be missing later; Anthropic's advice is `--fork-session`
   (`code.claude.com/docs/en/sessions`).
-- **Not tested:** the three arguments with stream-json input; a session started in a
-  terminal rather than with `-p`; what is saved when the process ends before the first
-  message. Phase 8b task 2 tests them before anything is built on them.
 
 ### The files
 

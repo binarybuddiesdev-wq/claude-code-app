@@ -330,22 +330,24 @@ process has to start again, the earlier messages are lost and the chat says so.
 ### F32 · Sections
 Headings of the user's own that group chats in the sidebar.
 
-- **Make one:** "New section", the last row of the Recents filter menu, or "New
-  section…" in a chat's "Move to section", which also moves the chat there. Both ask for the
+- **Make one:** "New section", the last row of the Recents filter menu, or the last row of a
+  chat's "Move to section", which also moves the chat there. Both ask for the
   name in a small dialog, so it works with the sidebar closed and in a chat's own window. A
   name has 1 to 50 characters after trimming. Two sections cannot have the same name,
   whatever the capitals; the dialog says so and stays open. There can be up to 50.
 - **Move a chat:** "Move to section" in the chat's menu, above "Move to project": "No
-  section", each section with a check mark on the current one, then "New section…". A chat
-  is in one section at most. Its section and its project (F19) do not affect each other.
+  section", each section with a check mark on the current one, then "New section", which is
+  the only row while there are no sections. A chat is in one section at most. Its section and
+  its project (F19) do not affect each other.
 - **Order in the sidebar:** Pinned, then the sections in the user's order, then Recents. A
   chat in a section is not under Recents as well. A pinned chat is shown under Pinned only,
   and goes back to its section when unpinned.
 - The filter (F29) applies to every heading: Status, Last activity, Scheduled and Sort by
   work inside sections. Group by divides only the chats that are in no section.
 - A section heading folds like the others. It is shown even when empty, with the muted text
-  "No chats", or "No chats match" when the filter hides what it holds.
-- **Change one:** the heading's "⋯" menu has Rename, Move up, Move down and Delete. Deleting
+  "No chats", or "No chats match" when the filter hides chats in it that are not archived.
+- **Change one:** the heading's "⋯" menu has Rename, Move up, Move down and Delete; a move
+  that is not possible is left out. Deleting
   asks first when the section holds chats, and deletes no chat: they go back to Recents.
 - Archiving keeps the section, so a chat that comes back returns to it. The all-chats page
   (F16) and search (F17) do not show sections.
@@ -353,18 +355,17 @@ Headings of the user's own that group chats in the sidebar.
 Not included: dragging, colours or icons, and sections inside sections.
 
 ### F33 · Edit sidebar
-The user chooses which pages the sidebar lists, and in what order.
+The user chooses which pages the sidebar lists.
 
 - It covers the pages Projects, Scheduled and Plugins. New, Search and the chat list always
   stay.
 - A last row, "More", opens a menu with the hidden pages, a line, and "Edit sidebar…". It is
   always there, so a hidden page is never out of reach. While a hidden page is open, "More"
   is shown as the selected row.
-- "Edit sidebar…" opens a dialog with one row per page: its icon and name, a switch to show
-  it, and Move up and Move down. "Reset" shows every page in the first order again. Changes
-  apply at once and are kept on this PC. Escape and the close button close the dialog.
-- At first every page is shown, in the order above. A page added to the app later is shown
-  at the end until the user hides it.
+- "Edit sidebar…" opens a dialog with one row per page: a check box, its icon and its name.
+  Changes apply at once and are kept on this PC. Done, the close button and Escape close it.
+- The order is fixed, as in the desktop app. At first every page is shown, and so is a page
+  added to the app later, until the user hides it.
 
 Hiding a page changes only the sidebar: scheduled messages still run and plugins still work.
 

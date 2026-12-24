@@ -3,8 +3,15 @@
  * owner's plan quota, so prompts are tiny and the model is haiku. `--safe-mode` is
  * added here only, to keep the user's hooks and plugins out of the run.
  */
-import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
@@ -50,10 +57,11 @@ class TrackedTransport extends ChildProcessTransport {
   constructor(
     start: SessionStart,
     readonly lines: string[],
+    extra: readonly string[],
   ) {
     super(
       executable,
-      [...buildArgs(start), "--safe-mode"],
+      [...buildArgs(start), "--safe-mode", ...extra],
       start.cwd,
       buildEnv(env),
     );
@@ -62,7 +70,10 @@ class TrackedTransport extends ChildProcessTransport {
   }
 }
 
-function chat(options: Partial<SessionStart> = {}) {
+function chat(
+  options: Partial<SessionStart> = {},
+  extra: readonly string[] = [],
+) {
   const start: SessionStart = {
     cwd,
     sessionId: randomUUID(),
@@ -75,7 +86,7 @@ function chat(options: Partial<SessionStart> = {}) {
   };
   const lines: string[] = [];
   const session = new Session(
-    (next) => new TrackedTransport(next, lines),
+    (next) => new TrackedTransport(next, lines, extra),
     start,
     new FakeLogger(),
   );
@@ -103,6 +114,16 @@ function chat(options: Partial<SessionStart> = {}) {
     });
 
   return { session, turn, lines, sessionId: start.sessionId };
+}
+
+/** What Claude Code has saved of one of these sessions. */
+function transcript(sessionId: string): string {
+  const root = join(homedir(), ".claude", "projects");
+  const file = readdirSync(root)
+    .map((folder) => join(root, folder, `${sessionId}.jsonl`))
+    .find((path) => existsSync(path));
+  if (file === undefined) throw new Error("No transcript");
+  return readFileSync(file, "utf8");
 }
 
 const reply = (events: ChatEvent[]) =>
@@ -231,6 +252,20 @@ describe("claude.exe contract", () => {
 
     expect(reply(events)).toContain("red");
     await resumed.session.dispose();
+  });
+
+  it("continues a copy and leaves the first session as it was (F34)", async () => {
+    const before = transcript(main.sessionId);
+    const ask = "What colour was the image earlier? One word.";
+    const copy = chat({}, ["--resume", main.sessionId, "--fork-session"]);
+
+    expect(reply(await copy.turn(ask))).toContain("red");
+    await copy.session.dispose();
+    const later = chat({ sessionId: copy.sessionId, isResume: true });
+
+    expect(reply(await later.turn(ask))).toContain("red");
+    await later.session.dispose();
+    expect(transcript(main.sessionId)).toBe(before);
   });
 
   it("reports a session it cannot resume", async () => {
