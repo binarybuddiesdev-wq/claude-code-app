@@ -72,6 +72,8 @@ export interface AppState {
   readonly isReadOnly: boolean;
   /** The shown, or next, chat is not kept (F31). */
   readonly isIncognito: boolean;
+  /** This window is one chat's own, and shows nothing else (F29, S23). */
+  readonly isChatWindow: boolean;
   /** Chosen for the next message (F7). */
   readonly attachments: readonly Attachment[];
   readonly attachError: AppErrorCode | null;
@@ -115,6 +117,7 @@ const initial: AppState = {
   activity: {},
   isReadOnly: false,
   isIncognito: false,
+  isChatWindow: false,
   attachments: [],
   attachError: null,
   theme: "system",
@@ -187,6 +190,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   }
 
   async function search(query: string | null): Promise<void> {
+    if (getState().isChatWindow) return;
     setState({
       query,
       ...(query === null || query === "" ? { found: null } : {}),
@@ -351,6 +355,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   /** `linked` is the chat this window was opened for (F29). */
   async function start(linked?: string): Promise<void> {
+    if (linked !== undefined) setState({ isChatWindow: true });
     setState({ health: { kind: "checking" } });
     const health = await api.health.check();
     if (!health.ok) {
@@ -408,6 +413,13 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   async function showClaudeSettings(): Promise<void> {
     const shown = await api.shell.showClaudeSettings();
     if (!shown.ok) report(shown.error);
+  }
+
+  /** Another window may have changed the mode before the first message (F5). */
+  async function refreshMode(): Promise<void> {
+    if (getState().chatId !== null) return;
+    const mode = await api.mode.get();
+    if (mode.ok) setState({ mode: mode.value });
   }
 
   async function loadRecent(): Promise<void> {
@@ -653,10 +665,12 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   /** A reply in another chat carries on; the sidebar marks it. */
   const visitPlace = (place: Place) => {
+    if (getState().isChatWindow && place.page !== "chat") return;
     setState({ trail: visit(getState().trail, place), pageError: null });
   };
 
   async function newChat(): Promise<void> {
+    if (getState().isChatWindow) return;
     visitPlace({ page: "chat", chatId: null });
     setState({ project: null, isIncognito: false });
     await showNewChat();
@@ -664,6 +678,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   /** Turns the chat about to be started into one that is not kept, or back. */
   async function toggleIncognito(): Promise<void> {
+    if (getState().isChatWindow) return;
     const { chatId, chat } = getState();
     // Not while the first message is on its way: its chat is already decided.
     if (chatId === null && chat.status !== "idle") return;
@@ -707,6 +722,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   }
 
   async function newProjectChat(project: Project): Promise<void> {
+    if (getState().isChatWindow) return;
     visitPlace({ page: "chat", chatId: null });
     // The folder first, so only one process is started ahead.
     const isReady = project.folder === null || project.folder.trusted;
@@ -761,6 +777,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   }
 
   async function openChat(chatId: string): Promise<void> {
+    const { isChatWindow, chatId: shown } = getState();
+    if (isChatWindow && shown !== null && shown !== chatId) return;
     visitPlace({ page: "chat", chatId });
     await showChat(chatId);
     if (getState().chats.find((chat) => chat.chatId === chatId)?.isUnread) {
@@ -898,6 +916,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,
     openChat: (chatId: string) => void openChat(chatId),
+    refreshMode: () => void refreshMode(),
     knownFolders,
     addKnownFolder,
     removeKnownFolder,

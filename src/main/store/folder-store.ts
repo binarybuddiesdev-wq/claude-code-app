@@ -43,7 +43,8 @@ export class FileFolderStore implements FolderStore {
         folderId: old?.folderId ?? crypto.randomUUID(),
         path,
         name,
-        trusted: old?.trusted ?? false,
+        // Removing it took the trust back: adding it again asks again (S29).
+        trusted: old?.isRemoved === true ? false : (old?.trusted ?? false),
         lastUsedAt: this.clock.now().toISOString(),
       };
     });

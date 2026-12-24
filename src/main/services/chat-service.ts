@@ -189,6 +189,8 @@ export class ChatService {
     for (const [chatId, chat] of this.chats) {
       this.chats.set(chatId, { ...chat, mode });
       this.deps.manager.find(chatId)?.setMode(mode);
+      // Every window showing it must say what it now allows.
+      this.deps.sink.emit(chatId, { kind: "mode_changed", mode });
       if (chat.isSaved) this.deps.history.change(chatId, { mode });
     }
     return saved;

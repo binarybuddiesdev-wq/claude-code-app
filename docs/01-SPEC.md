@@ -294,7 +294,8 @@ added), English, Français, Deutsch, Hindi, Indonesia, Italiano, 日本語, 한�
 (Brasil) and Español. A choice is added to the instructions of chats started afterwards.
 
 ### F29 · The chat list
-A saved chat's menu also has "Open in new window" (one window per chat; closing it denies
+A saved chat's menu also has "Open in new window" (one window per chat, showing only that
+chat; closing it denies
 the requests that chat is waiting on) and "Copy link". The link works inside this app only:
 pasted into Search it shows the chat. Nothing is registered with Windows (S8).
 

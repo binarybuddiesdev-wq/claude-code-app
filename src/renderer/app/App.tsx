@@ -60,6 +60,7 @@ export function App({ store }: { readonly store: AppStore }) {
   const usage = useSelector(store, (state) => state.usage);
   const account = useSelector(store, (state) => state.account);
   const sidebar = useSidebar();
+  const isChatWindow = useSelector(store, (state) => state.isChatWindow);
   const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
   const chatKey = useSelector(store, (state) => state.chatId ?? "new");
@@ -173,7 +174,7 @@ export function App({ store }: { readonly store: AppStore }) {
         className={styles["shell"]}
         inert={pendingTrust !== null || isSettingsOpen || isSearchOpen}
       >
-        {sidebar.isOpen && (
+        {sidebar.isOpen && !isChatWindow && (
           <Sidebar
             {...top}
             name={preferences.fullName || preferences.name}
@@ -209,7 +210,9 @@ export function App({ store }: { readonly store: AppStore }) {
           <header
             className={styles[shownTitle === null ? "header" : "openHeader"]}
           >
-            {!sidebar.isOpen && <TopBar {...top} isOpen={false} />}
+            {!sidebar.isOpen && !isChatWindow && (
+              <TopBar {...top} isOpen={false} />
+            )}
             {shownTitle !== null &&
               (savedChat === undefined ? (
                 <strong className={styles["title"]}>{shownTitle}</strong>
@@ -230,12 +233,14 @@ export function App({ store }: { readonly store: AppStore }) {
                 {folder.name}
               </span>
             )}
-            {page === "chat" && (isIncognito || chatKey === "new") && (
-              <IncognitoButton
-                isOn={isIncognito}
-                onToggle={store.toggleIncognito}
-              />
-            )}
+            {page === "chat" &&
+              !isChatWindow &&
+              (isIncognito || chatKey === "new") && (
+                <IncognitoButton
+                  isOn={isIncognito}
+                  onToggle={store.toggleIncognito}
+                />
+              )}
           </header>
           {health.isOutdated && !isWarningDismissed && (
             <div className={styles["warning"]} role="status">

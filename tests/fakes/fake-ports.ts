@@ -55,7 +55,10 @@ export class FakeFolderStore implements FolderStore {
       folderId: this.folders[old]?.folderId ?? crypto.randomUUID(),
       path,
       name,
-      trusted: this.folders[old]?.trusted ?? false,
+      trusted:
+        this.folders[old]?.isRemoved === true
+          ? false
+          : (this.folders[old]?.trusted ?? false),
       lastUsedAt: this.clock.now().toISOString(),
     };
     if (old === -1) this.folders.push(folder);

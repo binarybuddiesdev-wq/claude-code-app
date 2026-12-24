@@ -114,6 +114,7 @@ describe("FolderService", () => {
     const picked = await service.pick();
     const id = picked.ok ? (picked.value?.folderId ?? "") : "";
 
+    await service.trust(id);
     await service.remove(id);
 
     expect(await service.list()).toEqual({ ok: true, value: [] });
@@ -121,6 +122,8 @@ describe("FolderService", () => {
     expect(await store.get(id)).toMatchObject({ ok: true });
     await store.upsert("C:\\a", "a");
     expect(await service.list()).toMatchObject({ value: [{ folderId: id }] });
+    // Trust went with the removal (S29).
+    expect(await store.get(id)).toMatchObject({ value: { trusted: false } });
   });
 
   it("records trust", async () => {

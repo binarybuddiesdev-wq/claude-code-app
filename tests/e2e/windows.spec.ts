@@ -31,6 +31,8 @@ test("a chat opens in its own window, which shows it", async ({
   const other = await opened;
 
   await expect(other.getByRole("log")).toContainText("windowed");
+  // It is that chat's alone: no list to wander off with (S23).
+  await expect(other.getByRole("navigation", { name: "Chats" })).toHaveCount(0);
   // What is sent there shows here too.
   const box = other.getByRole("textbox", { name: "Message" });
   await box.fill("from the other window");
