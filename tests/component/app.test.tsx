@@ -519,9 +519,10 @@ describe("starting Claude Code ahead (02 §3)", () => {
     api.createResult = ok({ chatId: CHAT_ID });
 
     await user.click(button("New"));
-    await user.type(box(), "again{Enter}");
+    // The message that failed is still in the box (F2).
+    await user.type(box(), "{Enter}");
 
-    expect(api.calls).toContain("chats.send again");
+    expect(api.calls).toContain("chats.send hello");
   });
 });
 

@@ -38,6 +38,16 @@ import {
   type Trail,
 } from "./navigation";
 import { appCommand } from "./app-commands";
+import {
+  INCOGNITO,
+  moveTo,
+  NEW_CHAT,
+  noDrafts,
+  putBack,
+  shownText,
+  write,
+  type Drafts,
+} from "./drafts";
 import { readCatalog, writeCatalog, type Keep } from "./catalog-cache";
 import { createPluginStore } from "./plugin-store";
 
@@ -94,8 +104,9 @@ export interface AppState {
   readonly appVersion: string;
   /** Something that is not the shown chat's turn went wrong. */
   readonly pageError: AppErrorCode | null;
-  /** A message put back into the composer to be changed (F18). */
-  readonly draft: { readonly id: number; readonly text: string } | null;
+  readonly drafts: Drafts;
+  /** Counts messages put into the box to be changed, which moves the keys there (F18). */
+  readonly edits: number;
 }
 
 const initial: AppState = {
@@ -126,7 +137,8 @@ const initial: AppState = {
   projects: [],
   tasks: [],
   project: null,
-  draft: null,
+  drafts: noDrafts,
+  edits: 0,
   pageError: null,
   preferences: DEFAULT_PREFERENCES,
   usage: null,
@@ -530,7 +542,21 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     }
   }
 
-  async function send(text: string): Promise<void> {
+  function setDraft(text: string): void {
+    const { drafts } = getState();
+    setState({ drafts: write(drafts, drafts.at, text) });
+  }
+
+  /** Sends what is in the box, which is empty at once. */
+  async function sendDraft(): Promise<void> {
+    const { chat, drafts } = getState();
+    if (chat.status !== "idle") return;
+    setDraft("");
+    await send(shownText(drafts), drafts.at);
+  }
+
+  /** `from` is the draft the text was taken from, to put it back if it is not sent. */
+  async function send(text: string, from?: string): Promise<void> {
     const { chat } = getState();
     if (chat.status !== "idle" || runCommand(text)) return;
     // Before the first await, so a second Enter cannot send twice.
@@ -542,6 +568,13 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     // Read once: a later choice is about the next chat, not this message.
     const { isIncognito } = getState();
     const failed = (error: AppError) => {
+      const { drafts } = getState();
+      // Once left, a chat made for this message cannot be found again, so the text
+      // goes to the new-chat screen; an incognito one goes with its chat.
+      if (from !== undefined && (at === view || !isIncognito)) {
+        const key = at === view ? drafts.at : from;
+        setState({ drafts: putBack(drafts, key, text) });
+      }
       if (at === view) {
         setState({ attachments });
         fail(error);
@@ -575,7 +608,12 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         const trail = isIncognito
           ? getState().trail
           : replace(getState().trail, { page: "chat", chatId });
-        setState({ chatId, trail });
+        const { drafts } = getState();
+        setState({
+          chatId,
+          trail,
+          drafts: isIncognito ? drafts : moveTo(drafts, chatId),
+        });
       }
     }
     const ids = attachments.map((item) => item.attachmentId);
@@ -672,7 +710,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   async function newChat(): Promise<void> {
     if (getState().isChatWindow) return;
     visitPlace({ page: "chat", chatId: null });
-    setState({ project: null, isIncognito: false });
+    setState({ project: null });
+    endIncognito();
     await showNewChat();
   }
 
@@ -682,10 +721,26 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const { chatId, chat } = getState();
     // Not while the first message is on its way: its chat is already decided.
     if (chatId === null && chat.status !== "idle") return;
-    const isIncognito = !getState().isIncognito;
-    setState({ isIncognito });
-    if (getState().chatId === null) prepare();
-    else await showNewChat();
+    if (chatId !== null) {
+      if (getState().isIncognito) endIncognito();
+      else setState({ isIncognito: true });
+      await showNewChat();
+      return;
+    }
+    const { isIncognito, drafts } = getState();
+    setState({
+      isIncognito: !isIncognito,
+      drafts: moveTo(drafts, isIncognito ? NEW_CHAT : INCOGNITO),
+    });
+    prepare();
+  }
+
+  /** Its unsent text is not kept either (F31). */
+  function endIncognito(): void {
+    setState({
+      isIncognito: false,
+      drafts: write(getState().drafts, INCOGNITO, ""),
+    });
   }
 
   function discardIncognito(): void {
@@ -763,12 +818,18 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     view += 1;
     // Leaving a sent incognito chat ends incognito; an unsent one keeps it.
     if (incognitoId !== undefined && getState().chatId !== null) {
-      setState({ isIncognito: false });
+      endIncognito();
     }
     discardIncognito();
     dropAttachments();
     waiting = [];
-    setState({ chatId: null, chat: emptyChat, isReadOnly: false });
+    const { drafts, isIncognito } = getState();
+    setState({
+      chatId: null,
+      chat: emptyChat,
+      isReadOnly: false,
+      drafts: { ...drafts, at: isIncognito ? INCOGNITO : NEW_CHAT },
+    });
     // A mode that only one chat moved to ends with it.
     const mode = await api.mode.get();
     if (mode.ok) setState({ mode: mode.value });
@@ -790,11 +851,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     if (chatId === getState().chatId) return;
     const at = ++view;
     discardIncognito();
-    setState({ isIncognito: false });
+    endIncognito();
     waiting = [];
     dropAttachments();
     // Until the answer, events are left out: the answer holds them all.
-    setState({ chatId: null });
+    setState({ chatId: null, drafts: { ...getState().drafts, at: chatId } });
     const opened = await api.chats.open(chatId);
     if (at !== view) return;
     if (!opened.ok) {
@@ -841,7 +902,10 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         report(deleted.error);
         continue;
       }
-      setState({ trail: forget(getState().trail, chatId) });
+      setState({
+        trail: forget(getState().trail, chatId),
+        drafts: write(getState().drafts, chatId, ""),
+      });
       // The chat view is emptied, without leaving the page being looked at.
       if (chatId === getState().chatId) await showNewChat();
     }
@@ -896,7 +960,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     copy,
     currentFile,
     start,
-    send,
+    sendDraft: () => void sendDraft(),
+    setDraft,
     stop,
     selectFolder,
     pickFolder,
@@ -932,7 +997,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       void setProject(chatId, projectId),
     toggleIncognito: () => void toggleIncognito(),
     editMessage: (text: string) => {
-      setState({ draft: { id: (getState().draft?.id ?? 0) + 1, text } });
+      setDraft(text);
+      setState({ edits: getState().edits + 1 });
     },
     saveProject,
     folders: { pick: pickProjectFolder, trust: trustFolder },

@@ -10,6 +10,7 @@ import { ERROR_MESSAGES } from "../features/health/error-messages";
 import type { ChatStatus } from "../../shared/chat";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
+import { shownText } from "../stores/drafts";
 import styles from "./app.module.css";
 
 const STATUS_TEXT: Readonly<Record<ChatStatus, string>> = {
@@ -35,7 +36,8 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const isNew = items.length === 0;
   const isIncognito = useSelector(store, (state) => state.isIncognito);
   const project = useSelector(store, (state) => state.project);
-  const draft = useSelector(store, (state) => state.draft);
+  const text = useSelector(store, (state) => shownText(state.drafts));
+  const edits = useSelector(store, (state) => state.edits);
   const attachments = useSelector(store, (state) => state.attachments);
   const attachError = useSelector(store, (state) => state.attachError);
   const isReadOnly = useSelector(store, (state) => state.isReadOnly);
@@ -82,10 +84,12 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         attachments={attachments}
         onAttach={store.pickAttachments}
         onAddFolder={isNew ? () => void store.pickFolder() : undefined}
-        draft={draft}
+        text={text}
+        onText={store.setDraft}
+        edits={edits}
         onAddFiles={store.addFiles}
         onRemove={store.removeAttachment}
-        onSend={(text) => void store.send(text)}
+        onSend={store.sendDraft}
         onStop={() => void store.stop()}
         commands={reported?.skills ?? NONE}
         sendKey={sendKey}

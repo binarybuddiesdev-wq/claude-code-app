@@ -80,6 +80,10 @@ Each feature has an ID used by the plan and the checks.
   with syntax highlighting and a copy button. Raw HTML in a reply is shown as text.
 - Each assistant message has a copy button.
 - While a reply is in progress the send button becomes a stop button (F6).
+- Each chat, and the new-chat screen, keeps its own unsent text while the app is open.
+  It is not written to disk. Unsent text of an incognito chat (F31) goes when it is left.
+- A message that could not be sent goes back into its chat's box, before anything typed
+  since. Its attachments go back too if the chat is still shown.
 
 ### F3 · Activity steps
 - Each tool call appears in the reply as a one-line collapsed row: an icon, the tool name

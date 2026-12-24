@@ -14,11 +14,13 @@ export function Composer(props: {
   readonly onAttach: () => void;
   /** Only before the chat starts, when its folder can still be chosen. */
   readonly onAddFolder: (() => void) | undefined;
-  /** A message to change; a new `id` replaces what is in the box. */
-  readonly draft: { readonly id: number; readonly text: string } | null;
+  readonly text: string;
+  readonly onText: (text: string) => void;
+  /** Goes up when a message is put into the box to be changed. */
+  readonly edits: number;
   readonly onAddFiles: (files: readonly File[]) => void;
   readonly onRemove: (attachmentId: string) => void;
-  readonly onSend: (text: string) => void;
+  readonly onSend: () => void;
   readonly onStop: () => void;
   /** Claude Code's commands and skills (F23); empty until asked for. */
   readonly commands: readonly Command[];
@@ -26,19 +28,17 @@ export function Composer(props: {
   /** F13: what sends; the other one starts a new line. */
   readonly sendKey: "enter" | "ctrl-enter";
 }) {
-  const [text, setText] = useState("");
-  const [taken, setTaken] = useState(props.draft?.id);
-  if (props.draft !== null && props.draft.id !== taken) {
-    setTaken(props.draft.id);
-    setText(props.draft.text);
-  }
+  const { text, onText, edits } = props;
   const [at, setAt] = useState(0);
   /** The text for which Escape closed the command list. */
   const [closed, setClosed] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    box.current?.focus();
-  }, [taken]);
+    const area = box.current;
+    area?.focus();
+    // A box shown with text already in it starts with the cursor before it.
+    area?.setSelectionRange(area.value.length, area.value.length);
+  }, [edits]);
   const hasContent = text.trim() !== "" || props.attachments.length > 0;
   const isReady = !props.isBusy && hasContent;
   const typed = /^\/(\S*)$/.exec(text)?.[1];
@@ -48,7 +48,7 @@ export function Composer(props: {
       : matching(props.commands, typed);
   const chosen = commands[Math.min(at, commands.length - 1)];
   const pick = (name: string) => {
-    setText(`/${name} `);
+    onText(`/${name} `);
     box.current?.focus();
   };
   /** True when the key belonged to the command list. */
@@ -74,9 +74,7 @@ export function Composer(props: {
     return true;
   };
   const send = () => {
-    if (!isReady) return;
-    props.onSend(text);
-    setText("");
+    if (isReady) props.onSend();
   };
   return (
     <div className={styles[props.layout]}>
@@ -135,7 +133,7 @@ export function Composer(props: {
         onChange={(event) => {
           const next = event.target.value;
           if (next.startsWith("/")) props.onSlash();
-          setText(next);
+          onText(next);
           setAt(0);
         }}
         onPaste={(event) => {
