@@ -30,7 +30,7 @@ scripts/check-docs.mjs` prints nothing, and `docs/HANDOFF.md` is right for the n
 
    Read each hit. Add your own name and employer to the pattern on the command line,
    never to a file. Author addresses must end in `users.noreply.github.com`.
-2. `git push` without `--force`. If it is rejected, stop and tell the owner.
+2. `git push` without `--force` or `--no-verify`; the pre-push hook checks the documents. If it is rejected, stop and tell the owner.
 
 ## Version
 

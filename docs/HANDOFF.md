@@ -19,6 +19,8 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - The last work was the chat, tried with the real Claude Code 2.1.358: quicker start, steps in
   plain words with diffs, messages written ahead (F35), Stop while starting, a reason given
   with Deny.
+- Git hooks in `.githooks/` now refuse commits and pushes that leave documents behind
+  (`CLAUDE.md` rule 15). On a clone that has not run `pnpm install` since, run it once.
 - Nothing is half done.
 
 ## Next

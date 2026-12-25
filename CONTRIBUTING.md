@@ -10,7 +10,8 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Use pnpm only; other package managers are refused.
+Use pnpm only; other package managers are refused. The install also turns on the git hooks in
+`.githooks/`, which refuse a commit or push that leaves the documents behind.
 
 ## Before you write code
 

@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
  * @typedef {object} Repository
  * @property {Readonly<Record<string, string>>} documents text by path
  * @property {readonly string[]} skills folder names in .claude/skills
+ * @property {string} tests the text of every test but those of these scripts
  * @property {(path: string) => boolean} exists also for the end of a path, "stores/queue.ts"
  */
 
@@ -20,7 +21,7 @@ const all = (text, pattern) =>
  * @param {Repository} repository
  * @returns {string[]}
  */
-export function staleDocs({ documents, skills, exists }) {
+export function staleDocs({ documents, skills, tests, exists }) {
   /** @param {string} path */
   const read = (path) => documents[path] ?? "";
   const rules = read("CLAUDE.md");
@@ -40,6 +41,18 @@ export function staleDocs({ documents, skills, exists }) {
     ...all(read("docs/01-SPEC.md"), /^### (F\d+) /gm)
       .filter((feature) => !new RegExp(`\\b${feature}\\b`).test(tested))
       .map((feature) => `docs/TEST-MAP.md: no row for ${feature}`),
+    ...all(tested, /^\|([^|]*)\| none yet/gm)
+      .flatMap((cell) => all(cell, /\b(F\d+)\b/g))
+      .filter((feature) => new RegExp(`\\b${feature}\\b`).test(tests))
+      .map(
+        (feature) =>
+          `docs/TEST-MAP.md: ${feature} says none yet, but a test names it`,
+      ),
+    ...Object.entries(documents).flatMap(([name, text]) =>
+      all(text, /`([\w./-]+\.(?:tsx?|mjs|css|json|yml):\d+)`/g).map(
+        (place) => `${name}: remove the line number from ${place}`,
+      ),
+    ),
     ...skills
       .filter((skill) => !listed.includes(skill))
       .map((skill) => `CLAUDE.md: the skill ${skill} is not in the table`),
@@ -76,6 +89,13 @@ export function readRepository() {
       paths.map((path) => [path, readFileSync(path, "utf8")]),
     ),
     skills,
+    tests: files
+      .filter(
+        (path) =>
+          path.startsWith("tests/") && !path.startsWith("tests/unit/scripts/"),
+      )
+      .map((path) => readFileSync(path, "utf8"))
+      .join("\n"),
     exists: (path) =>
       existsSync(path) || files.some((file) => file.endsWith(`/${path}`)),
   };

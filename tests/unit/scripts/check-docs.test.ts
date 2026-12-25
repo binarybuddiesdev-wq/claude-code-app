@@ -10,6 +10,7 @@ const fine = {
     "docs/a.md": "See `src/a.ts`, `docs/phase-N.md`.",
   },
   skills: ["testing", "developer"],
+  tests: 'describe("folders (F1)")',
   exists: (path: string) => path === "src/a.ts",
 };
 const withDocument = (path: string, text: string) => ({
@@ -38,6 +39,20 @@ describe("staleDocs", () => {
   it("names a feature with no test row, F1 not being F10", () => {
     expect(staleDocs(withDocument("docs/TEST-MAP.md", "| F10, F2 |"))).toEqual([
       "docs/TEST-MAP.md: no row for F1",
+    ]);
+  });
+
+  it("names a row that says no test when one names the feature", () => {
+    const rows = "| F1 | none yet: Phase 5 |\n| F2 | none yet: Phase 8 |";
+
+    expect(staleDocs(withDocument("docs/TEST-MAP.md", rows))).toEqual([
+      "docs/TEST-MAP.md: F1 says none yet, but a test names it",
+    ]);
+  });
+
+  it("refuses a line number, which moves with the code", () => {
+    expect(staleDocs(withDocument("docs/a.md", "`src/a.ts:12`"))).toEqual([
+      "docs/a.md: remove the line number from src/a.ts:12",
     ]);
   });
 

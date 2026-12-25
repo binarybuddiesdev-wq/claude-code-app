@@ -13,6 +13,7 @@
   },
   "scripts": {
     "preinstall": "node scripts/require-pnpm.mjs",
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "package": "electron-vite build && electron-builder --win --publish never",

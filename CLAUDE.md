@@ -61,8 +61,16 @@ and every numbered file in `docs/`, in order, before writing code.
     4. anything learned the hard way is in the skill that would have prevented it. A skill
        that is wrong, or was not useful, is corrected or removed.
 
-    The check finds missing files, features without a test row and skills missing from the
-    table. It cannot tell whether a sentence is still true: read the ones you affected.
+    Git hooks in `.githooks/` enforce what a script can, and `pnpm install` turns them on:
+    - every commit runs the documents check: missing files, features without a test row,
+      rows saying "none yet" for a tested feature, line numbers, skills missing from the
+      table;
+    - a commit that changes code must change a document too, or say why not with a
+      `Docs-checked: <reason>` line;
+    - a push repeats both for every commit it sends and refuses uncommitted documents.
+
+    Never pass `--no-verify`. The hooks cannot tell whether a sentence is still true: read
+    the ones you affected, and write `Docs-checked` only after you have.
 
 ## Project skills
 

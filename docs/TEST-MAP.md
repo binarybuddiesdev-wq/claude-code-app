@@ -128,7 +128,7 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | Layer boundaries, test hygiene, forbidden constructs (07 §2, §8.1, §10) | lint |
 | pnpm only (rule 13) | pkg, `tests/unit/scripts/require-pnpm.test.ts` |
 | Targeted checks (07 §8.2) | `tests/unit/scripts/changed-files.test.ts`, `tests/unit/scripts/check-changed.test.ts` |
-| Documents and skills match the repository (rule 15) | `tests/unit/scripts/check-docs.test.ts` |
+| Documents and skills match the repository (rule 15) | `tests/unit/scripts/check-docs.test.ts`, `tests/unit/scripts/check-commit.test.ts`; the hook files by hand |
 | S4, S5, S10, S16, S18, S21, S22, S28, S40 | named tests in `docs/SECURITY-CHECK.md` |
 | F14, F15, F16, F17 | `renderer/navigation`, `renderer/ago`, `store/chat-store`, channels, ui |
 | F18, F22 | `services/services` (message times), ui |

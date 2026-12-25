@@ -110,9 +110,11 @@ spikes/               throwaway protocol scripts, for reference only
 scripts/
   changed-files.mjs   pure: parse git status, pick files and projects, spot repo-wide config
   check-changed.mjs   effects: runs git and the tools on what changed-files selects
+  check-commit.mjs    run by the git hooks: code must come with its documents
   check-docs.mjs      finds documents and skills that no longer match the repository
   make-icon.mjs       draws the app icon
   require-pnpm.mjs    preinstall guard (pure exported decision + guarded main)
+.githooks/            pre-commit, commit-msg, pre-push; `pnpm install` turns them on
 tsconfig.base.json    the compiler flags from §10, written once
 tsconfig.shared.json  tsconfig.node.json  tsconfig.web.json  tsconfig.e2e.json
 tsconfig.json         references the four projects
@@ -305,7 +307,8 @@ last commit, staged, unstaged and untracked:
 
 1. `prettier --check` on those files only.
 2. `scripts/check-docs.mjs`, always over all documents and skills: files they name exist,
-   every feature has a test row, every skill is in the table of `CLAUDE.md`.
+   every feature has a test row, no row says "none yet" for a feature a test names, no
+   line numbers, every skill is in the table of `CLAUDE.md`.
 3. `eslint --cache` on those files only.
 4. Type-check only the TypeScript projects that contain a changed file. The repo uses
    project references (`tsconfig.node.json`, `tsconfig.web.json`, `tsconfig.shared.json`)
@@ -371,6 +374,9 @@ Keeping output small:
   `yarn`.
 - **Commits:** Conventional Commits, one logical change each, `pnpm check:changed`
   green on each (`git-commit` skill).
+- **Documents in step:** the hooks in `.githooks/` run `check-docs.mjs` on every commit,
+  refuse code with neither a document change nor a `Docs-checked: <reason>` line, and
+  check the same again on every commit being pushed (`CLAUDE.md` rule 15).
 - **Project skills:** the skills in `.claude/skills/` are mandatory at the moments
   listed in `CLAUDE.md`. They are short working checklists that point back to these
   documents; the documents stay the source of truth.

@@ -21,6 +21,12 @@ description: Use every time you commit in Claude Code App. Covers the Convention
    - logs, test output, `.remember/`, `node_modules/`, build output;
    - `package-lock.json`, `yarn.lock` or anything from `npm` or `yarn`.
 
+## The hooks
+
+`.githooks/` (turned on by `pnpm install`) runs the documents check on each commit and
+refuses code committed with no document. If nothing needs to change, read what describes
+the code first, then add `Docs-checked: <why>` next to the attribution line.
+
 ## Identity
 
 The repo has its own git identity (a GitHub no-reply address). Do not change it, do not
