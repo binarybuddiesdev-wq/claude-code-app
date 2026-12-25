@@ -92,6 +92,8 @@ const api: Api = {
   },
   attachments: {
     pick: () => call(CHANNELS.attachmentsPick),
+    preview: (attachmentId) =>
+      call(CHANNELS.attachmentsPreview, { attachmentId }),
     addFile: async (file) => {
       if (!(file instanceof File)) {
         return err("INVALID_REQUEST", "Not a file");

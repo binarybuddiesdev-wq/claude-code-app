@@ -230,6 +230,7 @@ const CASES: [string, unknown, unknown][] = [
     { name: "a", bytes: "text" },
   ],
   [CHANNELS.attachmentsRemove, { attachmentId: ID }, { attachmentId: "x" }],
+  [CHANNELS.attachmentsPreview, { attachmentId: ID }, { attachmentId: "../x" }],
   [CHANNELS.chatsStop, { chatId: ID }, {}],
   [CHANNELS.chatsList, undefined, { folder: "C:\\x" }],
   [CHANNELS.chatsSearch, { query: "a" }, { query: 1 }],

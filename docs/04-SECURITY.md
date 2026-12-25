@@ -156,7 +156,10 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   is checked to be inside the chat's attachment folder.
   Links are resolved first, a file with a second hard link and Claude's credentials
   file are refused, and an image over 40 megapixels is not decoded.
-- **S34 MUST** The app never executes or opens an attachment.
+- **S34 MUST** The app never executes an attachment or hands it to another program. A
+  preview (F7) is drawn by the window itself, from the bytes main already holds for a file
+  not yet sent: an image as an image, anything else as plain text. The window names it by
+  its id.
 
 ### 3.8 Credentials and network
 

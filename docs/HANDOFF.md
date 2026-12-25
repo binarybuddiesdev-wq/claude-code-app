@@ -21,15 +21,17 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   a synthetic chat of 2,000 messages. It led to the retry line. The plan card stays plain
   text on purpose (S25).
 - Attachment tiles match the desktop app's (captures in
-  `docs/reference/screenshots/attachments/`), without its click previews and PDF page image.
+  `docs/reference/screenshots/attachments/`), with click previews for images and text files (none yet for PDF
+  and Office, or in a sent message).
 - Git hooks in `.githooks/` now refuse commits and pushes that leave documents behind
   (`CLAUDE.md` rule 15). On a clone that has not run `pnpm install` since, run it once.
 - Nothing is half done.
 
 ## Next
 
-The first item of `docs/NEXT.md`: ask the owner whether attachments get previews. The
-owner wants the chat right before anything else.
+The first item of `docs/NEXT.md` that the owner wants next: PDF and Office previews are
+"later", so ask whether to go on to item 2. The owner wants the chat right before anything
+else.
 
 ## How the owner wants it done
 

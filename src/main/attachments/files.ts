@@ -9,7 +9,7 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { z } from "zod";
-import type { Attachment } from "../../shared/chat";
+import type { Attachment, AttachmentPreview } from "../../shared/chat";
 import { err, ok, type Result } from "../../shared/errors";
 import type {
   Attachments,
@@ -45,6 +45,13 @@ const isSecret = (name: string) =>
 
 /** Shown with their size instead: tables, and documents that are not read as lines. */
 const NOT_IN_LINES = /\.(?:csv|tsv|pdf)$/i;
+
+// Enough to read; more would only slow the window down.
+const MAX_PREVIEW_CHARACTERS = 200_000;
+
+/** An image, or bytes that read as text. */
+const canPreview = (name: string, bytes: Uint8Array) =>
+  !/\.pdf$/i.test(name) && !bytes.includes(0);
 
 function countedLines(name: string, bytes: Uint8Array): { lines?: number } {
   if (NOT_IN_LINES.test(name) || bytes.includes(0)) return {};
@@ -90,11 +97,37 @@ export class FileAttachments implements Attachments {
       name,
       size: bytes.length,
       ...(mediaType === undefined
-        ? { kind: "file", ...countedLines(name, bytes) }
-        : { kind: "image", thumbnail: this.thumbnail(bytes, mediaType) }),
+        ? {
+            kind: "file",
+            ...countedLines(name, bytes),
+            ...(canPreview(name, bytes) ? { isPreviewable: true } : {}),
+          }
+        : {
+            kind: "image",
+            thumbnail: this.thumbnail(bytes, mediaType),
+            isPreviewable: true,
+          }),
     };
     this.staged.set(info.attachmentId, { info, bytes, mediaType });
     return ok(info);
+  }
+
+  preview(attachmentId: string): Result<AttachmentPreview> {
+    const found = this.staged.get(attachmentId);
+    if (found?.info.isPreviewable !== true) {
+      return err("NOT_FOUND", "There is no preview of this file");
+    }
+    const { bytes, mediaType } = found;
+    if (mediaType !== undefined) {
+      const data = Buffer.from(bytes).toString("base64");
+      return ok({ kind: "image", url: `data:${mediaType};base64,${data}` });
+    }
+    const text = new TextDecoder().decode(bytes);
+    return ok({
+      kind: "text",
+      text: text.slice(0, MAX_PREVIEW_CHARACTERS),
+      isCut: text.length > MAX_PREVIEW_CHARACTERS,
+    });
   }
 
   remove(attachmentId: string): void {

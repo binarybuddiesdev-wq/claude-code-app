@@ -288,3 +288,61 @@ describe("JPEG size as the decoder reads it (S31)", () => {
     expect(count(...parts)).toBeUndefined();
   });
 });
+
+describe("previews (F7, S34)", () => {
+  const add = async (
+    files: FileAttachments,
+    name: string,
+    bytes: Uint8Array,
+  ) => {
+    const added = await files.add({ name, bytes });
+    if (!added.ok) throw new Error(added.error.code);
+    return added.value;
+  };
+
+  it("shows an image from its own bytes and a text file as text", async () => {
+    const files = attachments();
+    const png = Uint8Array.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48,
+      0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1,
+    ]);
+    const image = await add(files, "a.png", png);
+    const page = await add(files, "a.html", Buffer.from("<b>hi</b>"));
+
+    expect(image.isPreviewable).toBe(true);
+    expect(files.preview(image.attachmentId)).toEqual({
+      ok: true,
+      value: {
+        kind: "image",
+        url: `data:image/png;base64,${Buffer.from(png).toString("base64")}`,
+      },
+    });
+    expect(files.preview(page.attachmentId)).toEqual({
+      ok: true,
+      value: { kind: "text", text: "<b>hi</b>", isCut: false },
+    });
+  });
+
+  it("cuts a very long text", async () => {
+    const files = attachments();
+    const long = await add(files, "l.txt", Buffer.from("x".repeat(300_000)));
+
+    const preview = files.preview(long.attachmentId);
+
+    expect(
+      preview.ok && preview.value.kind === "text" && preview.value,
+    ).toEqual({ kind: "text", text: "x".repeat(200_000), isCut: true });
+  });
+
+  it.each([
+    ["d.pdf", Buffer.from("%PDF-1.7")],
+    ["d.docx", Uint8Array.from([0x50, 0x4b, 0, 0])],
+  ])("has none for %s, nor for an id it does not hold", async (name, bytes) => {
+    const files = attachments();
+    const added = await add(files, name, bytes);
+
+    expect(added.isPreviewable).toBeUndefined();
+    expect(files.preview(added.attachmentId).ok).toBe(false);
+    expect(files.preview(crypto.randomUUID()).ok).toBe(false);
+  });
+});

@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { Attachment } from "../../../shared/chat";
+import type {
+  Attachment,
+  AttachmentPreview as Preview,
+} from "../../../shared/chat";
+import type { Result } from "../../../shared/errors";
 import { Icon } from "../../ui/icons";
 import { Menu } from "../../ui/Menu";
+import { AttachmentPreview } from "./AttachmentPreview";
 import { Attachments } from "./Attachments";
 import { CommandMenu, matching, type Command } from "./CommandMenu";
 import styles from "./composer.module.css";
@@ -14,6 +19,7 @@ export function Composer(props: {
   readonly canQueue: boolean;
   readonly attachments: readonly Attachment[];
   readonly onAttach: () => void;
+  readonly onPreview: (attachmentId: string) => Promise<Result<Preview>>;
   /** Only before the chat starts, when its folder can still be chosen. */
   readonly onAddFolder: (() => void) | undefined;
   readonly text: string;
@@ -35,6 +41,7 @@ export function Composer(props: {
   /** The text for which Escape closed the command list. */
   const [closed, setClosed] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const [opened, setOpened] = useState<Attachment | null>(null);
   useEffect(() => {
     const area = box.current;
     area?.focus();
@@ -81,7 +88,20 @@ export function Composer(props: {
   return (
     <div className={styles[props.layout]}>
       {props.attachments.length > 0 && (
-        <Attachments items={props.attachments} onRemove={props.onRemove} />
+        <Attachments
+          items={props.attachments}
+          onRemove={props.onRemove}
+          onOpen={setOpened}
+        />
+      )}
+      {opened !== null && (
+        <AttachmentPreview
+          item={opened}
+          load={props.onPreview}
+          onClose={() => {
+            setOpened(null);
+          }}
+        />
       )}
       {chosen !== undefined && (
         <CommandMenu

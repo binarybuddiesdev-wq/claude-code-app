@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "@playwright/test";
 import { expect, test } from "./fixtures";
@@ -267,4 +267,33 @@ test("the chosen theme reaches the page (F11)", async ({ appPage: page }) => {
   }
   await theme("Match system").click();
   await page.getByRole("button", { name: "Close", exact: true }).click();
+});
+
+test("a chosen text file opens as a preview inside the window (F7, S34)", async ({
+  appPage: page,
+  electronApp: app,
+  sandbox,
+}) => {
+  const pickInstead = (path: string) =>
+    app.evaluate(({ dialog }, filePath) => {
+      dialog.showOpenDialog = () =>
+        Promise.resolve({ canceled: false, filePaths: [filePath] });
+    }, path);
+  const file = join(sandbox.project, "long.txt");
+  writeFileSync(file, "a line of the file\n".repeat(400));
+  await pickInstead(file);
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "Add files or folder" }).click();
+  await page.getByRole("menuitem", { name: /^Upload/ }).click();
+
+  await page.getByRole("button", { name: "Open long.txt" }).click();
+  const dialog = page.getByRole("dialog", { name: "long.txt" });
+  await expect(dialog).toContainText("400 lines");
+  // However long the text, the dialog stays in the window and scrolls inside.
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Remove long.txt" }).click();
+  await pickInstead(sandbox.project);
 });

@@ -6,10 +6,9 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 
 ## 1. Chat, first
 
-1. **Attached files, the rest of the desktop app's behaviour.** A click on a tile opens a
-   preview there (image full window; text and code with size and line count; PDF, DOCX and
-   PPTX as pages). A PDF tile shows its first page and "2 pages". Not built here and not in
-   the spec: the owner decides first. Also not looked at: how a sent message shows its files.
+1. **Attached files, the rest of the desktop app's behaviour.** Images and text files open
+   as a preview before sending. Still missing: PDF, DOCX and PPTX previews, a PDF tile's
+   first page and "2 pages", and previews in a sent message (not looked at in the desktop app).
 2. **Waiting before and after each message.** What is left of the wait is the user's plugins:
    about 11 of 14 s at the start, and 3 to 6 s after each reply. Find which plugins take the
    time and show it, so the user can decide to turn one off. The app must not skip them.

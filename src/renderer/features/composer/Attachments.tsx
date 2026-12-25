@@ -1,18 +1,6 @@
 import type { Attachment } from "../../../shared/chat";
+import { linesOf, sizeOf } from "./attachment-detail";
 import styles from "./attachments.module.css";
-
-/** As the desktop app writes it: "30 bytes", "21.9 kB", "5.6 MB". */
-const size = (bytes: number) =>
-  bytes < 1000
-    ? `${String(bytes)} ${bytes === 1 ? "byte" : "bytes"}`
-    : bytes < 1_000_000
-      ? `${(bytes / 1000).toFixed(1)} kB`
-      : `${(bytes / 1_000_000).toFixed(1)} MB`;
-
-const detail = ({ lines, size: bytes }: Attachment) =>
-  lines === undefined
-    ? size(bytes)
-    : `${String(lines)} ${lines === 1 ? "line" : "lines"}`;
 
 /** The drawing on a file's page, by its ending. */
 const GLYPHS = {
@@ -65,36 +53,55 @@ export function Attachments(props: {
   readonly items: readonly Attachment[];
   /** Absent in a sent message. */
   readonly onRemove?: (attachmentId: string) => void;
+  /** Given where a click on a tile previews it. */
+  readonly onOpen?: (item: Attachment) => void;
 }) {
-  const { items, onRemove } = props;
+  const { items, onRemove, onOpen } = props;
   return (
     <ul className={styles["list"]} aria-label="Attachments">
       {items.map((item) => {
         const { head, tail, kind, glyph } = parts(item.name);
+        const face =
+          item.thumbnail === undefined ? (
+            <span className={styles["file"]}>
+              <span className={styles["page"]}>
+                <svg viewBox="0 0 24 20" aria-hidden="true">
+                  <path d={glyph} />
+                </svg>
+                {kind}
+              </span>
+              <span className={styles["text"]}>
+                <span className={styles["name"]}>
+                  <span className={styles["head"]}>{head}</span>
+                  <span>{tail}</span>
+                </span>
+                <span className={styles["detail"]}>
+                  {linesOf(item) ?? sizeOf(item.size)}
+                </span>
+              </span>
+            </span>
+          ) : (
+            <img src={item.thumbnail} alt={item.name} />
+          );
         return (
           <li
             key={item.attachmentId}
             className={styles["tile"]}
             title={item.name}
           >
-            {item.thumbnail === undefined ? (
-              <span className={styles["file"]}>
-                <span className={styles["page"]}>
-                  <svg viewBox="0 0 24 20" aria-hidden="true">
-                    <path d={glyph} />
-                  </svg>
-                  {kind}
-                </span>
-                <span className={styles["text"]}>
-                  <span className={styles["name"]}>
-                    <span className={styles["head"]}>{head}</span>
-                    <span>{tail}</span>
-                  </span>
-                  <span className={styles["detail"]}>{detail(item)}</span>
-                </span>
-              </span>
+            {onOpen !== undefined && item.isPreviewable === true ? (
+              <button
+                type="button"
+                className={styles["open"]}
+                aria-label={`Open ${item.name}`}
+                onClick={() => {
+                  onOpen(item);
+                }}
+              >
+                {face}
+              </button>
             ) : (
-              <img src={item.thumbnail} alt={item.name} />
+              face
             )}
             {onRemove !== undefined && (
               <button

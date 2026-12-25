@@ -5,6 +5,7 @@ import {
   ApprovalDecisionSchema,
   type ApprovalDecision,
   type Attachment,
+  type AttachmentPreview,
   type ChatEvent,
   type ChatStatus,
   PermissionModeSchema,
@@ -60,6 +61,7 @@ export const CHANNELS = {
   attachmentsAddPath: "attachments:add-path",
   attachmentsAddBytes: "attachments:add-bytes",
   attachmentsRemove: "attachments:remove",
+  attachmentsPreview: "attachments:preview",
   approvalsAnswer: "approvals:answer",
   approvalsFile: "approvals:current-file",
   modeGet: "mode:get",
@@ -476,6 +478,7 @@ export interface Api {
     /** Takes a DOM `File`; `shared/` has no DOM types, so the preload checks it. */
     addFile(file: object): Promise<Result<Attachment>>;
     remove(attachmentId: string): Promise<Result<void>>;
+    preview(attachmentId: string): Promise<Result<AttachmentPreview>>;
   };
   readonly approvals: {
     currentFile(

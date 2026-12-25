@@ -1,6 +1,7 @@
 import type {
   ApprovalDecision,
   Attachment,
+  AttachmentPreview,
   Catalog,
   EffortChoice,
   ChatEvent,
@@ -394,6 +395,8 @@ export type Thumbnail = (bytes: Uint8Array, mediaType: ImageType) => string;
 export interface Attachments {
   add(source: AttachmentSource): Promise<Result<Attachment>>;
   remove(attachmentId: string): void;
+  /** What a chosen, unsent file looks like. */
+  preview(attachmentId: string): Result<AttachmentPreview>;
   /** The chat's attachment folder, made when missing. */
   folder(chatId: string): Promise<Result<string>>;
   /** Copies the chosen ones into the chat's folder, once. */

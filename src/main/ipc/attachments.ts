@@ -41,6 +41,11 @@ export function registerAttachmentChannels(
     attachments.add(source),
   );
   handle(
+    CHANNELS.attachmentsPreview,
+    AttachmentIdRequestSchema,
+    ({ attachmentId }) => Promise.resolve(attachments.preview(attachmentId)),
+  );
+  handle(
     CHANNELS.attachmentsRemove,
     AttachmentIdRequestSchema,
     ({ attachmentId }) => {

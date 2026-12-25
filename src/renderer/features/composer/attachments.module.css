@@ -162,3 +162,16 @@
     --fade-end: 0;
   }
 }
+
+.open {
+  display: block;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}

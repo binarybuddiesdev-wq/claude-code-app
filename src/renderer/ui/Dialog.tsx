@@ -6,7 +6,7 @@ export function keepFocusInside(event: KeyboardEvent<HTMLElement>): void {
   if (event.key !== "Tab") return;
   const all = [
     ...event.currentTarget.querySelectorAll<HTMLElement>(
-      "button:enabled, input:enabled, select, textarea",
+      "button:enabled, input:enabled, select, textarea, [tabindex='0']",
     ),
   ];
   const edge = event.shiftKey ? all[0] : all.at(-1);

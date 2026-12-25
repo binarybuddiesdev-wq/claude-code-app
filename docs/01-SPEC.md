@@ -148,6 +148,8 @@ stays visible, marked as stopped.
 - Up to 10 attachments per message. Over-limit or unreadable files are rejected with a
   clear message before sending.
 - Attachments appear as removable tiles at the top of the input before sending (05 §5).
+- A click on the tile of an image or a text file, before sending, opens a preview (05 §5).
+  PDF, Office and other binary files have none yet; nor have the files of a sent message.
 
 ### F8 · Chat history
 - The left sidebar lists the app's chats, newest first: pinned ones under "Pinned",

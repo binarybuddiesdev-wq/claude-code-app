@@ -78,8 +78,15 @@ export const AttachmentSchema = z.object({
   lines: z.number().optional(),
   /** A data URL, for images. */
   thumbnail: z.string().optional(),
+  /** A click on its tile shows it (F7). */
+  isPreviewable: z.boolean().optional(),
 });
 export type Attachment = z.infer<typeof AttachmentSchema>;
+
+/** What the preview of a chosen file shows. */
+export type AttachmentPreview =
+  | { readonly kind: "image"; readonly url: string }
+  | { readonly kind: "text"; readonly text: string; readonly isCut: boolean };
 
 const RetrySchema = z.object({ attempt: z.number(), of: z.number() });
 export type Retry = z.infer<typeof RetrySchema>;

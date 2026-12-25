@@ -102,6 +102,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         canQueue={chatId !== null}
         attachments={attachments}
         onAttach={store.pickAttachments}
+        onPreview={store.previewAttachment}
         onAddFolder={isNew ? () => void store.pickFolder() : undefined}
         text={text}
         onText={store.setDraft}

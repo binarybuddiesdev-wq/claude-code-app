@@ -1087,6 +1087,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     setPreferences: (change: Partial<Preferences>) =>
       void setPreferences(change),
     pickAttachments: () => void pickAttachments(),
+    previewAttachment: (attachmentId: string) =>
+      api.attachments.preview(attachmentId),
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,
     openChat: (chatId: string) => void openChat(chatId),

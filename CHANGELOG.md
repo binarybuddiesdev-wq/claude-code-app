@@ -7,6 +7,7 @@ released yet.
 
 ### Added
 
+- A click on an attached image or text file, before sending, previews it.
 - Chat with the installed Claude Code CLI: streaming replies, tool steps, approval
   cards, stop, and resume.
 - Modes, model and effort pickers, slash commands and the Focus transcript view.

@@ -2456,3 +2456,66 @@ describe("scheduled messages (F21)", () => {
     expect(api.calls).toContain(`schedules.delete ${ID}`);
   });
 });
+
+describe("previewing an attachment (F7)", () => {
+  const attach = async (isPreviewable: boolean) => {
+    const made = await chatting();
+    made.api.attachment = ok({
+      attachmentId: "33333333-3333-4333-8333-333333333333",
+      name: "notes.html",
+      kind: "file",
+      size: 58_200,
+      lines: 2,
+      ...(isPreviewable ? { isPreviewable } : {}),
+    });
+    await userEvent.click(button("Add files or folder"));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Upload/ }));
+    return made;
+  };
+
+  it("shows a file's text as text, and Escape goes back to the tile", async () => {
+    const { api } = await attach(true);
+
+    await userEvent.click(button("Open notes.html"));
+
+    const dialog = await screen.findByRole("dialog", { name: "notes.html" });
+    expect(dialog.textContent).toContain("58.2 kB • 2 lines • Formatting");
+    expect(dialog.querySelector("pre")?.textContent).toBe("<b>first line</b>");
+    expect(dialog.querySelector("b")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button("Open notes.html"));
+    expect(api.calls).not.toContain("chats.stop");
+  });
+
+  it("shows an image, and × closes it", async () => {
+    const { api } = await attach(true);
+    api.attachment = ok({
+      attachmentId: "44444444-4444-4444-8444-444444444444",
+      name: "a.png",
+      kind: "image",
+      size: 9,
+      thumbnail: "data:image/png;base64,AA==",
+      isPreviewable: true,
+    });
+    api.attachmentPreview = ok({ kind: "image", url: "data:image/png;,full" });
+    await userEvent.click(button("Add files or folder"));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Upload/ }));
+
+    await userEvent.click(button("Open a.png"));
+
+    const dialog = await screen.findByRole("dialog", { name: "a.png" });
+    expect(dialog.querySelector("img")?.getAttribute("src")).toBe(
+      "data:image/png;,full",
+    );
+    await userEvent.click(button("Close preview"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("offers no preview where there is none", async () => {
+    await attach(false);
+
+    expect(screen.queryByRole("button", { name: /^Open notes/ })).toBeNull();
+    expect(button("Remove notes.html")).toBeDefined();
+  });
+});

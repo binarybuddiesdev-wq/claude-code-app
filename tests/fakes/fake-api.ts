@@ -2,7 +2,7 @@ import {
   DEFAULT_PREFERENCES,
   type Preferences,
 } from "../../src/shared/preferences";
-import type { Attachment } from "../../src/shared/chat";
+import type { Attachment, AttachmentPreview } from "../../src/shared/chat";
 import type {
   ApprovalDecision,
   Catalog,
@@ -138,6 +138,11 @@ export class FakeApi implements Api {
     mode: "auto",
     isReadOnly: false,
   };
+  attachmentPreview: Result<AttachmentPreview> = ok({
+    kind: "text",
+    text: "<b>first line</b>",
+    isCut: false,
+  });
   readonly attachments = {
     pick: () =>
       this.record(
@@ -152,6 +157,11 @@ export class FakeApi implements Api {
       this.record(
         `attachments.addFile ${file instanceof File ? file.name : "?"}`,
         this.attachment,
+      ),
+    preview: (attachmentId: string) =>
+      this.record(
+        `attachments.preview ${attachmentId}`,
+        this.attachmentPreview,
       ),
     remove: (attachmentId: string) =>
       this.record(`attachments.remove ${attachmentId}`, ok(undefined)),
