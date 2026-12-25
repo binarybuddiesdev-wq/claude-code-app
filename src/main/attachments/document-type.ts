@@ -19,8 +19,12 @@ function entriesOf(zip: Buffer) {
   const count = zip.readUInt16LE(end + 10);
   const size = zip.readUInt32LE(end + 12);
   let at = zip.readUInt32LE(end + 16);
-  // Bytes in front, or a zip64 marker, and the library would read another list.
-  if (count > MAX_ENTRIES || at + size !== end) return undefined;
+  // Bytes in front, a second disk or a zip64 marker, and the library would read another
+  // list than this one.
+  const disks = zip.readUInt16LE(end + 4) + zip.readUInt16LE(end + 6);
+  const isPlain = disks === 0 && zip.readUInt16LE(end + 8) === count;
+  if (!isPlain || count > MAX_ENTRIES || at + size !== end) return undefined;
+  let packedTotal = 0;
   const entries: { method: number; packed: Buffer }[] = [];
   // To the end of the list, as the library reads it, whatever the count claims.
   while (at < end) {
@@ -30,7 +34,11 @@ function entriesOf(zip: Buffer) {
     if (local + 30 > zip.length) return undefined;
     const start =
       local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-    if (start + packedSize > zip.length) return undefined;
+    // Entries that share bytes would be unpacked again and again.
+    packedTotal += packedSize;
+    if (start + packedSize > zip.length || packedTotal > zip.length) {
+      return undefined;
+    }
     entries.push({
       method: zip.readUInt16LE(at + 10),
       packed: zip.subarray(start, start + packedSize),

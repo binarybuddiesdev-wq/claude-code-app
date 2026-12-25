@@ -117,6 +117,7 @@ function setup() {
   const attachments = new FileAttachments(
     mkdtempSync(join(tmpdir(), "attached-")),
     () => "",
+    { now: () => new Date() },
   );
   registerAttachmentChannels(handle, attachments, new FakeDialogs());
   registerChatChannels(

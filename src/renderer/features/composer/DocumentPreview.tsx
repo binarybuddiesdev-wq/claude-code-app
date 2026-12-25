@@ -1,10 +1,14 @@
 import { useCallback, useState, type ReactNode } from "react";
 import type { Attachment, DocumentType } from "../../../shared/chat";
+import type { Result } from "../../../shared/errors";
+import { Icon } from "../../ui/icons";
+import { ago } from "../chats/ago";
+import { ERROR_MESSAGES } from "../health/error-messages";
 import { sizeOf } from "./attachment-detail";
 import { DocxPages } from "./DocxPages";
 import { PdfPages } from "./PdfPages";
+import { PptxPages } from "./PptxPages";
 import styles from "./preview.module.css";
-import { SlideText } from "./SlideText";
 import type { Zoom } from "./zoom";
 import { ZoomMenu } from "./ZoomMenu";
 
@@ -13,6 +17,8 @@ export function DocumentPreview(props: {
   readonly item: Attachment;
   readonly type: DocumentType;
   readonly bytes: Uint8Array;
+  readonly addedAt: string;
+  readonly save: (attachmentId: string) => Promise<Result<void>>;
   /** The dialog's close button, which sits after the zoom menu. */
   readonly close: ReactNode;
 }) {
@@ -21,6 +27,11 @@ export function DocumentPreview(props: {
   const [fit, setFit] = useState<number>();
   const [pages, setPages] = useState<number>();
   const [isBroken, setBroken] = useState(false);
+  const [failure, setFailure] = useState<string>();
+  // Worked out once, so it does not tick while the file is read.
+  const [age] = useState(() =>
+    type === "pdf" ? ago(props.addedAt, new Date()) : undefined,
+  );
   const fail = useCallback(() => {
     setBroken(true);
   }, []);
@@ -39,14 +50,29 @@ export function DocumentPreview(props: {
             onZoom={setZoom}
           />
         )}
+        <button
+          type="button"
+          className={styles["close"]}
+          aria-label="Download"
+          title="Download"
+          onClick={() => {
+            void props.save(item.attachmentId).then((saved) => {
+              setFailure(
+                saved.ok ? undefined : ERROR_MESSAGES[saved.error.code],
+              );
+            });
+          }}
+        >
+          <Icon name="download" />
+        </button>
         {props.close}
       </header>
       <p className={styles["about"]}>
-        {[type.toUpperCase(), count, sizeOf(item.size)]
+        {[type.toUpperCase(), count, sizeOf(item.size), age]
           .filter((part) => part !== undefined)
           .join(" · ")}
-        {type === "pptx" && " · Text only: pictures and layout are not shown"}
       </p>
+      {failure !== undefined && <p role="alert">{failure}</p>}
       {isBroken ? (
         <p role="alert">This file could not be shown.</p>
       ) : type === "pdf" ? (
@@ -66,7 +92,7 @@ export function DocumentPreview(props: {
           onFail={fail}
         />
       ) : (
-        <SlideText bytes={bytes} onFail={fail} />
+        <PptxPages bytes={bytes} zoom={zoom} onFit={setFit} onFail={fail} />
       )}
     </>
   );

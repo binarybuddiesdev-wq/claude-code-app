@@ -9,6 +9,7 @@ import {
   linkSync,
   symlinkSync,
 } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -43,7 +44,10 @@ afterEach(() => {
 });
 
 const chats = () => join(root, "chats");
-const attachments = () => new FileAttachments(chats(), () => "data:thumb");
+const attachments = () =>
+  new FileAttachments(chats(), () => "data:thumb", {
+    now: () => new Date("2026-01-02T03:04:05Z"),
+  });
 const file = (name: string, content: string | Buffer) => {
   const path = join(picked, name);
   writeFileSync(path, content);
@@ -365,7 +369,12 @@ describe("document previews (F7, S47)", () => {
     expect(added.value.isPreviewable).toBe(true);
     expect(preview).toEqual({
       ok: true,
-      value: { kind: "document", type, bytes },
+      value: {
+        kind: "document",
+        type,
+        bytes,
+        addedAt: "2026-01-02T03:04:05.000Z",
+      },
     });
   });
 
@@ -394,6 +403,24 @@ describe("document previews (F7, S47)", () => {
       (zip: Buffer, end: number) => zip.writeUInt16LE(1, end + 10),
     ],
     [
+      "claims to span disks",
+      (zip: Buffer, end: number) => zip.writeUInt16LE(0xffff, end + 4),
+    ],
+    [
+      "says another number of entries on this disk",
+      (zip: Buffer, end: number) => zip.writeUInt16LE(0xffff, end + 8),
+    ],
+    [
+      "lets entries share their bytes",
+      (zip: Buffer, end: number) => {
+        for (let at = zip.readUInt32LE(end + 16); at < end; at += 1) {
+          if (zip.readUInt32LE(at) !== 0x02014b50) continue;
+          zip.writeUInt32LE(zip.length - 200, at + 20);
+          zip.writeUInt32LE(0, at + 42);
+        }
+      },
+    ],
+    [
       "points its list elsewhere",
       (zip: Buffer, end: number) => zip.writeUInt32LE(0, end + 16),
     ],
@@ -413,5 +440,46 @@ describe("document previews (F7, S47)", () => {
     const zip = Buffer.concat([Buffer.from("junk"), await docxFile("x")]);
 
     expect(await documentType("a.docx", zip)).toBeUndefined();
+  });
+});
+
+describe("saving a copy (F7)", () => {
+  it("writes the file where the user says, and nothing when cancelled", async () => {
+    const service = attachments();
+    const added = await service.add({
+      name: "a.txt",
+      bytes: Buffer.from("kept"),
+    });
+    if (!added.ok) throw new Error("not added");
+    const target = join(tmpdir(), `${crypto.randomUUID()}.txt`);
+    const names: string[] = [];
+
+    await service.save(added.value.attachmentId, (name) => {
+      names.push(name);
+      return Promise.resolve(null);
+    });
+    const saved = await service.save(added.value.attachmentId, () =>
+      Promise.resolve(target),
+    );
+
+    expect(names).toEqual(["a.txt"]);
+    expect(saved.ok).toBe(true);
+    expect(await readFile(target, "utf8")).toBe("kept");
+  });
+
+  it("says so for a file it does not hold, or cannot write", async () => {
+    const service = attachments();
+    const added = await service.add({ name: "a.txt", bytes: Buffer.from("x") });
+    if (!added.ok) throw new Error("not added");
+
+    const unknown = await service.save(crypto.randomUUID(), () =>
+      Promise.resolve("never"),
+    );
+    const unwritable = await service.save(added.value.attachmentId, () =>
+      Promise.resolve(join(chats(), "no", "such", "a.txt")),
+    );
+
+    expect(unknown.ok).toBe(false);
+    expect(!unwritable.ok && unwritable.error.code).toBe("IO_ERROR");
   });
 });

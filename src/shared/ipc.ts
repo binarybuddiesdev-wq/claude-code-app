@@ -62,6 +62,7 @@ export const CHANNELS = {
   attachmentsAddBytes: "attachments:add-bytes",
   attachmentsRemove: "attachments:remove",
   attachmentsPreview: "attachments:preview",
+  attachmentsSave: "attachments:save",
   approvalsAnswer: "approvals:answer",
   approvalsFile: "approvals:current-file",
   modeGet: "mode:get",
@@ -479,6 +480,8 @@ export interface Api {
     addFile(file: object): Promise<Result<Attachment>>;
     remove(attachmentId: string): Promise<Result<void>>;
     preview(attachmentId: string): Promise<Result<AttachmentPreview>>;
+    /** Writes a copy where the user says; cancelling is not an error. */
+    save(attachmentId: string): Promise<Result<void>>;
   };
   readonly approvals: {
     currentFile(

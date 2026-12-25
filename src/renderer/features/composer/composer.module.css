@@ -210,3 +210,29 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The "+" menu and its submenu, at the desktop app's sizes. */
+.attach [role="menu"] {
+  width: 292px;
+  max-height: min(420px, 60vh);
+  border-radius: var(--radius-lg);
+}
+
+.attach [role="menu"] ~ [role="menu"] {
+  width: 242px;
+}
+
+.attach [role="menu"] button {
+  height: 28px;
+}
+
+/* "Add or manage plugins" stays in view under a long list of skills. */
+.attach [role="menu"] ~ [role="menu"] button:last-child {
+  position: sticky;
+  bottom: -6px;
+  background: var(--bg-input);
+}
+
+.attach [role="menu"] ~ [role="menu"] button:last-child:hover {
+  background: var(--bg-hover);
+}

@@ -167,7 +167,9 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   characters of slide text are shown. Nothing in it runs or is fetched and no link can be followed:
   PDF pages are drawn on a canvas without WebAssembly or a link layer, Word pages in a
   frame that runs no script, with embedded HTML off and link targets removed, PowerPoint
-  as text only. The content policy (S3) is not loosened for them.
+  slides as DOM that takes no pointer, with outside pictures and media blocked and the
+  library's own unpacking limits on. A download writes the unchanged bytes where the user
+  picks in a Windows dialog. The content policy (S3) is not loosened for them.
 
 ### 3.8 Credentials and network
 

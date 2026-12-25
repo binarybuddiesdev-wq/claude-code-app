@@ -148,12 +148,12 @@ stays visible, marked as stopped.
 - Up to 10 attachments per message. Over-limit or unreadable files are rejected with a
   clear message before sending.
 - Attachments appear as removable tiles at the top of the input before sending (05 §5).
-- A click on a tile, before sending, opens a preview (05 §5): an image, a text file, a PDF
-  or Word file as pages, a PowerPoint file as the text of its slides (no pictures or
-  layout; it says so). Other binary files have none; nor have the files of a sent message.
-- A PDF tile shows its first page and its page count. A PDF or Word preview has a zoom
-  menu. Not copied from the desktop app: its download button (the file is already on this
-  PC) and upload time.
+- A click on a tile, before sending, opens a preview (05 §5): an image, a text file
+  (Markdown and HTML as their source, as the desktop app shows them), and PDF, Word and
+  PowerPoint files as pages and slides. Other binary files have none; nor have the files of
+  a sent message.
+- A PDF tile shows its first page and its page count. A PDF, Word or PowerPoint preview
+  has a zoom menu and a download button, which saves a copy where the user says.
 
 ### F8 · Chat history
 - The left sidebar lists the app's chats, newest first: pinned ones under "Pinned",
@@ -273,7 +273,10 @@ app was closed is skipped. A task whose last chat is still busy or waiting is no
 again. The chat uses the default model and mode; a folder must be trusted.
 
 ### F22 · The add menu
-The "+" button opens "Upload" (Ctrl+U) and "Add folder".
+The "+" button opens "Upload" (Ctrl+U), "Add folder" and "Plugins": a searched list
+of "Connectors", the installed skills (picking one puts `/name` in the message) and "Add
+or manage plugins". The desktop app's "Your artifacts", Google Drive, "Record a skill",
+"Design system", "Research" and "Memory" need claude.ai and are left out.
 
 ### F23 · Commands
 Typing `/` at the start of a message lists Claude Code's commands and skills, filtered as

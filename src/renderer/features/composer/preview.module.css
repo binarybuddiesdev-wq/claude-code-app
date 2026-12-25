@@ -139,23 +139,28 @@
   pointer-events: none;
 }
 
-.slide {
-  width: min(720px, calc(100% - 32px));
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-input);
-  overflow-wrap: anywhere;
+.slides {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
-.slide h3 {
-  margin: 0 0 8px;
-  color: var(--text-muted);
-  font-size: 12px;
+.deck {
+  flex: none;
+  width: calc(100% - 32px);
+  pointer-events: none;
 }
 
-.slide p {
-  margin: 4px 0;
+.count {
+  position: absolute;
+  right: 24px;
+  bottom: 16px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 13px;
 }
 
 .pages::-webkit-scrollbar-corner {

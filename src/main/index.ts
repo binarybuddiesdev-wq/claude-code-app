@@ -177,6 +177,7 @@ function main(): void {
   const attachments = new FileAttachments(
     join(app.getPath("userData"), "chats"),
     createThumbnail(nativeImage),
+    systemClock,
   );
   const dialogs = createDialogs(dialog, () => mainWindow);
   const settings = new FileSettingsStore(

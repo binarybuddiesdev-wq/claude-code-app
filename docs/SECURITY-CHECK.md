@@ -86,7 +86,7 @@ Paths: code is under `src/`, tests under `tests/`. `sec` = `unit/main/security.t
 | S32 | Image type by leading bytes | `main/attachments/image-type.ts` | att "tells an image from another file by its first bytes", a text file renamed `.png` | PASS |
 | S33 | Safe stored name, inside the folder, 40 MP cap | `main/attachments/safe-name.ts`; `files.ts` | att `safeName` cases, "refuses another name for Claude's credentials file", "declared size of the other image types"; the inside-the-folder check cannot be reached through `safeName` (read) | PASS |
 | S34 | Attachments never executed or opened | `main/attachments/files.ts` | Manual: no spawn or `openPath` takes an attachment path (done) | PASS |
-| S47 | Documents parsed in the window: nothing runs, is fetched or is followed | `main/attachments/document-type.ts`; `features/composer/pdf.ts`, `DocxPages.tsx`, `slides.ts` | att "measures what a zip really unpacks to"; app "draws a Word file in a frame without scripts"; e2e `chat` |
+| S47 | Documents parsed in the window: nothing runs, is fetched or is followed | `main/attachments/document-type.ts`; `features/composer/pdf.ts`, `DocxPages.tsx`, `PptxPages.tsx` | att "measures what a zip really unpacks to"; app "draws a Word file in a frame without scripts"; e2e `chat` |
 
 ## Credentials, network, data, dependencies
 

@@ -163,6 +163,8 @@ export class FakeApi implements Api {
         `attachments.preview ${attachmentId}`,
         this.attachmentPreview,
       ),
+    save: (attachmentId: string) =>
+      this.record(`attachments.save ${attachmentId}`, ok(undefined)),
     remove: (attachmentId: string) =>
       this.record(`attachments.remove ${attachmentId}`, ok(undefined)),
   };

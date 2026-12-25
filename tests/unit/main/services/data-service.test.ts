@@ -26,6 +26,7 @@ const service = (picked: string | null) =>
     dialogs: {
       pickFiles: () => Promise.resolve([]),
       pickFolder: () => Promise.resolve(picked),
+      pickSaveTarget: () => Promise.resolve(null),
       confirm: () => Promise.resolve(false),
     },
     files: createDataFiles(),

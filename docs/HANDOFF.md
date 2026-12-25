@@ -21,8 +21,8 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   a synthetic chat of 2,000 messages. It led to the retry line. The plan card stays plain
   text on purpose (S25).
 - Attachment tiles and click previews match the desktop app's (captures in
-  `docs/reference/screenshots/attachments/`): image, text, PDF, Word, and PowerPoint as
-  slide text. `docs/NEXT.md` item 1 lists what is left.
+  `docs/reference/screenshots/attachments/`): image, text, PDF, Word and PowerPoint
+  slides, with download. The "+" menu has Upload, Add folder and Plugins. `docs/NEXT.md` item 1 lists what is left.
 - Git hooks in `.githooks/` now refuse commits and pushes that leave documents behind
   (`CLAUDE.md` rule 15). On a clone that has not run `pnpm install` since, run it once.
 - Nothing is half done.

@@ -26,6 +26,8 @@ export interface MenuItem {
   /** A key that picks it while the menu is open; "Backspace" or one letter. */
   readonly shortcut?: string;
   readonly isDanger?: boolean;
+  /** Stays in a searched list whatever is typed. */
+  readonly isPinned?: boolean;
   /** Does something, rather than being one of a set of choices. */
   readonly isAction?: boolean;
   readonly onSelect: () => void;
@@ -50,6 +52,8 @@ export function Menu(props: {
     readonly isSeparated?: boolean;
     /** Says what the choice means. */
     readonly note?: string;
+    /** A box above the list that filters it; its words are the placeholder. */
+    readonly search?: string;
     readonly items: readonly MenuItem[];
   }[];
   readonly opens?: "up" | "down";
@@ -67,6 +71,7 @@ export function Menu(props: {
   const list = useRef<HTMLDivElement>(null);
   const [isFlipped, setFlipped] = useState(false);
   const [at, setAt] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
   const side = useRef<HTMLDivElement>(null);
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
   const submenu = at === null ? undefined : props.submenus?.[at];
@@ -120,7 +125,9 @@ export function Menu(props: {
 
   const enter = () => {
     // After the panel exists.
-    requestAnimationFrame(() => side.current?.querySelector("button")?.focus());
+    requestAnimationFrame(() =>
+      side.current?.querySelector<HTMLElement>("input, button")?.focus(),
+    );
   };
 
   const close = () => {
@@ -130,7 +137,10 @@ export function Menu(props: {
   const onKeyDown = (event: KeyboardEvent) => {
     if (!isOpen) return;
     const isAside = side.current?.contains(document.activeElement) === true;
-    if (event.key === "Escape" || (event.key === "ArrowLeft" && isAside)) {
+    // In the search box the arrows and letters belong to the words.
+    const isTyping = document.activeElement instanceof HTMLInputElement;
+    const isBack = event.key === "ArrowLeft" && isAside && !isTyping;
+    if (event.key === "Escape" || isBack) {
       // Escape also stops a reply; with a menu open it only closes the menu.
       event.stopPropagation();
       if (!isAside || at === null) {
@@ -141,7 +151,7 @@ export function Menu(props: {
       setAt(null);
       return;
     }
-    if (event.key === "ArrowRight") {
+    if (event.key === "ArrowRight" && !isTyping) {
       const row = rows.current.findIndex((r) => r === document.activeElement);
       if (row === -1) return;
       setAt(row);
@@ -151,7 +161,7 @@ export function Menu(props: {
     const picked = [...props.items, ...(props.tail ?? [])].find(
       (item) => item.shortcut?.toLowerCase() === event.key.toLowerCase(),
     );
-    if (picked !== undefined && !event.ctrlKey && !event.altKey) {
+    if (picked !== undefined && !isTyping && !event.ctrlKey && !event.altKey) {
       event.preventDefault();
       event.stopPropagation();
       close();
@@ -166,6 +176,12 @@ export function Menu(props: {
     const now = items.findIndex((item) => item === document.activeElement);
     items.at((now + step + items.length) % items.length)?.focus();
   };
+
+  /** Leaving the row closes its list, unless the user is typing in it. */
+  const leaveSubmenu = () => {
+    if (side.current?.contains(document.activeElement) !== true) setAt(null);
+  };
+  const wanted = query.trim().toLowerCase();
 
   const row = (item: MenuItem, isFirst: boolean) => (
     <button
@@ -254,11 +270,7 @@ export function Menu(props: {
               {props.heading}
             </div>
           )}
-          <div
-            onMouseEnter={() => {
-              setAt(null);
-            }}
-          >
+          <div onMouseEnter={leaveSubmenu}>
             {props.items.map((item, index) => row(item, index === 0))}
           </div>
           {props.submenus?.map((each, index) => (
@@ -279,6 +291,7 @@ export function Menu(props: {
                 .join(" ")}
               onMouseEnter={() => {
                 setAt(index);
+                setQuery("");
               }}
               onClick={() => {
                 setAt(index);
@@ -291,11 +304,7 @@ export function Menu(props: {
               <Icon name="forward" />
             </button>
           ))}
-          <div
-            onMouseEnter={() => {
-              setAt(null);
-            }}
-          >
+          <div onMouseEnter={leaveSubmenu}>
             {props.tail?.map((item) => row(item, false))}
           </div>
         </div>
@@ -310,7 +319,26 @@ export function Menu(props: {
           {submenu.note !== undefined && (
             <p className={styles["note"]}>{submenu.note}</p>
           )}
-          {submenu.items.map((item) => row(item, false))}
+          {submenu.search !== undefined && (
+            <input
+              type="search"
+              className={styles["search"]}
+              aria-label={submenu.search}
+              placeholder={submenu.search}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+              }}
+            />
+          )}
+          {submenu.items
+            .filter(
+              (item) =>
+                submenu.search === undefined ||
+                item.isPinned === true ||
+                item.label.toLowerCase().includes(wanted),
+            )
+            .map((item) => row(item, false))}
         </div>
       )}
     </div>

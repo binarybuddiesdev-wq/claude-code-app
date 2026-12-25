@@ -62,6 +62,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   // Chosen once per screen, so the greeting does not change while you type.
   const [pick] = useState(() => Math.random());
   const reported = useSelector(store.plugins, (state) => state.reported);
+  const isChatWindow = useSelector(store, (state) => state.isChatWindow);
 
   const statusLine = (
     <p className={styles["status"]} aria-live="polite">
@@ -103,6 +104,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         attachments={attachments}
         onAttach={store.pickAttachments}
         onPreview={store.previewAttachment}
+        onSave={store.saveAttachment}
         onAddFolder={isNew ? () => void store.pickFolder() : undefined}
         text={text}
         onText={store.setDraft}
@@ -114,6 +116,8 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         commands={catalog.commands ?? reported?.skills ?? NONE}
         sendKey={sendKey}
         onSlash={store.plugins.loadCommands}
+        skills={reported?.skills ?? NONE}
+        onShowPlugins={isChatWindow ? undefined : store.showPlugins}
       />
       {attachError !== null && (
         <p role="alert" className={styles["attachError"]}>

@@ -159,6 +159,8 @@ export interface Dialogs {
   pickFiles(): Promise<readonly string[]>;
   /** Null when cancelled. */
   pickFolder(): Promise<string | null>;
+  /** Where to write a copy, the dialog asking before it replaces a file; null when cancelled. */
+  pickSaveTarget(name: string): Promise<string | null>;
   /** True only when the user chose `action`. */
   confirm(question: {
     readonly message: string;
@@ -397,6 +399,11 @@ export interface Attachments {
   remove(attachmentId: string): void;
   /** What a chosen, unsent file looks like. */
   preview(attachmentId: string): Result<AttachmentPreview>;
+  /** Writes a chosen, unsent file to the path `choose` returns, if it returns one. */
+  save(
+    attachmentId: string,
+    choose: (name: string) => Promise<string | null>,
+  ): Promise<Result<void>>;
   /** The chat's attachment folder, made when missing. */
   folder(chatId: string): Promise<Result<string>>;
   /** Copies the chosen ones into the chat's folder, once. */

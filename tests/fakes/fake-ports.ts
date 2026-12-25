@@ -96,6 +96,12 @@ export class FakeDialogs implements Dialogs {
     this.asked.push(question.detail);
     return Promise.resolve(this.isConfirmed);
   }
+  saveTarget: string | null = null;
+
+  pickSaveTarget(): Promise<string | null> {
+    return Promise.resolve(this.saveTarget);
+  }
+
   pickFolder(): Promise<string | null> {
     return Promise.resolve(this.folder);
   }

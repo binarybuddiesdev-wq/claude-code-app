@@ -77,6 +77,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | S29, S30 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | S31 to S34 | `attachments/files` (S31 to S33); S34: manual |
 | S47 | `attachments/files` (ending, first bytes, real unpacked size), component (frame, links), e2e `chat` |
+| F7 download, "+" menu | `attachments/files` (saving a copy), component (download, Plugins list), e2e `chat` |
 | S35 to S37 | S35: `attachments/files`, `platform/text-files`. S36, S37: manual on the unpacked build |
 | S38, S40 | `store/chat-store`, svc (S40). S38: manual on the installed app, not done |
 | S39 | reg (logs error names only), `tests/unit/main/platform/logger.test.ts` |

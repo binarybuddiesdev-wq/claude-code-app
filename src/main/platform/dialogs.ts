@@ -19,6 +19,12 @@ export function createDialogs(
       });
       return canceled ? null : (filePaths[0] ?? null);
     },
+    async pickSaveTarget(name) {
+      const { canceled, filePath } = await dialog.showSaveDialog({
+        defaultPath: name,
+      });
+      return canceled || filePath === "" ? null : filePath;
+    },
     async confirm({ message, detail, action }) {
       // Enter and Escape both say no.
       const question: MessageBoxOptions = {

@@ -14,7 +14,6 @@ import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
 import { err, ok } from "../../src/shared/errors";
 import { CHAT_ID, FakeApi, FOLDER } from "../fakes/fake-api";
-import JSZip from "jszip";
 import { docxFile, pptxFile } from "../support/documents";
 
 // jsdom computes no layout, so nothing ever changes size; e2e checks the following.
@@ -2189,6 +2188,32 @@ describe("chat actions (F18, F22)", () => {
     expect(api.calls.join()).not.toContain("chats.send");
   });
 
+  it("lists skills and the plugin pages under Plugins, and searches them", async () => {
+    const { user, api } = await open(new FakeApi());
+
+    await user.click(button("Add files or folder"));
+    await user.click(screen.getByRole("menuitem", { name: "Plugins" }));
+    const list = await screen.findByRole("menu", { name: "Plugins" });
+    await within(list).findByRole("menuitem", { name: "review" });
+    await user.type(
+      within(list).getByRole("searchbox", { name: "Search plugins" }),
+      "zzz",
+    );
+
+    expect(within(list).queryByRole("menuitem", { name: "review" })).toBeNull();
+    expect(
+      within(list).getByRole("menuitem", { name: "Add or manage plugins" }),
+    ).toBeDefined();
+    await user.clear(within(list).getByRole("searchbox"));
+    await user.click(within(list).getByRole("menuitem", { name: "review" }));
+
+    expect(api.calls).toContain("plugins.reported false");
+    expect(
+      screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" })
+        .value,
+    ).toBe("/review ");
+  });
+
   it("uploads with Ctrl+U", async () => {
     const { user, api } = await shown([]);
 
@@ -2200,12 +2225,12 @@ describe("chat actions (F18, F22)", () => {
   it("offers Add folder only before the chat starts", async () => {
     const { user, api } = await shown(talk);
     await user.click(button("Add files or folder"));
-    expect(screen.queryByRole("menuitem", { name: "Add folder…" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Add folder" })).toBeNull();
     await user.keyboard("{Escape}");
 
     await user.click(button("New"));
     await user.click(button("Add files or folder"));
-    await user.click(screen.getByRole("menuitem", { name: "Add folder…" }));
+    await user.click(screen.getByRole("menuitem", { name: "Add folder" }));
 
     expect(api.calls).toContain("folders.pick");
   });
@@ -2523,6 +2548,13 @@ describe("previewing an attachment (F7)", () => {
 });
 
 describe("previewing a Word or PowerPoint file (F7, S47)", () => {
+  let calls: readonly string[] = [];
+  // Loaded ahead: the first load of the slide library is slow.
+  beforeAll(async () => {
+    await import("@aiden0z/pptx-renderer");
+  }, 30_000);
+  const saves = () =>
+    calls.filter((call) => call.startsWith("attachments.save "));
   const open = async (
     name: string,
     type: "docx" | "pptx",
@@ -2536,7 +2568,13 @@ describe("previewing a Word or PowerPoint file (F7, S47)", () => {
       size: 21_900,
       isPreviewable: true,
     });
-    made.api.attachmentPreview = ok({ kind: "document", type, bytes });
+    made.api.attachmentPreview = ok({
+      kind: "document",
+      type,
+      bytes,
+      addedAt: "2026-01-02T03:04:05.000Z",
+    });
+    calls = made.api.calls;
     await userEvent.click(button("Add files or folder"));
     await userEvent.click(screen.getByRole("menuitem", { name: /Upload/ }));
     await userEvent.click(button(`Open ${name}`));
@@ -2562,30 +2600,24 @@ describe("previewing a Word or PowerPoint file (F7, S47)", () => {
     expect(frame.contentDocument?.body.getAttribute("style")).toBe("zoom:1.5");
   });
 
-  it("shows each slide's words in showing order, and says it is text only", async () => {
+  it("draws the slides in showing order and counts them", async () => {
     const bytes = await pptxFile(["First slide", "Second slide"]);
     const dialog = await open("kt.pptx", "pptx", bytes);
 
+    await within(dialog).findByText("Page 1 / 2");
+
     await within(dialog).findByText("Second slide");
-    expect(dialog.textContent).toContain("Text only");
-    expect(dialog.textContent).toMatch(
-      /Slide 1 \/ 2First slide.*Slide 2 \/ 2Second slide/,
-    );
+    expect(dialog.textContent).toMatch(/First slide.*Second slide/);
   });
 
-  it("reads a slide listed many times only once", async () => {
-    const zip = await JSZip.loadAsync(await pptxFile(["Only once"]));
-    const list = await zip.file("ppt/presentation.xml")?.async("string");
-    zip.file(
-      "ppt/presentation.xml",
-      (list ?? "").replace(/<p:sldId [^>]*\/>/, (id) => id.repeat(300)),
-    );
-    const bytes = await zip.generateAsync({ type: "uint8array" });
+  it("saves a copy when asked", async () => {
+    const dialog = await open("a.docx", "docx", await docxFile("words"));
 
-    const dialog = await open("kt.pptx", "pptx", bytes);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Download" }));
 
-    await within(dialog).findByText("Only once");
-    expect(dialog.textContent).toContain("Slide 1 / 1");
+    await waitFor(() => {
+      expect(saves()).toHaveLength(1);
+    });
   });
 
   it("says so when the file cannot be read", async () => {

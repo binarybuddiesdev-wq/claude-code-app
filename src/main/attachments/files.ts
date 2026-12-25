@@ -21,6 +21,7 @@ import type {
   ImageType,
   PlacedAttachments,
   Thumbnail,
+  Clock,
 } from "../ports";
 import { documentType } from "./document-type";
 import { imageType, pixelCount } from "./image-type";
@@ -39,6 +40,7 @@ interface Staged {
   readonly bytes: Uint8Array;
   readonly mediaType: ImageType | undefined;
   readonly documentType: DocumentType | undefined;
+  readonly addedAt: string;
 }
 
 const tooLarge = () =>
@@ -73,6 +75,7 @@ export class FileAttachments implements Attachments {
   constructor(
     private readonly root: string,
     private readonly thumbnail: Thumbnail,
+    private readonly clock: Clock,
   ) {}
 
   async add(source: AttachmentSource): Promise<Result<Attachment>> {
@@ -120,6 +123,7 @@ export class FileAttachments implements Attachments {
       bytes,
       mediaType,
       documentType: type,
+      addedAt: this.clock.now().toISOString(),
     });
     return ok(info);
   }
@@ -134,13 +138,32 @@ export class FileAttachments implements Attachments {
       const data = Buffer.from(bytes).toString("base64");
       return ok({ kind: "image", url: `data:${mediaType};base64,${data}` });
     }
-    if (type !== undefined) return ok({ kind: "document", type, bytes });
+    if (type !== undefined) {
+      const { addedAt } = found;
+      return ok({ kind: "document", type, bytes, addedAt });
+    }
     const text = new TextDecoder().decode(bytes);
     return ok({
       kind: "text",
       text: text.slice(0, MAX_PREVIEW_CHARACTERS),
       isCut: text.length > MAX_PREVIEW_CHARACTERS,
     });
+  }
+
+  async save(
+    attachmentId: string,
+    choose: (name: string) => Promise<string | null>,
+  ): Promise<Result<void>> {
+    const found = this.staged.get(attachmentId);
+    if (found === undefined) return err("NOT_FOUND", "No such file");
+    const target = await choose(found.info.name);
+    if (target === null) return ok(undefined);
+    try {
+      await writeFile(target, found.bytes);
+      return ok(undefined);
+    } catch {
+      return err("IO_ERROR", "The copy could not be written");
+    }
   }
 
   remove(attachmentId: string): void {

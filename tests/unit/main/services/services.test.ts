@@ -168,6 +168,7 @@ describe("ChatService with the real session manager", () => {
     const attachments = new FileAttachments(
       mkdtempSync(join(tmpdir(), "attached-")),
       () => "data:thumb",
+      { now: () => new Date() },
     );
     const restart = () =>
       new ChatService({
@@ -932,6 +933,7 @@ describe("a scheduled run (F21)", () => {
       attachments: new FileAttachments(
         mkdtempSync(join(tmpdir(), "attached-")),
         () => "data:thumb",
+        { now: () => new Date() },
       ),
       folders: new FakeFolderStore(),
       projects: new FileProjectStore(

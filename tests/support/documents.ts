@@ -48,14 +48,32 @@ export const docxFile = (text: string) =>
 export const pptxFile = (slides: readonly string[]) => {
   const P = "http://schemas.openxmlformats.org/presentationml/2006/main";
   const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+  const OFFICE = "application/vnd.openxmlformats-officedocument.presentationml";
   const fileOf = (at: number) => slides.length - at;
+  const slide = (text: string) =>
+    `<p:sld xmlns:p="${P}" xmlns:a="${A}"><p:cSld><p:spTree>` +
+    `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>` +
+    `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Text"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>` +
+    `<p:spPr><a:xfrm><a:off x="838200" y="838200"/><a:ext cx="7467600" cy="1143000"/></a:xfrm>` +
+    `<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>` +
+    `<p:txBody><a:bodyPr/><a:p><a:r><a:rPr lang="en-US" sz="3200"/><a:t>${text}</a:t></a:r></a:p></p:txBody>` +
+    `</p:sp></p:spTree></p:cSld></p:sld>`;
   return zipped({
+    "[Content_Types].xml": `<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/ppt/presentation.xml" ContentType="${OFFICE}.presentation.main+xml"/>${slides
+      .map(
+        (_, at) =>
+          `<Override PartName="/ppt/slides/slide${String(fileOf(at))}.xml" ContentType="${OFFICE}.slide+xml"/>`,
+      )
+      .join("")}</Types>`,
+    "_rels/.rels": `<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="ppt/presentation.xml"/></Relationships>`,
     "ppt/presentation.xml": `<p:presentation xmlns:p="${P}" xmlns:r="${R}"><p:sldIdLst>${slides
       .map(
         (_, at) =>
           `<p:sldId id="${String(256 + at)}" r:id="rId${String(at)}"/>`,
       )
-      .join("")}</p:sldIdLst></p:presentation>`,
+      .join(
+        "",
+      )}</p:sldIdLst><p:sldSz cx="9144000" cy="5143500"/></p:presentation>`,
     "ppt/_rels/presentation.xml.rels": `<Relationships xmlns="${PACKAGE}/relationships">${slides
       .map(
         (_, at) =>
@@ -65,7 +83,7 @@ export const pptxFile = (slides: readonly string[]) => {
     ...Object.fromEntries(
       slides.map((text, at) => [
         `ppt/slides/slide${String(fileOf(at))}.xml`,
-        `<p:sld xmlns:p="${P}" xmlns:a="${A}"><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:sld>`,
+        slide(text),
       ]),
     ),
   });

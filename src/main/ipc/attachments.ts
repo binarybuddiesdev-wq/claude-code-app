@@ -46,6 +46,12 @@ export function registerAttachmentChannels(
     ({ attachmentId }) => Promise.resolve(attachments.preview(attachmentId)),
   );
   handle(
+    CHANNELS.attachmentsSave,
+    AttachmentIdRequestSchema,
+    ({ attachmentId }) =>
+      attachments.save(attachmentId, (name) => dialogs.pickSaveTarget(name)),
+  );
+  handle(
     CHANNELS.attachmentsRemove,
     AttachmentIdRequestSchema,
     ({ attachmentId }) => {

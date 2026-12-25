@@ -94,6 +94,7 @@ export type AttachmentPreview =
       readonly kind: "document";
       readonly type: DocumentType;
       readonly bytes: Uint8Array;
+      readonly addedAt: string;
     };
 
 const RetrySchema = z.object({ attempt: z.number(), of: z.number() });

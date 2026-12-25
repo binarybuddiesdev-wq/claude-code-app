@@ -8,7 +8,8 @@ released yet.
 ### Added
 
 - A click on an attached file, before sending, previews it: images, text, PDF and Word
-  files as pages with zoom, PowerPoint as slide text. A PDF tile shows its first page.
+  files as pages, PowerPoint as slides, with zoom and download. A PDF tile shows its first page.
+- The "+" menu has a searchable Plugins list: connectors, installed skills, manage plugins.
 - Chat with the installed Claude Code CLI: streaming replies, tool steps, approval
   cards, stop, and resume.
 - Modes, model and effort pickers, slash commands and the Focus transcript view.

@@ -5,11 +5,11 @@ import type {
 } from "../../../shared/chat";
 import type { Result } from "../../../shared/errors";
 import { Icon } from "../../ui/icons";
-import { Menu } from "../../ui/Menu";
 import { AttachmentPreview } from "./AttachmentPreview";
 import { Attachments } from "./Attachments";
 import { CommandMenu, matching, type Command } from "./CommandMenu";
 import styles from "./composer.module.css";
+import { PlusMenu } from "./PlusMenu";
 
 export function Composer(props: {
   /** Two rows on the new-chat screen, one row inside a chat. */
@@ -20,6 +20,7 @@ export function Composer(props: {
   readonly attachments: readonly Attachment[];
   readonly onAttach: () => void;
   readonly onPreview: (attachmentId: string) => Promise<Result<Preview>>;
+  readonly onSave: (attachmentId: string) => Promise<Result<void>>;
   /** Only before the chat starts, when its folder can still be chosen. */
   readonly onAddFolder: (() => void) | undefined;
   readonly text: string;
@@ -33,6 +34,9 @@ export function Composer(props: {
   /** Claude Code's commands and skills (F23); empty until asked for. */
   readonly commands: readonly Command[];
   readonly onSlash: () => void;
+  /** Installed skills, for the "+" menu; asked for when it opens. */
+  readonly skills: readonly Command[];
+  readonly onShowPlugins: (() => void) | undefined;
   /** F13: what sends; the other one starts a new line. */
   readonly sendKey: "enter" | "ctrl-enter";
 }) {
@@ -99,6 +103,7 @@ export function Composer(props: {
         <AttachmentPreview
           item={opened}
           load={props.onPreview}
+          save={props.onSave}
           onClose={() => {
             setOpened(null);
           }}
@@ -113,31 +118,17 @@ export function Composer(props: {
         />
       )}
       <div className={styles["attach"]}>
-        <Menu
-          label="Add files or folder"
-          buttonLabel="Add files or folder"
-          button={<Icon name="plus" />}
+        <PlusMenu
           opens={props.layout === "new" ? "down" : "up"}
-          items={[
-            {
-              id: "upload",
-              label: "Upload (Ctrl+U)",
-              icon: <Icon name="arrowUp" />,
-              isAction: true,
-              onSelect: props.onAttach,
-            },
-            ...(props.onAddFolder === undefined
-              ? []
-              : [
-                  {
-                    id: "folder",
-                    label: "Add folder…",
-                    icon: <Icon name="folder" />,
-                    isAction: true,
-                    onSelect: props.onAddFolder,
-                  },
-                ]),
-          ]}
+          skills={props.skills}
+          onOpen={props.onSlash}
+          onUpload={props.onAttach}
+          onAddFolder={props.onAddFolder}
+          onShowPlugins={props.onShowPlugins}
+          onSkill={(name) => {
+            onText(`/${name} ${text}`);
+            box.current?.focus();
+          }}
         />
       </div>
       <textarea

@@ -194,3 +194,19 @@
 .list.floating.beside svg {
   color: var(--text-muted);
 }
+
+.search {
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+.search:focus-visible {
+  outline: 0;
+  border-bottom-color: var(--text-muted);
+}

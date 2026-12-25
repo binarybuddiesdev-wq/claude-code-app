@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "@playwright/test";
-import { docxFile, pdfFile } from "../support/documents";
+import { docxFile, pdfFile, pptxFile } from "../support/documents";
 import { expect, test } from "./fixtures";
 
 // One app for all tests here: each step builds on the one before.
@@ -362,5 +362,42 @@ test("a PDF shows its first page and count, and PDF and Word files open as pages
 
   await page.getByRole("button", { name: "Remove two.pdf" }).click();
   await page.getByRole("button", { name: "Remove note.docx" }).click();
+  await pickInstead([sandbox.project]);
+});
+
+test("PowerPoint opens as slides, and + lists the plugin pages (F7, S47)", async ({
+  appPage: page,
+  electronApp: app,
+  sandbox,
+}) => {
+  const file = join(sandbox.project, "deck.pptx");
+  writeFileSync(file, await pptxFile(["Opening words", "Closing words"]));
+  const pickInstead = (filePaths: readonly string[]) =>
+    app.evaluate(({ dialog }, chosen) => {
+      dialog.showOpenDialog = () =>
+        Promise.resolve({ canceled: false, filePaths: [...chosen] });
+    }, filePaths);
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(message.text());
+  });
+  await pickInstead([file]);
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "Add files or folder" }).click();
+  await page.getByRole("menuitem", { name: "Plugins" }).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Add or manage plugins" }),
+  ).toBeInViewport();
+  await page.getByRole("menuitem", { name: /^Upload/ }).click();
+
+  await page.getByRole("button", { name: "Open deck.pptx" }).click();
+  const deck = page.getByRole("dialog", { name: "deck.pptx" });
+  await expect(deck).toContainText("Page 1 / 2");
+  await expect(deck.getByText("Opening words")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(deck).toHaveCount(0);
+  expect(problems).toEqual([]);
+
+  await page.getByRole("button", { name: "Remove deck.pptx" }).click();
   await pickInstead([sandbox.project]);
 });

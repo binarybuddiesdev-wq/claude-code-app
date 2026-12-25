@@ -15,6 +15,7 @@ import styles from "./preview.module.css";
 export function AttachmentPreview(props: {
   readonly item: Attachment;
   readonly load: (attachmentId: string) => Promise<Result<Preview>>;
+  readonly save: (attachmentId: string) => Promise<Result<void>>;
   readonly onClose: () => void;
 }) {
   const { item, load } = props;
@@ -90,6 +91,8 @@ export function AttachmentPreview(props: {
               item={item}
               type={shown.type}
               bytes={shown.bytes}
+              addedAt={shown.addedAt}
+              save={props.save}
               close={close}
             />
           ) : (

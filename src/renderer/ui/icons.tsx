@@ -7,6 +7,10 @@ const PATHS = {
   chats:
     "M3 3.5h10a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H8L4.5 13v-2.5H3a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z",
   close: "M4 4l8 8M12 4l-8 8",
+  upload: "M8 10.5v-8M4.5 6 8 2.5 11.5 6M3 13.5h10",
+  blocks:
+    "M2.5 2.5h4.5V7H2.5zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9zM9 2.5h4.5V7H9z",
+  download: "M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10",
   clock: "M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2zM8 4.8V8l2.2 1.5",
   plug: "M6 2v3.5M10 2v3.5M4 5.5h8V8a4 4 0 0 1-8 0zM8 12v2",
   project: "M3.5 6.5h9v7h-9zM5 4.5h6M6 2.5h4",
