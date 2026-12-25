@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   pushedRange,
   unexplainedCode,
+  unreviewedCode,
 } from "../../../scripts/check-commit.mjs";
 
 const plain = "fix: something\n";
@@ -40,6 +41,36 @@ describe("unexplainedCode (CLAUDE.md rule 15)", () => {
 
   it("asks nothing of a commit without code", () => {
     expect(unexplainedCode(["tests/unit/a.test.ts"], plain)).toEqual([]);
+  });
+});
+
+describe("unreviewedCode (CLAUDE.md rule 16)", () => {
+  it("stops code without a security review line, documents or not", () => {
+    expect(unreviewedCode(["src/a.ts", "README.md"], plain)).toEqual([
+      "src/a.ts",
+    ]);
+  });
+
+  it("accepts what was looked at and found, not an empty line", () => {
+    const line = "Security-reviewed: fresh agent, no findings";
+
+    expect(unreviewedCode(["src/a.ts"], `${plain}\n${line}\n`)).toEqual([]);
+    expect(
+      unreviewedCode(["src/a.ts"], `${plain}\nSecurity-reviewed: ok\n`),
+    ).toEqual(["src/a.ts"]);
+  });
+
+  it.each([
+    "pnpm-workspace.yaml",
+    "pnpm-lock.yaml",
+    "tsconfig.node.json",
+    ".npmrc",
+  ])("counts %s as code", (path) => {
+    expect(unreviewedCode([path], plain)).toEqual([path]);
+  });
+
+  it("asks nothing of documents and tests", () => {
+    expect(unreviewedCode(["README.md", "tests/a.test.ts"], plain)).toEqual([]);
   });
 });
 

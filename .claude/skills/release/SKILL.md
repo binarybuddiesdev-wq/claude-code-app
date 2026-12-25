@@ -21,7 +21,7 @@ preview ones among them), so read the full `pnpm audit` too and look for their n
 
 Push only when the owner asks. The repository is public.
 
-Check rule 15 of `CLAUDE.md` once more for all the commits together: `node
+Follow `commit-security-review` for what will be sent. Check rule 15 of `CLAUDE.md` once more for all the commits together: `node
 scripts/check-docs.mjs` prints nothing, and `docs/HANDOFF.md` is right for the next session.
 
 1. Scan every commit that will go, not only the last one:

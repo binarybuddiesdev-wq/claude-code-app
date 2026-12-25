@@ -377,6 +377,8 @@ Keeping output small:
 - **Documents in step:** the hooks in `.githooks/` run `check-docs.mjs` on every commit,
   refuse code with neither a document change nor a `Docs-checked: <reason>` line, and
   check the same again on every commit being pushed (`CLAUDE.md` rule 15).
+- **Security review:** the same hooks refuse code without a `Security-reviewed:` line,
+  which records a review by the `commit-security-review` skill (`CLAUDE.md` rule 16).
 - **Project skills:** the skills in `.claude/skills/` are mandatory at the moments
   listed in `CLAUDE.md`. They are short working checklists that point back to these
   documents; the documents stay the source of truth.

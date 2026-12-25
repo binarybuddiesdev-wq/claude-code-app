@@ -24,7 +24,8 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   `docs/reference/screenshots/attachments/`): image, text, PDF, Word and PowerPoint
   slides, with download. The "+" menu has Upload, Add folder, Plugins (with a Connectors list) and Memory. `docs/NEXT.md` item 1 lists what is left.
 - Git hooks in `.githooks/` now refuse commits and pushes that leave documents behind
-  (`CLAUDE.md` rule 15). On a clone that has not run `pnpm install` since, run it once.
+  (`CLAUDE.md` rule 15). Code commits also need a security review by a fresh agent and a
+  `Security-reviewed:` line (rule 16, `commit-security-review` skill). On a clone that has not run `pnpm install` since, run it once.
 - Nothing is half done.
 
 ## Next

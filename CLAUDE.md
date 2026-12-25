@@ -72,6 +72,11 @@ and every numbered file in `docs/`, in order, before writing code.
     Never pass `--no-verify`. The hooks cannot tell whether a sentence is still true: read
     the ones you affected, and write `Docs-checked` only after you have.
 
+16. **No code without a security review.** Before every commit that changes code, and
+    before every push, follow the `commit-security-review` skill: a fresh agent reads the
+    staged diff, findings are fixed, and the message says so in a `Security-reviewed:`
+    line. The hooks of rule 15 refuse a code commit or push without it.
+
 ## Project skills
 
 | Before you… | Load |
@@ -86,6 +91,7 @@ and every numbered file in `docs/`, in order, before writing code.
 | build the installer, set a version or push | `release` |
 | add, upgrade or remove a package, or edit `package.json`, the lockfile or `pnpm-workspace.yaml` | `manage-dependencies` |
 | say a change is done, commit, or hand over a phase | `verify-implementation` |
+| commit code or push | `commit-security-review` |
 | commit | `git-commit` |
 | review a handed-over phase (reviewer session only) | `phase-review` |
 

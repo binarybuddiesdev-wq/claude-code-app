@@ -10,6 +10,7 @@ description: Use every time you commit in Claude Code App. Covers the Convention
 1. The checks for what you changed have passed (`verify-implementation` skill).
 2. Nothing is stale (`CLAUDE.md` rule 15): documents, skills, `docs/NEXT.md` and
    `docs/HANDOFF.md` match the code in this same commit.
+   Code also needs the `commit-security-review` skill and its `Security-reviewed:` line.
 3. Run `git status --short`. Stage only files that belong to this one logical change,
    by path. Never `git add -A` or `git add .`: another session may have files in
    progress in the same working tree.
