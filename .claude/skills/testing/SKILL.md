@@ -38,6 +38,9 @@ Remove the folder and the sessions you made afterwards.
 `out/` is shared: any other build replaces the end-to-end one, and the specs then talk to the
 real Claude Code. If they fail oddly, `grep -c "Fable 9" out/main/index.js` must print 1.
 
+No connection: start the app with `HTTPS_PROXY` on a dead port; the system's network stays
+as it is. A very long chat: repeat messages into a saved chat's `events.ndjson`.
+
 ## Flaky tests
 
 A test that fails sometimes is a bug. Do not rerun it until green or raise a timeout.

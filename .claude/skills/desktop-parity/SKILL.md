@@ -12,9 +12,14 @@ logos stay our own. Load `ui-quality` and `react-developer` as well.
 
 1. Look at the reference. Captures live in `docs/reference/screenshots/`, which is
    git-ignored because they show private titles and account details. Never commit one,
-   attach one to an issue or copy its personal text into code or tests.
+   attach one to an issue or copy its personal text into code or tests. They are sorted into
+   one folder per part of the app; its `README.md` lists them. Put a new capture in its
+   folder.
 2. No capture for it? Capture it by opening and looking only. Change no setting, send
    nothing.
+   Keep the window maximised. Capture everything before building: each state and hover, each
+   menu and submenu, what a click opens, and both ends of anything that scrolls. File the
+   captures by area and add them to the folder's `README.md`.
 3. Write down every control on the screen and what each one does.
 4. Sort them: possible locally, needs a claude.ai service, or blocked by a security
    control. Put the first group in `docs/01-SPEC.md` before any code. Report the others
