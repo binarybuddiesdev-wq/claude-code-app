@@ -2189,6 +2189,37 @@ describe("chat actions (F18, F22)", () => {
     expect(api.calls.join()).not.toContain("chats.send");
   });
 
+  it("turns memory off and on from the + menu", async () => {
+    const { user, api } = await open(new FakeApi());
+
+    await user.click(button("Add files or folder"));
+    const memory = () => screen.getByRole("menuitemradio", { name: "Memory" });
+    expect(memory().getAttribute("aria-checked")).toBe("true");
+    await user.click(memory());
+
+    expect(api.calls).toContain('preferences.set {"isMemoryOn":false}');
+    await user.click(button("Add files or folder"));
+    expect(memory().getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("lists the connectors beside the Plugins list, by keyboard too", async () => {
+    const { user } = await open(new FakeApi());
+
+    await user.click(button("Add files or folder"));
+    await user.click(screen.getByRole("menuitem", { name: "Plugins" }));
+    const row = await screen.findByRole("menuitem", { name: "Connectors" });
+    await user.click(row);
+    const list = await screen.findByRole("menu", { name: "Connectors" });
+
+    expect(
+      await within(list).findByRole("menuitem", { name: /^docs/ }),
+    ).toBeDefined();
+    expect(within(list).getByText("Sign in")).toBeDefined();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu", { name: "Connectors" })).toBeNull();
+    expect(screen.getByRole("menu", { name: "Plugins" })).toBeDefined();
+  });
+
   it("lists skills and the plugin pages under Plugins, and searches them", async () => {
     const { user, api } = await open(new FakeApi());
 
@@ -2203,7 +2234,7 @@ describe("chat actions (F18, F22)", () => {
 
     expect(within(list).queryByRole("menuitem", { name: "review" })).toBeNull();
     expect(
-      within(list).getByRole("menuitem", { name: "Add or manage plugins" }),
+      within(list).getByRole("menuitem", { name: /^Add or manage plugins/ }),
     ).toBeDefined();
     await user.clear(within(list).getByRole("searchbox"));
     await user.click(within(list).getByRole("menuitem", { name: "review" }));

@@ -36,6 +36,12 @@ export function Composer(props: {
   readonly onSlash: () => void;
   /** Installed skills, for the "+" menu; asked for when it opens. */
   readonly skills: readonly Command[];
+  readonly connectors: readonly {
+    readonly name: string;
+    readonly status: string;
+  }[];
+  readonly isMemoryOn: boolean;
+  readonly onMemory: (isOn: boolean) => void;
   readonly onShowPlugins: (() => void) | undefined;
   /** F13: what sends; the other one starts a new line. */
   readonly sendKey: "enter" | "ctrl-enter";
@@ -121,6 +127,9 @@ export function Composer(props: {
         <PlusMenu
           opens={props.layout === "new" ? "down" : "up"}
           skills={props.skills}
+          connectors={props.connectors}
+          isMemoryOn={props.isMemoryOn}
+          onMemory={props.onMemory}
           onOpen={props.onSlash}
           onUpload={props.onAttach}
           onAddFolder={props.onAddFolder}

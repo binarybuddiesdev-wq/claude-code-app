@@ -28,6 +28,8 @@ export interface MenuItem {
   readonly isDanger?: boolean;
   /** Stays in a searched list whatever is typed. */
   readonly isPinned?: boolean;
+  /** A further list beside the submenu this row is in. */
+  readonly children?: readonly MenuItem[];
   /** Does something, rather than being one of a set of choices. */
   readonly isAction?: boolean;
   readonly onSelect: () => void;
@@ -72,6 +74,9 @@ export function Menu(props: {
   const [isFlipped, setFlipped] = useState(false);
   const [at, setAt] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  const [deep, setDeep] = useState<string | null>(null);
+  const deeper = useRef<HTMLDivElement>(null);
+  const deepRow = useRef<HTMLButtonElement | null>(null);
   const side = useRef<HTMLDivElement>(null);
   const rows = useRef<(HTMLButtonElement | null)[]>([]);
   const submenu = at === null ? undefined : props.submenus?.[at];
@@ -115,13 +120,36 @@ export function Menu(props: {
     const right = box.right + 4;
     const left =
       right + width > window.innerWidth ? box.left - width - 4 : right;
-    const top = Math.min(
-      row.getBoundingClientRect().top,
-      window.innerHeight - height - 8,
-    );
+    // A searched list ends level with its row, the others start there.
+    const level = row.getBoundingClientRect();
+    const wanted =
+      panel.querySelector("input") === null
+        ? level.top - 5
+        : level.bottom + 5 - height;
+    const top = Math.min(wanted, window.innerHeight - height - 8);
     panel.style.left = `${String(left)}px`;
     panel.style.top = `${String(Math.max(top, 8))}px`;
   }, [at]);
+
+  useLayoutEffect(() => {
+    const panel = deeper.current;
+    const row = deepRow.current?.getBoundingClientRect();
+    const box = side.current?.getBoundingClientRect();
+    if (panel === null || row === undefined || box === undefined) return;
+    const { offsetWidth: width, offsetHeight: height } = panel;
+    const right = box.right + 4;
+    const left =
+      right + width > window.innerWidth ? box.left - width - 4 : right;
+    const top = Math.min(row.top - 5, window.innerHeight - height - 8);
+    panel.style.left = `${String(left)}px`;
+    panel.style.top = `${String(Math.max(top, 8))}px`;
+  }, [deep]);
+
+  const enterDeeper = () => {
+    requestAnimationFrame(() =>
+      deeper.current?.querySelector("button")?.focus(),
+    );
+  };
 
   const enter = () => {
     // After the panel exists.
@@ -139,16 +167,27 @@ export function Menu(props: {
     const isAside = side.current?.contains(document.activeElement) === true;
     // In the search box the arrows and letters belong to the words.
     const isTyping = document.activeElement instanceof HTMLInputElement;
-    const isBack = event.key === "ArrowLeft" && isAside && !isTyping;
+    const isDeeper = deeper.current?.contains(document.activeElement) === true;
+    const isBack =
+      event.key === "ArrowLeft" && (isAside || isDeeper) && !isTyping;
     if (event.key === "Escape" || isBack) {
       // Escape also stops a reply; with a menu open it only closes the menu.
       event.stopPropagation();
+      if (isDeeper) {
+        deepRow.current?.focus();
+        setDeep(null);
+        return;
+      }
       if (!isAside || at === null) {
         close();
         return;
       }
       rows.current[at]?.focus();
       setAt(null);
+      return;
+    }
+    if (event.key === "ArrowRight" && isAside) {
+      if (document.activeElement === deepRow.current) enterDeeper();
       return;
     }
     if (event.key === "ArrowRight" && !isTyping) {
@@ -171,7 +210,8 @@ export function Menu(props: {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step === undefined) return;
     event.preventDefault();
-    const panel = isAside ? side.current : list.current;
+    const inner = isAside ? side.current : list.current;
+    const panel = isDeeper ? deeper.current : inner;
     const items = [...(panel?.querySelectorAll("button") ?? [])];
     const now = items.findIndex((item) => item === document.activeElement);
     items.at((now + step + items.length) % items.length)?.focus();
@@ -200,7 +240,24 @@ export function Menu(props: {
       ]
         .filter(Boolean)
         .join(" ")}
-      onClick={() => {
+      aria-haspopup={item.children === undefined ? undefined : "menu"}
+      aria-expanded={item.children === undefined ? undefined : deep === item.id}
+      onFocus={(event) => {
+        if (item.children !== undefined) deepRow.current = event.currentTarget;
+      }}
+      onMouseEnter={(event) => {
+        // A row of the further list itself leaves it open.
+        if (deeper.current?.contains(event.currentTarget) === true) return;
+        if (item.children !== undefined) deepRow.current = event.currentTarget;
+        setDeep(item.children === undefined ? null : item.id);
+      }}
+      onClick={(event) => {
+        if (item.children !== undefined) {
+          deepRow.current = event.currentTarget;
+          setDeep(item.id);
+          enterDeeper();
+          return;
+        }
         close();
         item.onSelect();
       }}
@@ -222,6 +279,7 @@ export function Menu(props: {
         </span>
       )}
       {item.isSelected === true && <Icon name="check" />}
+      {item.children !== undefined && <Icon name="forward" />}
     </button>
   );
 
@@ -245,6 +303,7 @@ export function Menu(props: {
           setOpen(!isOpen);
           setFlipped(false);
           setAt(null);
+          setDeep(null);
         }}
       >
         {props.button}
@@ -292,6 +351,7 @@ export function Menu(props: {
               onMouseEnter={() => {
                 setAt(index);
                 setQuery("");
+                setDeep(null);
               }}
               onClick={() => {
                 setAt(index);
@@ -339,6 +399,18 @@ export function Menu(props: {
                 item.label.toLowerCase().includes(wanted),
             )
             .map((item) => row(item, false))}
+        </div>
+      )}
+      {isOpen && submenu !== undefined && deep !== null && (
+        <div
+          className={[styles["list"], styles["side"]].join(" ")}
+          role="menu"
+          aria-label={submenu.items.find((item) => item.id === deep)?.label}
+          ref={deeper}
+        >
+          {submenu.items
+            .find((item) => item.id === deep)
+            ?.children?.map((item) => row(item, false))}
         </div>
       )}
     </div>

@@ -65,6 +65,7 @@ const SettingsSchema = z.object({
   fullName: shape.fullName.default(DEFAULT_PREFERENCES.fullName),
   work: shape.work.default(DEFAULT_PREFERENCES.work),
   replyLanguage: shape.replyLanguage.default(DEFAULT_PREFERENCES.replyLanguage),
+  isMemoryOn: shape.isMemoryOn.default(DEFAULT_PREFERENCES.isMemoryOn),
   isKeptInTray: shape.isKeptInTray.default(DEFAULT_PREFERENCES.isKeptInTray),
   isQuickEntry: shape.isQuickEntry.default(DEFAULT_PREFERENCES.isQuickEntry),
   archiveAfter: shape.archiveAfter.default(DEFAULT_PREFERENCES.archiveAfter),

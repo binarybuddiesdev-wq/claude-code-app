@@ -42,6 +42,8 @@ export const REPLY_LANGUAGES = [
 export const PreferencesSchema = z.strictObject({
   /** Told to every chat; empty (Default) is not said. */
   replyLanguage: z.enum(["", ...REPLY_LANGUAGES]),
+  /** Claude Code's own memory across chats; off applies from a chat's next start. */
+  isMemoryOn: z.boolean(),
   /** For the greeting (F24). */
   name: z.string().max(50),
   /** Shown by the avatar. */
@@ -93,6 +95,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   work: "",
   instructions: "",
   replyLanguage: "",
+  isMemoryOn: true,
   sendKey: "enter",
   isGreetingByName: true,
   isNotifyingReplies: true,

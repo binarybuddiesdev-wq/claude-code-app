@@ -158,8 +158,9 @@ export class ChatService {
     if (!addDir.ok) return addDir;
     const instructions = await this.instructionsOf(projectId);
     // Last wait before the chat is registered, so a later mode change reaches it.
-    const { mode, model, effort } = await this.deps.settings.get();
+    const { mode, model, effort, isMemoryOn } = await this.deps.settings.get();
     const chat = {
+      isMemoryOff: !isMemoryOn,
       chatId,
       sessionId,
       folderId,
@@ -192,7 +193,9 @@ export class ChatService {
   private async isStillFit(chat: OpenChat): Promise<boolean> {
     const place = await this.place(chat.folderId);
     const { instructions } = await this.instructionsOf(chat.projectId);
+    const { isMemoryOn } = await this.deps.settings.get();
     return (
+      chat.isMemoryOff === !isMemoryOn &&
       place.ok &&
       place.value.cwd === chat.cwd &&
       place.value.executable === chat.executable &&
@@ -336,6 +339,7 @@ export class ChatService {
           folderId,
           projectId: record.projectId,
           ...(await this.instructionsOf(record.projectId)),
+          isMemoryOff: !(await this.deps.settings.get()).isMemoryOn,
           ...found.value,
           addDir: addDir.value,
           mode,

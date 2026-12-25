@@ -10,10 +10,13 @@ const REMOVED = new Set([
 /** The parent environment without the S21 variables; Windows ignores their case. */
 export function buildEnv(
   parent: Readonly<Record<string, string | undefined>>,
+  isMemoryOff = false,
 ): Record<string, string | undefined> {
-  return Object.fromEntries(
+  const env = Object.fromEntries(
     Object.entries(parent).filter(([name]) => !REMOVED.has(name.toUpperCase())),
   );
+  // Claude Code's own switch; unset leaves the user's choice alone (03).
+  return isMemoryOff ? { ...env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" } : env;
 }
 
 /** Claude Code's own settings, in the folder claude.exe reads them from. */

@@ -211,11 +211,11 @@
   white-space: nowrap;
 }
 
-/* The "+" menu and its submenu, at the desktop app's sizes. */
+/* The "+" menu and its lists, at the desktop app's sizes. */
 .attach [role="menu"] {
-  width: 292px;
-  max-height: min(420px, 60vh);
-  border-radius: var(--radius-lg);
+  width: 294px;
+  max-height: min(460px, 70vh);
+  border-radius: 12px;
 }
 
 .attach [role="menu"] ~ [role="menu"] {
@@ -226,13 +226,37 @@
   height: 28px;
 }
 
+.attach [role="menu"] button:hover,
+.attach [role="menu"]:not(:hover, :has(~ [role="menu"])) button:focus,
+.attach [role="menu"] button[aria-expanded="true"] {
+  background: var(--bg-menu-hover);
+}
+
+.attach [role="menu"] input {
+  height: 32px;
+}
+
 /* "Add or manage plugins" stays in view under a long list of skills. */
-.attach [role="menu"] ~ [role="menu"] button:last-child {
+.attach [role="menu"] ~ [role="menu"][aria-label="Plugins"] button:last-child {
   position: sticky;
   bottom: -6px;
   background: var(--bg-input);
+  /* Covers the gap over its line, so no row shows through it. */
+  box-shadow: 0 -9px 0 var(--bg-input);
 }
 
-.attach [role="menu"] ~ [role="menu"] button:last-child:hover {
-  background: var(--bg-hover);
+.attach
+  [role="menu"]
+  ~ [role="menu"][aria-label="Plugins"]
+  button:last-child:hover {
+  background: var(--bg-menu-hover);
+}
+
+.attach [role="menu"] ~ [role="menu"][aria-label="Plugins"] {
+  max-height: min(372px, 60vh);
+}
+
+/* A ticked row colours its tick, not its own icon. */
+.attach [role="menu"] button > svg:first-child {
+  color: var(--text);
 }

@@ -273,10 +273,14 @@ app was closed is skipped. A task whose last chat is still busy or waiting is no
 again. The chat uses the default model and mode; a folder must be trusted.
 
 ### F22 · The add menu
-The "+" button opens "Upload" (Ctrl+U), "Add folder" and "Plugins": a searched list
-of "Connectors", the installed skills (picking one puts `/name` in the message) and "Add
-or manage plugins". The desktop app's "Your artifacts", Google Drive, "Record a skill",
-"Design system", "Research" and "Memory" need claude.ai and are left out.
+The "+" button opens "Upload" (Ctrl+U), "Add folder" (before the chat starts), "Plugins"
+and "Memory". "Plugins" is a searched list of "Connectors", the installed skills (picking
+one puts `/name` in the message) and "Add or manage plugins"; "Connectors" opens a further
+list of them with what each is waiting for, and "Manage connectors". "Memory", ticked by
+default, is Claude Code's own memory across chats; unticked, chats started from then on
+neither read nor write it. The desktop app's "Your artifacts", Google Drive, "Record a
+skill", "Design system", "Research" and "Tool access" need claude.ai and are left out, as
+are its switches per connector.
 
 ### F23 · Commands
 Typing `/` at the start of a message lists Claude Code's commands and skills, filtered as

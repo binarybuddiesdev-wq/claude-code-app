@@ -63,6 +63,8 @@ export interface SessionStart {
   readonly isIncognito?: boolean;
   /** A project's standing instructions (F19). */
   readonly instructions?: string;
+  /** Claude Code neither reads nor writes its memory. */
+  readonly isMemoryOff?: boolean;
 }
 
 /** Both fields are null when the process never started. */
@@ -202,6 +204,7 @@ export interface SessionChat {
   readonly chatId: string;
   readonly isIncognito?: boolean;
   readonly instructions?: string;
+  readonly isMemoryOff?: boolean;
   readonly sessionId: string;
   readonly cwd: string;
   /** The CLI already has this session, so it is resumed (F9). */

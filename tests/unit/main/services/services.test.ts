@@ -423,6 +423,19 @@ describe("ChatService with the real session manager", () => {
     );
   });
 
+  it("starts chats without memory once it is turned off (F22)", async () => {
+    const context = await setup();
+    await context.create();
+    context.settings.preferences.isMemoryOn = false;
+
+    await context.create();
+
+    expect(context.started.map((t) => t.start.isMemoryOff)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
   it("tells a new chat which language to reply in (F28)", async () => {
     const context = await setup();
     context.settings.preferences.replyLanguage = "Français";

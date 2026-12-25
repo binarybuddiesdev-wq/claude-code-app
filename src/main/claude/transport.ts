@@ -103,6 +103,6 @@ export function createTransportFactory(
       executable,
       buildArgs(start),
       start.cwd,
-      buildEnv(env),
+      buildEnv(env, start.isMemoryOff),
     );
 }

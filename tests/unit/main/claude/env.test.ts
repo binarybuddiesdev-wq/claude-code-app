@@ -19,6 +19,16 @@ describe("buildEnv", () => {
     expect(buildEnv({ anthropic_api_key: "a", Node_Options: "x" })).toEqual({});
   });
 
+  it("turns Claude Code's memory off only when asked, and never forces it on", () => {
+    expect(buildEnv({}, true)).toEqual({
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
+    });
+    expect(buildEnv({}, false)).toEqual({});
+    expect(buildEnv({ CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" })).toEqual({
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
+    });
+  });
+
   it("does not change the object it was given", () => {
     const parent = { NODE_OPTIONS: "x" };
 

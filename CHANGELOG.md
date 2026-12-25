@@ -10,6 +10,7 @@ released yet.
 - A click on an attached file, before sending, previews it: images, text, PDF and Word
   files as pages, PowerPoint as slides, with zoom and download. A PDF tile shows its first page.
 - The "+" menu has a searchable Plugins list: connectors, installed skills, manage plugins.
+- "Memory" in the "+" menu turns Claude Code's memory off for new chats.
 - Chat with the installed Claude Code CLI: streaming replies, tool steps, approval
   cards, stop, and resume.
 - Modes, model and effort pickers, slash commands and the Focus transcript view.

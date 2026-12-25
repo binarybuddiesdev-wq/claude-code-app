@@ -48,6 +48,7 @@ export class DefaultSessionManager implements SessionManager {
         effort: chat.effort,
         addDir: chat.addDir,
         isIncognito: chat.isIncognito === true,
+        isMemoryOff: chat.isMemoryOff === true,
         ...(chat.instructions === undefined
           ? {}
           : { instructions: chat.instructions }),

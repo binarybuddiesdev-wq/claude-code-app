@@ -386,7 +386,7 @@ test("PowerPoint opens as slides, and + lists the plugin pages (F7, S47)", async
   await page.getByRole("button", { name: "Add files or folder" }).click();
   await page.getByRole("menuitem", { name: "Plugins" }).click();
   await expect(
-    page.getByRole("menuitem", { name: "Add or manage plugins" }),
+    page.getByRole("menuitem", { name: /^Add or manage plugins/ }),
   ).toBeInViewport();
   await page.getByRole("menuitem", { name: /^Upload/ }).click();
 

@@ -25,6 +25,7 @@ const STATUS_TEXT: Readonly<Record<ChatStatus, string>> = {
 };
 
 const NONE: readonly never[] = [];
+const NO_CONNECTORS: readonly { name: string; status: string }[] = [];
 
 export function ChatScreen({ store }: { readonly store: AppStore }) {
   const items = useSelector(store, (state) => state.chat.items);
@@ -59,6 +60,10 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   );
   const view = useSelector(store, (state) => state.preferences.transcriptView);
   const sendKey = useSelector(store, (state) => state.preferences.sendKey);
+  const isMemoryOn = useSelector(
+    store,
+    (state) => state.preferences.isMemoryOn,
+  );
   // Chosen once per screen, so the greeting does not change while you type.
   const [pick] = useState(() => Math.random());
   const reported = useSelector(store.plugins, (state) => state.reported);
@@ -117,6 +122,11 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         sendKey={sendKey}
         onSlash={store.plugins.loadCommands}
         skills={reported?.skills ?? NONE}
+        connectors={reported?.connectors ?? NO_CONNECTORS}
+        isMemoryOn={isMemoryOn}
+        onMemory={(isOn) => {
+          store.setPreferences({ isMemoryOn: isOn });
+        }}
         onShowPlugins={isChatWindow ? undefined : store.showPlugins}
       />
       {attachError !== null && (
