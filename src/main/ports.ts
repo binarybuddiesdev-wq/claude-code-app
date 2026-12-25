@@ -106,6 +106,8 @@ export interface OutgoingMessage {
 /** One chat's live conversation with Claude Code. */
 export interface ChatSession {
   readonly state: SessionState;
+  /** Claude Code has the session, so another start must resume it. */
+  readonly isResumable: boolean;
   /** Starts the process ahead of the first message; does nothing if it runs. */
   warm(): void;
   /** SESSION_BUSY while a turn is running. */
@@ -222,6 +224,11 @@ export interface SessionManager {
   find(chatId: string): ChatSession | undefined;
   /** Disposes the chat's session and forgets it. */
   release(chatId: string): Promise<void>;
+  /**
+   * Those waiting for a first message: never idled out or counted in the limit. One no
+   * longer named is counted again. A chat may be named before it is acquired.
+   */
+  keep(chatIds: readonly string[]): void;
   /** Denies every open approval, when the window is put away (S23). */
   denyPending(): void;
   disposeAll(): Promise<void>;
@@ -310,9 +317,19 @@ export interface PluginAnswers {
   readonly usage?: Usage | undefined;
 }
 
+/** Changes when the user's plugins, skills or settings do (02 §3). */
+export interface SetupStamp {
+  read(): Promise<string>;
+}
+
 export interface PluginCache {
+  /** The setup now; read before asking, so an answer is kept under what it saw. */
+  setup(): Promise<string>;
+  /** Everything kept, however old: for checking what a change may name (S16). */
   read(): Promise<PluginAnswers>;
-  write(part: PluginAnswers): Promise<void>;
+  /** Without the lists kept under another setup, which may name what is gone. */
+  readCurrent(): Promise<PluginAnswers>;
+  write(part: PluginAnswers, setup?: string): Promise<void>;
 }
 
 export interface InventoryReader {

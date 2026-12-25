@@ -19,13 +19,19 @@ export function buildEnv(
   return isMemoryOff ? { ...env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" } : env;
 }
 
-/** Claude Code's own settings, in the folder claude.exe reads them from. */
-export function claudeSettingsFile(
+/** The folder claude.exe reads its settings and plugins from. */
+export function claudeFolder(
   env: Readonly<Record<string, string | undefined>>,
   home: string,
 ): string {
   const chosen = env["CLAUDE_CONFIG_DIR"];
-  const folder =
-    chosen === undefined || chosen === "" ? join(home, ".claude") : chosen;
-  return join(folder, "settings.json");
+  return chosen === undefined || chosen === "" ? join(home, ".claude") : chosen;
+}
+
+/** Claude Code's own settings file. */
+export function claudeSettingsFile(
+  env: Readonly<Record<string, string | undefined>>,
+  home: string,
+): string {
+  return join(claudeFolder(env, home), "settings.json");
 }

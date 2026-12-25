@@ -26,12 +26,16 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - Git hooks in `.githooks/` now refuse commits and pushes that leave documents behind
   (`CLAUDE.md` rule 15). Code commits also need a security review by a fresh agent and a
   `Security-reviewed:` line (rule 16, `commit-security-review` skill). On a clone that has not run `pnpm install` since, run it once.
-- Nothing is half done.
+- New chats no longer wait for plugin scripts: 2 processes wait ready (02 §3), and a new
+  time stamp of the user's setup replaces them and the kept plugin lists.
+- Under way, for the owner's last request: chat parity with the desktop app. Its chat and
+  Code tab are captured in `docs/reference/screenshots/chat/` (`reply-*`, `code-*`); our
+  approval card and diff, tables and message actions are still to be matched to them.
 
 ## Next
 
-Item 2 of `docs/NEXT.md` (the waiting before and after each message), unless the owner
-wants more of item 1. They want the chat right before anything else.
+Wait for the owner to confirm the start-up fix. Then the chat parity above, starting with
+the approval card and diff, which they called very ugly.
 
 ## How the owner wants it done
 

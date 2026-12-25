@@ -31,6 +31,7 @@ import { CHANNELS } from "../../../../src/shared/ipc";
 import { FakeIpcMain } from "../../../fakes/fake-ipc-main";
 import { FakeLogger } from "../../../fakes/fake-logger";
 import {
+  FakeSetupStamp,
   FakeDialogs,
   FakeEventSink,
   FakeFolderStore,
@@ -97,7 +98,11 @@ function setup() {
       timers: new FakeTimers(),
     }),
   );
-  registerFolderChannels(handle, new FolderService(folders, new FakeDialogs()));
+  registerFolderChannels(
+    handle,
+    new FolderService(folders, new FakeDialogs()),
+    () => Promise.resolve(),
+  );
   const sink = new FakeEventSink();
   const opened: string[] = [];
   const history = new ChatHistory(
@@ -123,6 +128,7 @@ function setup() {
   registerChatChannels(
     handle,
     new ChatService({
+      setup: new FakeSetupStamp(),
       attachments,
       history,
       folders,

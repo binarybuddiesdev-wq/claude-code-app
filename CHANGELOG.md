@@ -7,6 +7,8 @@ released yet.
 
 ### Added
 
+- Two Claude Code processes wait ready, so a new chat no longer waits for plugin start-up
+  scripts; skills and connectors removed outside the app drop out of the menus.
 - A click on an attached file, before sending, previews it: images, text, PDF and Word
   files as pages, PowerPoint as slides, with zoom and download. A PDF tile shows its first page.
 - The "+" menu has a searchable Plugins list: connectors, installed skills, manage plugins.

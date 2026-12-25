@@ -197,6 +197,13 @@ Seen in testing. Ignore every field not listed.
   follows once the closing scripts (`Stop` hooks) have ended, 3 to 6 s later with plugins.
 - A turn is over only when `result` arrives or the process exits.
 
+**Every session runs the scripts again (Tested 2026-12-25, 2.1.358).** A process cannot
+serve a new chat for free: `/clear` in a running one starts a new session id and runs all
+the SessionStart scripts again. Their lines arrive before any message, all `hook_started`
+together and each `hook_response` as it ends. `initialize` is answered 0.2 to 0.4 s after
+the last one, so its answer says that a process is ready, with scripts or without (the pool,
+02 §3).
+
 ## 6. Streaming events
 
 `stream_event.event` follows the Anthropic Messages streaming format:

@@ -140,7 +140,9 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   (F1), whose path the main process builds itself; the renderer cannot name it. It is used
   only if the app created it or found it empty (recorded in `workspace.json`) and it is
   not a link. The decision is stored per absolute path in `folders.json`.
-  A folder that is not trusted is never used as `cwd`.
+  A folder that is not trusted is never used as `cwd`. Removing a folder takes the trust
+  back: its waiting processes end at once, and saved chats in it open read-only until it is
+  added and trusted again.
 - **S30 MUST** The trust prompt names the full path and says that settings, hooks and
   MCP servers defined inside the folder can run code on this PC.
 

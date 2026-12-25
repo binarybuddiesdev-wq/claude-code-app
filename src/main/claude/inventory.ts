@@ -234,6 +234,7 @@ export function createInventoryReader(
     keep: (value: T) => PluginAnswers,
   ): Promise<Result<T>> {
     const at = generation;
+    const setup = await deps.cache.setup();
     const output = await run(["plugin", "list", "--json", ...args]);
     if (!output.ok) return output;
     // A change was made meanwhile: what came back may be from before it.
@@ -242,7 +243,7 @@ export function createInventoryReader(
     if (value === undefined) {
       return err("CHANGE_FAILED", "Claude Code did not list its plugins");
     }
-    await deps.cache.write(keep(value));
+    await deps.cache.write(keep(value), setup);
     return ok(value);
   }
 
@@ -258,9 +259,12 @@ export function createInventoryReader(
     const found = await claude();
     if (!found.ok) return found;
     const { path, cwd } = found.value;
+    const setup = await deps.cache.setup();
     const reported = await ask(deps, path, cwd, running);
     if (at !== generation) return report();
-    if (reported.ok) await deps.cache.write({ reported: reported.value });
+    if (reported.ok) {
+      await deps.cache.write({ reported: reported.value }, setup);
+    }
     return reported;
   }
   const askReported = once(report);
@@ -298,19 +302,25 @@ export function createInventoryReader(
 
   return {
     async installed(isFresh) {
-      const kept = isFresh ? undefined : (await deps.cache.read()).installed;
+      const kept = isFresh
+        ? undefined
+        : (await deps.cache.readCurrent()).installed;
       if (kept !== undefined) return ok(await listed(kept, deps.icon));
       const asked = await askInstalled();
       return asked.ok ? ok(await listed(asked.value, deps.icon)) : asked;
     },
     async discover(query, isFresh) {
-      const kept = isFresh ? undefined : (await deps.cache.read()).available;
+      const kept = isFresh
+        ? undefined
+        : (await deps.cache.readCurrent()).available;
       if (kept !== undefined) return ok(matching(kept, query));
       const asked = await askAvailable();
       return asked.ok ? ok(matching(asked.value, query)) : asked;
     },
     async reported(isFresh) {
-      const cached = isFresh ? undefined : (await deps.cache.read()).reported;
+      const cached = isFresh
+        ? undefined
+        : (await deps.cache.readCurrent()).reported;
       return cached === undefined ? askReported() : ok(cached);
     },
     async change(change) {
@@ -347,7 +357,7 @@ export function createInventoryReader(
       return done.ok ? ok(undefined) : done;
     },
     async warm() {
-      const kept = await deps.cache.read();
+      const kept = await deps.cache.readCurrent();
       // One after another, and only what is missing: each takes the PC's time from a chat.
       if (kept.usage === undefined) await askUsage();
       if (kept.installed === undefined) await askInstalled();

@@ -16,6 +16,7 @@ import {
   FakeEventSink,
   FakeFolderStore,
   FakeLocator,
+  FakeSetupStamp,
   FakeWorkspace,
   FakeTimers,
   FakeClock,
@@ -139,17 +140,45 @@ describe("FolderService", () => {
   });
 });
 
+/** What Claude Code answers once its start-up scripts have ended. */
+function sayReady(transport: { say: (message: unknown) => void }): void {
+  for (const response of [
+    { models: [] },
+    { applied: { model: "claude-a", effort: null } },
+  ]) {
+    transport.say({
+      type: "control_response",
+      response: { subtype: "success", request_id: "x", response },
+    });
+  }
+}
+
 describe("ChatService with the real session manager", () => {
-  async function setup(path = "C:\\dev\\app") {
+  /** `isQuick`: each process says at once that it is ready. */
+  async function setup(path = "C:\\dev\\app", isQuick = true) {
     const store = new FakeFolderStore();
     const locator = new FakeLocator();
     const sink = new FakeEventSink();
     const { factory, started } = fakeTransports();
+    const answering: typeof factory = (start) => {
+      const transport = factory(start);
+      const spoken = started.at(-1);
+      const write = transport.write.bind(transport);
+      transport.write = (line) => {
+        write(line);
+        if (isQuick && line.includes('"initialize"')) {
+          queueMicrotask(() => {
+            if (spoken !== undefined) sayReady(spoken);
+          });
+        }
+      };
+      return transport;
+    };
     const executables: string[] = [];
     const manager = new DefaultSessionManager(
       (executable) => {
         executables.push(executable);
-        return factory;
+        return answering;
       },
       new FakeLogger(),
       new FakeTimers(),
@@ -170,8 +199,10 @@ describe("ChatService with the real session manager", () => {
       () => "data:thumb",
       { now: () => new Date() },
     );
+    const stamp = new FakeSetupStamp();
     const restart = () =>
       new ChatService({
+        setup: stamp,
         attachments,
         folders: store,
         projects,
@@ -190,9 +221,11 @@ describe("ChatService with the real session manager", () => {
       await store.setTrusted(folderId);
       const chat = await service.create(folderId);
       if (!chat.ok) throw new Error(chat.error.message);
+      await service.settled();
       return chat.value.chatId;
     };
     return {
+      stamp,
       store,
       projects,
       settings,
@@ -221,7 +254,7 @@ describe("ChatService with the real session manager", () => {
 
     await service.send(chatId, "secret");
 
-    expect(started.at(-1)?.start.isIncognito).toBe(true);
+    expect(started[0]?.start.isIncognito).toBe(true);
     expect(await chatStore.list()).toEqual({ ok: true, value: [] });
     expect(await service.delete(chatId)).toMatchObject({ ok: true });
     expect(discard).toHaveBeenCalledWith(chatId);
@@ -239,7 +272,7 @@ describe("ChatService with the real session manager", () => {
     expect(await service.delete(chatId)).toMatchObject({ ok: false });
     await service.close();
 
-    expect(discard).toHaveBeenCalledTimes(2);
+    expect(discard.mock.calls.filter(([id]) => id === chatId)).toHaveLength(2);
   });
 
   it("refuses an untrusted folder and starts no process (S29)", async () => {
@@ -270,7 +303,7 @@ describe("ChatService with the real session manager", () => {
     if (!chat.ok) throw new Error(chat.error.message);
     await context.service.send(chat.value.chatId, "hi");
 
-    expect(context.locator.asked).toEqual(["C:\\workspace"]);
+    expect(new Set(context.locator.asked)).toEqual(new Set(["C:\\workspace"]));
     expect(context.started[0]?.start).toMatchObject({ cwd: "C:\\workspace" });
   });
 
@@ -286,22 +319,312 @@ describe("ChatService with the real session manager", () => {
 
     await context.create();
 
-    expect(context.started).toHaveLength(1);
-    expect(context.started[0]?.written).toEqual([]);
+    await context.service.settled();
+
+    expect(context.started).toHaveLength(2);
+    expect(context.started.flatMap((t) => t.written).join()).not.toContain(
+      '"type":"user"',
+    );
   });
 
-  it("keeps only one process that has had no message", async () => {
+  it("never has more than two processes that had no message", async () => {
     const context = await setup();
 
     const first = await context.create();
-    await context.create();
+    await context.service.create(null);
+    await context.service.settled();
 
-    expect(context.started.map((t) => t.isKilled)).toEqual([true, false]);
+    expect(context.started.map((t) => t.isKilled)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
     // Its chat stays: another window may be about to send to it (F29).
     expect(await context.service.send(first, "hi")).toMatchObject({ ok: true });
   });
 
-  describe("the waiting chat (02 §3)", () => {
+  describe("the pool of waiting chats (02 §3)", () => {
+    const alive = (started: { isKilled: boolean }[]) =>
+      started.filter((each) => !each.isKilled).length;
+
+    it("has two processes started from the first request", async () => {
+      const { service, started } = await setup();
+
+      await service.create(null);
+      await service.settled();
+
+      expect(alive(started)).toBe(2);
+    });
+
+    it("does not keep the window waiting while a spare is made", async () => {
+      const { service, attachments, started } = await setup();
+      const real = attachments.folder.bind(attachments);
+      let made = 0;
+      vi.spyOn(attachments, "folder").mockImplementation((chatId) =>
+        ++made === 1 ? real(chatId) : new Promise(() => undefined),
+      );
+
+      expect(await service.create(null)).toMatchObject({ ok: true });
+      expect(started).toHaveLength(1);
+    });
+
+    it("starts the spare only once the first is ready", async () => {
+      const { service, started } = await setup(undefined, false);
+      await service.create(null);
+      expect(started).toHaveLength(1);
+
+      sayReady(started[0] ?? { say: () => undefined });
+      await vi.waitFor(() => {
+        expect(started).toHaveLength(2);
+      });
+    });
+
+    it("starts a spare at once when New takes it before it was started", async () => {
+      const { service, started } = await setup(undefined, false);
+      const first = await service.create(null);
+      const held = first.ok ? first.value.chatId : "";
+      await service.send(held, "hi");
+
+      const next = await service.create(null);
+
+      expect(next.ok && next.value.chatId).not.toBe(held);
+      expect(started).toHaveLength(2);
+    });
+
+    it("starts nothing once the app is quitting (S22)", async () => {
+      const { service, started, manager } = await setup();
+      const first = await service.create(null);
+      await service.settled();
+      // A message starts the pool filling, and the app is quit meanwhile.
+      await service.send(first.ok ? first.value.chatId : "", "hi");
+
+      service.shutDown();
+      await manager.disposeAll();
+      await service.create(null);
+      await service.settled();
+
+      expect(started.filter((each) => !each.isKilled)).toEqual([]);
+    });
+
+    it("takes a removed folder's waiting processes away (S29)", async () => {
+      const { service, store, folderId, started, create } = await setup();
+      await create();
+
+      await store.setRemoved(folderId);
+      await service.forgetFolder(folderId);
+      await service.settled();
+
+      expect(
+        started.filter((t) => !t.isKilled && t.start.cwd === "C:\\dev\\app"),
+      ).toEqual([]);
+      expect(await service.create(folderId)).toMatchObject({
+        error: { code: "FOLDER_NOT_TRUSTED" },
+      });
+    });
+
+    const IN_FOLDER = "C:\\dev\\app";
+    const running = <T extends { isKilled: boolean; start: { cwd: string } }>(
+      all: T[],
+    ) => all.filter((t) => !t.isKilled && t.start.cwd === IN_FOLDER);
+
+    it("lets no chat of a removed folder start again until it is trusted (S29)", async () => {
+      const context = await setup();
+      const { service, store, folderId, started, create } = context;
+      const chatId = await create();
+      await service.send(chatId, "hi");
+
+      await store.setRemoved(folderId);
+      await service.forgetFolder(folderId);
+      await service.settled();
+
+      expect(running(started)).toEqual([]);
+      expect(await service.send(chatId, "again")).toMatchObject({
+        error: { code: "FOLDER_NOT_TRUSTED" },
+      });
+      expect(await service.open(chatId)).toMatchObject({
+        value: { isReadOnly: true },
+      });
+      expect(running(started)).toEqual([]);
+
+      await store.upsert(IN_FOLDER, "app");
+      await store.setTrusted(folderId);
+      expect(await service.send(chatId, "once more")).toMatchObject({
+        ok: true,
+      });
+    });
+
+    it("starts nothing for a chat made while its folder was removed (S29)", async () => {
+      const context = await setup();
+      const { service, store, folderId, started, attachments } = context;
+      await store.setTrusted(folderId);
+      const real = attachments.folder.bind(attachments);
+      vi.spyOn(attachments, "folder").mockImplementationOnce(async (id) => {
+        await store.setRemoved(folderId);
+        await service.forgetFolder(folderId);
+        return real(id);
+      });
+
+      await service.create(folderId);
+      await service.settled();
+
+      expect(running(started)).toEqual([]);
+    });
+
+    it("opens a chat read-only when its folder is removed meanwhile (S29)", async () => {
+      const context = await setup();
+      const { service, store, folderId, started, create } = context;
+      const { attachments, manager } = context;
+      const chatId = await create();
+      await service.send(chatId, "hi");
+      started[0]?.say({
+        type: "assistant",
+        message: { id: "m1", content: [{ type: "text", text: "Done" }] },
+      });
+      await service.settled();
+      // As after a restart: the chat is in the history, not yet in memory.
+      const reopened = context.restart();
+      const real = attachments.folder.bind(attachments);
+      vi.spyOn(attachments, "folder").mockImplementationOnce(async (id) => {
+        await store.setRemoved(folderId);
+        await reopened.forgetFolder(folderId);
+        return real(id);
+      });
+      // The first service's own process is not what is looked at.
+      await manager.disposeAll();
+
+      const opened = await reopened.open(chatId);
+      await reopened.settled();
+
+      expect(running(started)).toEqual([]);
+      expect(opened).toMatchObject({ value: { isReadOnly: true } });
+    });
+
+    it("resumes a chat whose first reply was cut off by removing its folder", async () => {
+      const context = await setup();
+      const { service, store, folderId, started, create } = context;
+      const chatId = await create();
+      await service.send(chatId, "hi");
+      // Claude Code has the session now; no word of the reply yet.
+      started[0]?.say({ type: "system", subtype: "init" });
+
+      await store.setRemoved(folderId);
+      await service.forgetFolder(folderId);
+      await store.upsert(IN_FOLDER, "app");
+      await store.setTrusted(folderId);
+      await service.send(chatId, "again");
+
+      expect(running(started).at(-1)?.start.isResume).toBe(true);
+    });
+
+    it("tells a spare still being made about a new model", async () => {
+      const { service, settings, started } = await setup();
+      await service.create(null);
+      await service.settled();
+      const real = settings.get.bind(settings);
+      let reads = 0;
+      // Changed while the second new one is being made; the first is not waiting yet.
+      vi.spyOn(settings, "get").mockImplementation(async () => {
+        reads += 1;
+        if (reads === 3) await service.setModel("opus", null);
+        return real();
+      });
+
+      await service.dropWaiting();
+      await service.settled();
+
+      const alive = started.filter((t) => !t.isKilled);
+      expect(alive).toHaveLength(2);
+      for (const each of alive) {
+        const isOpus =
+          each.start.model === "opus" ||
+          each.written.join().includes("set_model");
+        expect(isOpus).toBe(true);
+      }
+    });
+
+    it("drops the old processes at once when a plugin changes", async () => {
+      const { service, started } = await setup();
+      await service.create(null);
+      await service.settled();
+
+      const dropping = service.dropWaiting();
+
+      expect(started.slice(0, 2).map((t) => t.isKilled)).toEqual([true, true]);
+      await dropping;
+    });
+
+    it("never gives two requests the same waiting chat", async () => {
+      const { service } = await setup();
+      await service.create(null);
+      await service.settled();
+
+      const [one, two] = await Promise.all([
+        service.create(null),
+        service.create(null),
+      ]);
+
+      expect(one.ok && two.ok && one.value.chatId !== two.value.chatId).toBe(
+        true,
+      );
+    });
+
+    it("never hands out an incognito chat that has had its message", async () => {
+      const { service } = await setup();
+      const made = service.create(null, null, true);
+      const first = await made;
+      const held = first.ok ? first.value.chatId : "";
+      // Sent while the pool is being filled.
+      const filling = service.create(null, null, true, held);
+      await service.send(held, "secret");
+      await filling;
+      await service.settled();
+
+      const next = await service.create(null, null, true);
+
+      expect(next.ok && next.value.chatId).not.toBe(held);
+    });
+
+    it("hands New the spare and starts another as soon as one is used", async () => {
+      const { service, started, manager } = await setup();
+      const first = await service.create(null);
+      const held = first.ok ? first.value.chatId : "";
+      await service.send(held, "hi");
+      await service.settled();
+      expect(alive(started)).toBe(3);
+
+      const next = await service.create(null);
+      const chatId = next.ok ? next.value.chatId : "";
+
+      expect(chatId).not.toBe(held);
+      expect(manager.find(chatId)?.state).toBe("idle");
+      expect(started).toHaveLength(3);
+    });
+
+    it("replaces both for another folder", async () => {
+      const { service, started, create } = await setup();
+      await service.create(null);
+      await service.settled();
+
+      await create();
+
+      expect(started.map((t) => t.isKilled)).toEqual([
+        true,
+        true,
+        false,
+        false,
+      ]);
+    });
+
+    it("has a plain spare beside an incognito chat", async () => {
+      const { service, started } = await setup();
+
+      await service.create(null, null, true);
+      await service.settled();
+
+      expect(started.map((t) => t.start.isIncognito)).toEqual([true, false]);
+    });
+
     const again = async (
       service: ChatService,
       held: string,
@@ -315,9 +638,10 @@ describe("ChatService with the real session manager", () => {
       const { service, started } = await setup();
       const first = await service.create(null);
       const held = first.ok ? first.value.chatId : "";
+      await service.settled();
 
       expect(await again(service, held)).toBe(true);
-      expect(started.map((t) => t.isKilled)).toEqual([false]);
+      expect(started.map((t) => t.isKilled)).toEqual([false, false]);
     });
 
     it("is not used once it has had a message", async () => {
@@ -337,7 +661,7 @@ describe("ChatService with the real session manager", () => {
         return made.ok ? made.value.chatId : "";
       };
       const ended = await make();
-      started.at(-1)?.exit({ code: 0, signal: null });
+      started[0]?.exit({ code: 0, signal: null });
       expect(await again(service, ended)).toBe(false);
 
       const other = await make();
@@ -351,14 +675,47 @@ describe("ChatService with the real session manager", () => {
       expect(await again(service, old)).toBe(false);
     });
 
-    it("ends when a plugin changes", async () => {
+    it("is not used once plugins or settings changed outside the app", async () => {
+      const { service, stamp } = await setup();
+      const first = await service.create(null);
+      const held = first.ok ? first.value.chatId : "";
+      stamp.value = "2";
+
+      expect(await again(service, held)).toBe(false);
+    });
+
+    it("is outside the limit while it waits, and inside it once used", async () => {
+      const { service, manager, create } = await setup();
+      const used: string[] = [];
+      for (let index = 0; index < 3; index += 1) {
+        const chatId = await create();
+        await service.send(chatId, "hi");
+        used.push(chatId);
+      }
+
+      const spare = await create();
+
+      expect(
+        [...used, spare].map((id) => manager.find(id) !== undefined),
+      ).toEqual([true, true, true, true]);
+    });
+
+    it("is replaced when a plugin changes", async () => {
       const { service, started } = await setup();
       const first = await service.create(null);
       const held = first.ok ? first.value.chatId : "";
 
-      await service.dropWaiting();
+      await service.settled();
 
-      expect(started.map((t) => t.isKilled)).toEqual([true]);
+      await service.dropWaiting();
+      await service.settled();
+
+      expect(started.map((t) => t.isKilled)).toEqual([
+        true,
+        true,
+        false,
+        false,
+      ]);
       expect(await again(service, held)).toBe(false);
     });
   });
@@ -370,7 +727,7 @@ describe("ChatService with the real session manager", () => {
 
     await context.create();
 
-    expect(context.started.map((t) => t.isKilled)).toEqual([false, false]);
+    expect(context.started[0]?.isKilled).toBe(false);
   });
 
   it("warms only the newest choice when creates overlap", async () => {
@@ -380,12 +737,16 @@ describe("ChatService with the real session manager", () => {
       context.service.create(null),
       context.service.create(null),
     ]);
+    await context.service.settled();
 
-    expect(context.started).toHaveLength(1);
+    expect(context.started).toHaveLength(2);
     expect(older.ok && newer.ok).toBe(true);
     if (!newer.ok) return;
     await context.service.send(newer.value.chatId, "hi");
-    expect(context.started).toHaveLength(1);
+    await context.service.settled();
+    // The message went to a waiting one, and one more took its place.
+    expect(context.started).toHaveLength(3);
+    expect(context.started[0]?.written.join()).toContain("hi");
   });
 
   it("sends an answer to the chat's pending request, once (S24)", async () => {
@@ -432,6 +793,8 @@ describe("ChatService with the real session manager", () => {
 
     expect(context.started.map((t) => t.start.isMemoryOff)).toEqual([
       false,
+      false,
+      true,
       true,
     ]);
   });
@@ -448,10 +811,10 @@ describe("ChatService with the real session manager", () => {
     await turnOff(context);
     await context.service.send(chatId, "hi");
 
-    expect(context.started.map((t) => t.start.isMemoryOff)).toEqual([
-      false,
-      true,
-    ]);
+    const sentTo = context.started.filter((t) =>
+      t.written.join().includes('"type":"user"'),
+    );
+    expect(sentTo.map((t) => t.start.isMemoryOff)).toEqual([true]);
     expect(context.started[0]?.isKilled).toBe(true);
   });
 
@@ -466,7 +829,10 @@ describe("ChatService with the real session manager", () => {
     await context.service.send(chatId, "two");
 
     expect(context.started[0]?.isKilled).toBe(true);
-    expect(context.started[1]?.start.isMemoryOff).toBe(true);
+    const renewed = context.started.find((t) =>
+      t.written.join().includes("two"),
+    );
+    expect(renewed?.start.isMemoryOff).toBe(true);
   });
 
   it("never gives an incognito chat the memory (F31)", async () => {
@@ -509,7 +875,7 @@ describe("ChatService with the real session manager", () => {
     context.settings.writeResult = err("IO_ERROR", "denied");
 
     expect((await context.service.setMode("manual")).ok).toBe(false);
-    expect(context.started[0]?.written).toEqual([]);
+    expect(context.started[0]?.written.join()).not.toContain("manual");
   });
 
   it("starts in the remembered model (F10)", async () => {
@@ -522,18 +888,19 @@ describe("ChatService with the real session manager", () => {
   it("changes the model of the shown chat and the waiting one only (F10)", async () => {
     const context = await setup();
     const older = await context.create();
-    await context.service.send(older, "hi");
+    await context.service.send(older, "older");
     const shown = await context.create();
-    await context.service.send(shown, "hi");
+    await context.service.send(shown, "shown");
     await context.create();
 
     expect((await context.service.setModel("opus", shown)).ok).toBe(true);
 
-    expect(
-      context.started.map((each) =>
-        each.written.some((line) => line.includes("set_model")),
-      ),
-    ).toEqual([false, true, true]);
+    const told = context.started.filter(
+      (each) => !each.isKilled && each.written.join().includes("set_model"),
+    );
+    // The shown chat and the two waiting; not the one left behind.
+    expect(told).toHaveLength(3);
+    expect(context.started[0]?.written.join()).not.toContain("set_model");
     expect(context.settings.model).toBe("opus");
   });
 
@@ -549,8 +916,9 @@ describe("ChatService with the real session manager", () => {
   });
 
   it("lists the models the started process reports, and keeps them", async () => {
-    const context = await setup();
-    await context.create();
+    const context = await setup(undefined, false);
+    await context.store.setTrusted(context.folderId);
+    await context.service.create(context.folderId);
 
     const listed = context.service.listModels();
     for (const response of [
@@ -565,8 +933,11 @@ describe("ChatService with the real session manager", () => {
 
     const expected = { value: { models: [{ name: "Opus 9" }] } };
     expect(await listed).toMatchObject(expected);
-    await context.service.send(await context.create(), "hi");
-    expect(await context.service.listModels()).toBeDefined();
+    // Still said once the processes that could answer are gone.
+    for (const each of context.started) {
+      each.exit({ code: 0, signal: null });
+    }
+    expect(await context.service.listModels()).toMatchObject(expected);
   });
 
   it("reads only the file a pending request names (S24, S25)", async () => {
@@ -646,11 +1017,14 @@ describe("ChatService with the real session manager", () => {
       context.started[0]?.say(said);
       await context.manager.release(chatId);
 
+      await context.service.settled();
+      const before = context.started.length;
+
       await context.service.open(chatId);
 
-      expect(context.started).toHaveLength(2);
-      expect(context.started[1]?.start).toMatchObject({ isResume: true });
-      expect(context.started[1]?.written).not.toContain("user_message");
+      expect(context.started).toHaveLength(before + 1);
+      expect(context.started.at(-1)?.start).toMatchObject({ isResume: true });
+      expect(context.started.at(-1)?.written).not.toContain("user_message");
     });
 
     it("closes what was left open when the app stopped", async () => {
@@ -767,10 +1141,14 @@ describe("ChatService with the real session manager", () => {
       const sent = context.service.send(chatId, "again");
       const opened = context.service.open(chatId);
       await deleting;
+      await context.service.settled();
 
       expect((await sent).ok).toBe(false);
       expect((await opened).ok).toBe(false);
-      expect(context.started).toHaveLength(1);
+      const session = context.started[0]?.start.sessionId;
+      expect(
+        context.started.filter((t) => t.start.sessionId === session),
+      ).toHaveLength(1);
     });
 
     it("denies an open request when its chat is deleted (S23)", async () => {
@@ -871,7 +1249,7 @@ describe("ChatService with the real session manager", () => {
 
     await context.create();
 
-    expect(context.locator.asked).toEqual(["C:\\dev\\app"]);
+    expect(new Set(context.locator.asked)).toEqual(new Set(["C:\\dev\\app"]));
   });
 
   it("takes a mode changed while the project is being read (F5)", async () => {
@@ -896,7 +1274,7 @@ describe("ChatService with the real session manager", () => {
 
     expect((await service.send(chatId, "hi")).ok).toBe(true);
 
-    expect(executables).toEqual(["C:\\tools\\claude.exe"]);
+    expect(new Set(executables)).toEqual(new Set(["C:\\tools\\claude.exe"]));
     expect(started[0]?.start).toMatchObject({
       cwd: "C:\\dev\\app",
       mode: "auto",
@@ -919,8 +1297,11 @@ describe("ChatService with the real session manager", () => {
     started[0]?.say({ type: "result", is_error: false, result: "" });
 
     await service.send(chatId, "two");
+    await service.settled();
 
-    expect(started).toHaveLength(1);
+    // Its own, the spare, and the one that took its place.
+    expect(started).toHaveLength(3);
+    expect(started[0]?.written.join()).toContain("two");
     expect(
       sink.events.filter(({ event }) => event.kind === "user_message"),
     ).toHaveLength(2);
@@ -945,10 +1326,8 @@ describe("ChatService with the real session manager", () => {
 
     await manager.disposeAll();
 
-    expect(started.map((transport) => transport.isKilled)).toEqual([
-      true,
-      true,
-    ]);
+    expect(started.length).toBeGreaterThanOrEqual(2);
+    expect(started.filter((transport) => !transport.isKilled)).toEqual([]);
   });
 });
 
@@ -984,6 +1363,7 @@ describe("a scheduled run (F21)", () => {
       sink,
     );
     const service = new ChatService({
+      setup: new FakeSetupStamp(),
       attachments: new FileAttachments(
         mkdtempSync(join(tmpdir(), "attached-")),
         () => "data:thumb",
@@ -1013,8 +1393,9 @@ describe("a scheduled run (F21)", () => {
     expect(run.ok && ahead.ok && run.value.chatId).not.toBe(
       ahead.ok && ahead.value.chatId,
     );
+    const ran = started.find((t) => t.written.join().includes("Summarise"));
+    expect(ran).toBeDefined();
     expect(started[0]?.isKilled).toBe(false);
-    expect(started[1]?.written.join()).toContain("Summarise");
     expect(service.isBusy(run.ok ? run.value.chatId : "")).toBe(true);
     expect(await history.list()).toMatchObject({
       ok: true,

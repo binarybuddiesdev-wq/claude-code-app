@@ -30,6 +30,8 @@ export function createClaudeLocator(options: LocatorOptions): ClaudeLocator {
   const { env, cwd } = options;
   const readVersion =
     options.readVersion ?? ((path: string) => runVersion(path, env));
+  /** Asking takes a quarter of a second or more, and a new chat asks several times. */
+  const versions = new Map<string, string>();
 
   return {
     async locate(projectFolder) {
@@ -43,9 +45,16 @@ export function createClaudeLocator(options: LocatorOptions): ClaudeLocator {
           ? err("FOLDER_NOT_TRUSTED", "The folder contains claude.exe")
           : err("CLAUDE_NOT_FOUND", "claude.exe was not found");
       }
-      // A file that cannot report a version is not a working install.
-      const output = await readVersion(path).catch(() => "");
-      const version = /^\d+\.\d+\.\d+/.exec(output)?.[0];
+      // Where it may run from is checked above every time; only the version is kept.
+      const file = await stat(path).catch(() => null);
+      const key = `${path} ${String(file?.mtimeMs)} ${String(file?.size)}`;
+      let version = versions.get(key);
+      if (version === undefined) {
+        // A file that cannot report a version is not a working install.
+        const output = await readVersion(path).catch(() => "");
+        version = /^\d+\.\d+\.\d+/.exec(output)?.[0];
+        if (version !== undefined) versions.set(key, version);
+      }
       return version === undefined
         ? err("CLAUDE_NOT_FOUND", "claude.exe did not report a version")
         : ok({ path, version });

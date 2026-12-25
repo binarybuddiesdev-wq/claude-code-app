@@ -26,6 +26,8 @@ export class DefaultSessionManager implements SessionManager {
   private readonly sessions = new Map<string, Running>();
   /** Processes on their way out, which quitting must still wait for. */
   private readonly stopping = new Set<Promise<void>>();
+  /** Waiting for a first message: outside the idle rule and the limit (02 §3). */
+  private kept: ReadonlySet<string> = new Set();
 
   constructor(
     private readonly factoryFor: (executable: string) => TransportFactory,
@@ -36,7 +38,7 @@ export class DefaultSessionManager implements SessionManager {
   acquire(chat: SessionChat, executable: string): ChatSession {
     const existing = this.sessions.get(chat.chatId);
     if (existing !== undefined) return existing.session;
-    this.makeRoom();
+    if (!this.kept.has(chat.chatId)) this.trim(MAX_SESSIONS - 1);
     const session = new Session(
       this.factoryFor(executable),
       {
@@ -78,6 +80,18 @@ export class DefaultSessionManager implements SessionManager {
     await stopped.finally(() => this.stopping.delete(stopped));
   }
 
+  keep(chatIds: readonly string[]): void {
+    const before = this.kept;
+    this.kept = new Set(chatIds);
+    for (const chatId of before) {
+      const taken = this.sessions.get(chatId);
+      if (this.kept.has(chatId) || taken === undefined) continue;
+      // It is in use from now on, so it is not the oldest, whenever it started.
+      this.touch(chatId, taken);
+      this.trim(MAX_SESSIONS, chatId);
+    }
+  }
+
   denyPending(): void {
     for (const { session } of this.sessions.values()) session.denyPending();
   }
@@ -94,16 +108,19 @@ export class DefaultSessionManager implements SessionManager {
     running.cancel();
     running.lastActive = this.timers.now();
     running.cancel = this.timers.after(IDLE_MS, () => {
-      if (isBusy(running.session)) this.touch(chatId, running);
-      else void this.release(chatId);
+      if (this.kept.has(chatId) || isBusy(running.session)) {
+        this.touch(chatId, running);
+      } else void this.release(chatId);
     });
   }
 
-  private makeRoom(): void {
-    if (this.sessions.size < MAX_SESSIONS) return;
+  /** Stops the one idle longest when more than `limit` are counted. */
+  private trim(limit: number, spare?: string): void {
+    const counted = [...this.sessions].filter(([id]) => !this.kept.has(id));
+    if (counted.length <= limit) return;
     // shortcut: with all three busy a fourth runs too; queue it if that bites.
-    const [oldest] = [...this.sessions]
-      .filter(([, running]) => !isBusy(running.session))
+    const [oldest] = counted
+      .filter(([id, running]) => id !== spare && !isBusy(running.session))
       .toSorted(([, a], [, b]) => a.lastActive - b.lastActive);
     if (oldest !== undefined) void this.release(oldest[0]);
   }

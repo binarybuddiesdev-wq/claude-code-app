@@ -13,6 +13,7 @@ import type {
   ClaudeLocator,
   Workspace,
   SettingsStore,
+  SetupStamp,
   Settings,
   TextFiles,
 } from "../../src/main/ports";
@@ -148,6 +149,13 @@ export class FakeLocator implements ClaudeLocator {
   ): Promise<Result<{ path: string; version: string }>> {
     this.asked.push(projectFolder);
     return Promise.resolve(this.result);
+  }
+}
+
+export class FakeSetupStamp implements SetupStamp {
+  value = "1";
+  read(): Promise<string> {
+    return Promise.resolve(this.value);
   }
 }
 

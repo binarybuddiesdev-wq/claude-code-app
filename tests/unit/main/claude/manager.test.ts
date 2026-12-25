@@ -64,6 +64,61 @@ describe("process limits (02 §3)", () => {
     ).toEqual(["a", "c", "d"]);
   });
 
+  it("never idles out the one kept waiting", () => {
+    const { manager, open, timers } = setup();
+    manager.keep(["a"]);
+    open("a").warm();
+
+    timers.advance(TEN_MINUTES * 6);
+
+    expect(manager.find("a")).toBeDefined();
+  });
+
+  it("does not count the one kept waiting among the three", () => {
+    const { manager, open, timers } = setup();
+    for (const id of ["a", "b", "c"]) {
+      open(id);
+      timers.advance(1000);
+    }
+
+    manager.keep(["spare"]);
+    open("spare");
+
+    expect(
+      ["a", "b", "c", "spare"].filter((id) => manager.find(id) !== undefined),
+    ).toEqual(["a", "b", "c", "spare"]);
+  });
+
+  it("counts it once it is taken, and keeps it over an older one", () => {
+    const { manager, open, timers } = setup();
+    manager.keep(["spare"]);
+    open("spare");
+    for (const id of ["a", "b", "c"]) {
+      timers.advance(1000);
+      open(id);
+    }
+
+    manager.keep([]);
+
+    expect(
+      ["spare", "a", "b", "c"].filter((id) => manager.find(id) !== undefined),
+    ).toEqual(["spare", "b", "c"]);
+  });
+
+  it("gives a taken one a fresh ten minutes", () => {
+    const { manager, open, timers } = setup();
+    manager.keep(["spare"]);
+    open("spare");
+    timers.advance(TEN_MINUTES * 2);
+
+    manager.keep([]);
+    timers.advance(TEN_MINUTES - 1);
+    expect(manager.find("spare")).toBeDefined();
+
+    timers.advance(1);
+    expect(manager.find("spare")).toBeUndefined();
+  });
+
   it("leaves no timer behind when everything is disposed", async () => {
     const { manager, open, timers } = setup();
     open("a");

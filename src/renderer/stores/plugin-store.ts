@@ -36,6 +36,8 @@ export function createPluginStore(api: Api) {
   const { getState, setState } = store;
 
   let isAsking = false;
+  /** The kept answer has been checked against Claude Code since the app opened. */
+  let isConfirmed = false;
 
   async function loadInstalled(isFresh: boolean): Promise<void> {
     const listed = await api.plugins.list(isFresh);
@@ -52,10 +54,11 @@ export function createPluginStore(api: Api) {
     else setState({ error: listed.error.code });
   }
 
-  async function loadReported(isFresh: boolean): Promise<void> {
+  async function loadReported(isFresh: boolean): Promise<boolean> {
     const reported = await api.plugins.reported(isFresh);
     if (reported.ok) setState({ reported: reported.value });
     else setState({ error: reported.error.code });
+    return reported.ok;
   }
 
   /** The last answer at once, then what is true now. */
@@ -104,13 +107,18 @@ export function createPluginStore(api: Api) {
   return {
     ...store,
     load: () => void load(),
-    /** For the slash menu (F23): what was last kept is enough. */
+    /**
+     * For the "/" and "+" menus (F23): the kept answer at once, and once per run what
+     * is true now, or they would go on offering what has been removed.
+     */
     loadCommands: () => {
-      if (getState().reported !== null || isAsking) return;
+      if (isAsking) return;
       isAsking = true;
-      void loadReported(false).then(() => {
+      void (async () => {
+        await loadReported(false);
+        if (!isConfirmed) isConfirmed = await loadReported(true);
         isAsking = false;
-      });
+      })();
     },
     add: (wanted: PluginAddition) => void add(wanted),
     change: (wanted: PluginChange) => void change(wanted),

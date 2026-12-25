@@ -1,7 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createInventoryReader,
   parseAvailable,
@@ -13,6 +13,7 @@ import { createPluginCache } from "../../../../src/main/store/plugin-cache";
 import {
   FakeLocator,
   FakeTimers,
+  FakeSetupStamp,
   FakeWorkspace,
 } from "../../../fakes/fake-ports";
 import { fakeTransports } from "../../../fakes/fake-transport";
@@ -59,8 +60,10 @@ function setup() {
     signals.push(signal);
     return Promise.resolve(args.includes("--available") ? AVAILABLE : LIST);
   };
+  const stamp = new FakeSetupStamp();
   const cache = createPluginCache(
     join(mkdtempSync(join(tmpdir(), "plugins-")), "plugin-cache.json"),
+    stamp,
   );
   const reader = createInventoryReader({
     locator: new FakeLocator(),
@@ -83,7 +86,7 @@ function setup() {
     if (transport === undefined) throw new Error("no process");
     return transport;
   };
-  return { reader, timers, cli, ran, signals, cache };
+  return { reader, timers, cli, ran, signals, cache, stamp };
 }
 
 const change = (action: "disable" | "install", id: string) =>
@@ -262,5 +265,45 @@ describe("the installed inventory (F20)", () => {
   it("does not take unreadable plugin output for none", () => {
     expect(parseInstalled("Error: nope")).toBeUndefined();
     expect(parseAvailable("[]")).toBeUndefined();
+  });
+});
+
+describe("lists kept under another setup (02 §3)", () => {
+  it("counts an answer as the setup it was asked under", async () => {
+    const { reader, ran, stamp, cache } = setup();
+    const real = cache.write.bind(cache);
+    // Changed after Claude Code was asked, before the answer was kept.
+    vi.spyOn(cache, "write").mockImplementation((part, under) => {
+      stamp.value = "2";
+      return real(part, under);
+    });
+
+    await reader.installed(true);
+    await reader.installed(false);
+
+    expect(ran).toHaveLength(2);
+  });
+
+  it("are asked for again instead of naming what is gone", async () => {
+    const { reader, ran, stamp } = setup();
+    await reader.installed(false);
+    await reader.installed(false);
+    expect(ran).toHaveLength(1);
+
+    stamp.value = "2";
+    await reader.installed(false);
+
+    expect(ran).toHaveLength(2);
+  });
+
+  it("can still be changed from, as long as they are the ones shown", async () => {
+    const { reader, stamp } = setup();
+    await reader.installed(false);
+
+    stamp.value = "2";
+
+    expect(await reader.change(change("disable", "a@b"))).toMatchObject({
+      ok: true,
+    });
   });
 });

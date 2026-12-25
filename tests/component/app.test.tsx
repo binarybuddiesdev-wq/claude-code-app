@@ -39,7 +39,8 @@ window.matchMedia = (query) =>
 beforeAll(async () => {
   await import("../../src/renderer/features/plugins/PluginsPage");
   await import("../../src/renderer/features/scheduled/ScheduledPage");
-});
+  await import("../../src/renderer/features/settings/SettingsDialog");
+}, 30_000);
 
 afterEach(() => {
   cleanup();
@@ -532,6 +533,41 @@ describe("starting Claude Code ahead (02 §3)", () => {
       `chats.create ${FOLDER.folderId}`,
       `chats.create ${FOLDER.folderId} held`,
     ]);
+  });
+
+  it("leaves a folder that is removed in Settings", async () => {
+    const api = new FakeApi();
+    api.recent = [{ ...FOLDER, trusted: true }];
+    const { user } = await open(api);
+    await chooseFolder(user, FOLDER.name);
+    await user.click(button("Claude Code App"));
+    await user.click(screen.getByRole("menuitem", { name: /^Settings/ }));
+    await screen.findByRole("dialog", { name: "Settings" });
+    await user.click(button("Code"));
+    const before = creates(api).length;
+
+    await user.click(await screen.findByRole("button", { name: /^Remove / }));
+
+    await waitFor(() => {
+      expect(creates(api).slice(before)).toEqual(["chats.create null"]);
+    });
+  });
+
+  it("asks again for the skills and connectors it had kept, once", async () => {
+    const { user, api } = await open();
+    const asked = () =>
+      api.calls.filter((call) => call.startsWith("plugins.reported"));
+
+    await user.type(box(), "/");
+    await waitFor(() => {
+      expect(asked()).toEqual([
+        "plugins.reported false",
+        "plugins.reported true",
+      ]);
+    });
+    await user.type(box(), "re");
+
+    expect(asked().filter((call) => call.endsWith("true"))).toHaveLength(1);
   });
 
   it("tries again when starting ahead failed", async () => {

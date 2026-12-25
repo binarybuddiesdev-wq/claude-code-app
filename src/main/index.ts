@@ -21,6 +21,7 @@ import { DEFAULT_PREFERENCES, type Preferences } from "../shared/preferences";
 import { CHANNELS } from "../shared/ipc";
 import { ChatWindows } from "./platform/chat-windows";
 import { claudeSettingsFile } from "./claude/env";
+import { createSetupStamp } from "./claude/setup-stamp";
 import { createClaudeLocator } from "./claude/locate";
 import { DefaultSessionManager } from "./claude/manager";
 import { createTransportFactory } from "./claude/transport";
@@ -187,6 +188,7 @@ function main(): void {
     () => app.getPath("documents"),
     join(app.getPath("userData"), "workspace.json"),
   );
+  const setup = createSetupStamp(process.env, app.getPath("home"));
   const chats = new ChatService({
     attachments,
     history,
@@ -194,6 +196,7 @@ function main(): void {
     projects,
     files: createTextFiles(),
     settings,
+    setup,
     workspace,
     locator,
     manager,
@@ -251,7 +254,11 @@ function main(): void {
     },
   );
   registerHealthChannels(handle, new HealthService(locator));
-  registerFolderChannels(handle, new FolderService(folders, dialogs));
+  registerFolderChannels(
+    handle,
+    new FolderService(folders, dialogs),
+    (folderId) => chats.forgetFolder(folderId),
+  );
   registerChatChannels(handle, chats, history, (chatId) => {
     chatWindows.open(chatId);
   });
@@ -264,6 +271,7 @@ function main(): void {
     icon: readPluginIcon,
     cache: createPluginCache(
       join(app.getPath("userData"), "plugin-cache.json"),
+      setup,
     ),
     command: __E2E__
       ? (_executable, args) =>
@@ -393,6 +401,8 @@ function main(): void {
     isQuitting = true;
     if (isDisposed) return;
     event.preventDefault();
+    // Or the pool could start one after the others are ended.
+    chats.shutDown();
     // First, so no scheduled run starts a process after they are ended.
     void schedules
       .stop()

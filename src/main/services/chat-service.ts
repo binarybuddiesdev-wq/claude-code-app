@@ -21,6 +21,7 @@ import type {
   SessionManager,
   SessionState,
   SettingsStore,
+  SetupStamp,
   TextFiles,
   Workspace,
 } from "../ports";
@@ -30,6 +31,7 @@ export interface ChatServiceDependencies {
   readonly projects: ProjectStore;
   readonly workspace: Workspace;
   readonly settings: SettingsStore;
+  readonly setup: SetupStamp;
   readonly files: TextFiles;
   readonly locator: ClaudeLocator;
   readonly manager: SessionManager;
@@ -66,21 +68,43 @@ interface OpenChat extends SessionChat {
   readonly projectId: string | null;
   /** It has had a message, so it is in the history. */
   readonly isSaved: boolean;
+  /** How often its folder had been removed when it was made (S29). */
+  readonly removals: number;
   /** Never goes in the history, and is discarded when left (F31). */
   readonly isIncognito?: boolean;
+  /** The plugins and settings there were when it was made (02 §3). */
+  readonly setup?: string;
 }
 
 /** Incognito keeps nothing, so it neither reads nor writes memory (F31). */
 const withoutMemory = (isIncognito: boolean | undefined, isMemoryOn: boolean) =>
   isIncognito === true || !isMemoryOn;
 
+/** How many processes are started and waiting for a first message (02 §3). */
+const WAITING = 2;
+
 /** The chats in use. Saved ones can be opened again from the history. */
 export class ChatService {
   private readonly chats = new Map<string, OpenChat>();
 
-  /** The one started chat that has had no message yet (02 §3). */
-  private unused: string | undefined;
+  /** Started chats that have had no message yet, the newest first (02 §3). */
+  private waiting: readonly string[] = [];
+  /** The waiting one a window holds, if any. */
+  private shown: string | undefined;
+  /** Given to a window, or started with what has since changed: no one else gets these. */
+  private readonly handed = new Set<string>();
+  private quitting = false;
+  /** Folder ids removed since the app started, and how often. */
+  private readonly removals = new Map<string, number>();
+  /** The folder "New" would start in, once something has asked for a chat. */
+  private next: { readonly folderId: string | null } | undefined;
   private requests = 0;
+  /** Chats that have been sent a message; none of them may wait again. */
+  private readonly used = new Set<string>();
+  /** Filling the pool; one at a time, so two never start the same spare. */
+  private filling: Promise<void> = Promise.resolve();
+  /** Resolves when the process started last is ready for a message. */
+  private starting: Promise<unknown> = Promise.resolve();
   private catalog: Catalog = { models: [] };
   /** Nothing may start or reopen these; ids are never used again. */
   /** Were replying when the memory setting changed. */
@@ -99,21 +123,142 @@ export class ChatService {
     heldChatId: string | null = null,
   ): Promise<Result<{ chatId: string }>> {
     const request = ++this.requests;
-    const held = this.chats.get(heldChatId ?? "");
-    if (
-      held?.folderId === folderId &&
-      held.projectId === projectId &&
-      held.isIncognito === isIncognito &&
-      (await this.isStillFit(held))
-    ) {
-      return ok({ chatId: held.chatId });
+    const wanted = { folderId, projectId, isIncognito };
+    let chat = await this.ready(wanted, heldChatId);
+    if (chat === undefined) {
+      const added = await this.add(folderId, projectId, isIncognito);
+      if (!added.ok) return added;
+      chat = added.value;
+      this.handed.add(chat.chatId);
     }
-    const added = await this.add(folderId, projectId, isIncognito);
-    if (!added.ok) return added;
-    const { chatId } = added.value;
-    // A slow, older request must not stop the process of a newer one.
-    if (request === this.requests) await this.warm(added.value);
-    return ok({ chatId });
+    // A slow, older request must not stop the processes of a newer one.
+    if (request === this.requests && !this.isWithdrawn(chat)) {
+      this.next = { folderId };
+      this.show(chat.chatId);
+      // In the background: the window is waiting to send its message.
+      void this.fill();
+    }
+    return ok({ chatId: chat.chatId });
+  }
+
+  /** A waiting chat that is what would be started now; the held one first. */
+  private async ready(
+    wanted: Pick<OpenChat, "folderId" | "projectId" | "isIncognito">,
+    heldChatId: string | null = null,
+  ): Promise<OpenChat | undefined> {
+    for (const chatId of [heldChatId ?? "", ...this.waiting]) {
+      const chat = this.chats.get(chatId);
+      if (
+        chat?.folderId === wanted.folderId &&
+        chat.projectId === wanted.projectId &&
+        chat.isIncognito === wanted.isIncognito &&
+        (await this.isStillFit(chat)) &&
+        // Checked last and taken at once, so two requests never get the same one.
+        (chatId === heldChatId || !this.handed.has(chatId))
+      ) {
+        this.handed.add(chatId);
+        return chat;
+      }
+    }
+    return undefined;
+  }
+
+  /** The window holds this one now, so it is started without waiting for a turn. */
+  private show(chatId: string): void {
+    const chat = this.chats.get(chatId);
+    if (this.isQuitting() || chat === undefined || this.isWithdrawn(chat)) {
+      return;
+    }
+    this.shown = chatId;
+    this.waiting = [chatId, ...this.waiting.filter((id) => id !== chatId)];
+    this.deps.manager.keep(this.waiting);
+    this.startInTurn(chatId, true);
+  }
+
+  /** Tops the pool up in the background. */
+  private fill(): Promise<void> {
+    this.filling = this.filling
+      .then(() => this.refill())
+      // A spare is a convenience: the chat that needs one reports what is wrong.
+      .catch(() => undefined);
+    return this.filling;
+  }
+
+  /** Resolves when the pool is full and its processes are ready. */
+  async settled(): Promise<void> {
+    await this.filling;
+    await this.starting;
+  }
+
+  private async refill(): Promise<void> {
+    if (this.next === undefined || this.isQuitting()) return;
+    const plain = { ...this.next, projectId: null, isIncognito: false };
+    const spares: string[] = [];
+    const count = () => spares.length + (this.shown === undefined ? 0 : 1);
+    for (const chatId of this.waiting) {
+      const chat = this.chats.get(chatId);
+      if (count() >= WAITING || this.handed.has(chatId)) continue;
+      if (
+        chat?.folderId === plain.folderId &&
+        chat.projectId === null &&
+        chat.isIncognito === false &&
+        (await this.isStillFit(chat))
+      ) {
+        spares.push(chatId);
+      }
+    }
+    while (count() < WAITING) {
+      const added = await this.add(plain.folderId, null);
+      // The folder or claude.exe is gone: the next request will say so.
+      if (!added.ok || this.isQuitting()) break;
+      spares.push(added.value.chatId);
+    }
+    // Read now: a window may have taken another, or sent a message, meanwhile.
+    const { shown } = this;
+    const kept = [...(shown === undefined ? [] : [shown]), ...spares]
+      .filter((id) => this.chats.has(id) && !this.used.has(id))
+      .filter((id, index, all) => all.indexOf(id) === index)
+      // One a window left, or dropped while this ran, does not wait again.
+      .filter((id) => id === shown || !this.handed.has(id))
+      .filter((id) => !this.deleting.has(id) && this.mayStart(id))
+      .slice(0, WAITING);
+    if (this.isQuitting()) return;
+    const dropped = this.waiting.filter((id) => !kept.includes(id));
+    this.waiting = kept;
+    // Only its process goes: another window may still send to it (F29).
+    // Its folder is removed at quit.
+    const released = dropped.map((id) => this.deps.manager.release(id));
+    // Named before they are made, so making them stops no other chat's process.
+    this.deps.manager.keep(kept);
+    for (const chatId of kept) this.startInTurn(chatId, chatId === shown);
+    await Promise.all(released);
+  }
+
+  /**
+   * The one a window holds starts at once; a spare once the one before it is ready.
+   * Every process runs the start-up scripts, and two at once make the first wait longer.
+   */
+  private startInTurn(chatId: string, isShown: boolean): void {
+    const chat = this.chats.get(chatId);
+    if (chat === undefined) return;
+    // Made now, so the chat can be handed out before its process is started.
+    const session = this.sessionFor(chat);
+    const start = () => {
+      // Released or withdrawn meanwhile, or the app is closing.
+      if (
+        this.isQuitting() ||
+        !this.mayStart(chatId) ||
+        this.deps.manager.find(chatId) !== session
+      ) {
+        return undefined;
+      }
+      session.warm();
+      // Answered once the start-up scripts have ended, or the process has.
+      return session.catalog();
+    };
+    this.starting = isShown
+      ? Promise.resolve(start())
+      : this.starting.then(start);
   }
 
   /** A scheduled message in its own chat; the one started ahead is left alone (F21). */
@@ -156,6 +301,7 @@ export class ChatService {
     projectId: string | null,
     isIncognito = false,
   ): Promise<Result<OpenChat>> {
+    const removals = this.removalsOf(folderId);
     const found = await this.place(folderId);
     if (!found.ok) return found;
     const chatId = crypto.randomUUID();
@@ -163,6 +309,7 @@ export class ChatService {
     const addDir = await this.deps.attachments.folder(chatId);
     if (!addDir.ok) return addDir;
     const instructions = await this.instructionsOf(projectId);
+    const setup = await this.deps.setup.read();
     // Last wait before the chat is registered, so a later mode change reaches it.
     const { mode, model, effort, isMemoryOn } = await this.deps.settings.get();
     const chat = {
@@ -177,6 +324,8 @@ export class ChatService {
       isResume: false,
       isSaved: false,
       isIncognito,
+      removals,
+      setup,
       mode,
       model,
       effort,
@@ -185,8 +334,20 @@ export class ChatService {
     return ok(chat);
   }
 
+  /** A method, because it can turn true during any wait. */
+  private isQuitting(): boolean {
+    return this.quitting;
+  }
+
+  /** Called before the processes are ended at quit, so none starts after it (S22). */
+  shutDown(): void {
+    this.quitting = true;
+  }
+
   /** At quit: chats started ahead and incognito ones leave nothing behind. */
   async close(): Promise<void> {
+    this.next = undefined;
+    await this.filling;
     for (const chat of this.chats.values()) {
       // discard() leaves a chat with a history alone.
       if (!chat.isSaved || chat.isIncognito === true) {
@@ -200,22 +361,79 @@ export class ChatService {
     const place = await this.place(chat.folderId);
     const { instructions } = await this.instructionsOf(chat.projectId);
     const { isMemoryOn } = await this.deps.settings.get();
+    const setup = await this.deps.setup.read();
     return (
+      chat.setup === setup &&
       chat.isMemoryOff === withoutMemory(chat.isIncognito, isMemoryOn) &&
       place.ok &&
       place.value.cwd === chat.cwd &&
       place.value.executable === chat.executable &&
       instructions === chat.instructions &&
-      this.unused === chat.chatId &&
+      this.waiting.includes(chat.chatId) &&
       this.deps.manager.find(chat.chatId)?.state === "idle"
     );
   }
 
-  /** What it was started with has changed; the next chat starts its own. */
-  async dropWaiting(): Promise<void> {
-    const waiting = this.unused;
-    this.unused = undefined;
-    if (waiting !== undefined) await this.deps.manager.release(waiting);
+  /** What they were started with has changed: they go, and others take their place. */
+  dropWaiting(): Promise<void> {
+    return this.drop(() => true);
+  }
+
+  /** A folder was removed, which takes its trust back: nothing runs in it (S29). */
+  async forgetFolder(folderId: string): Promise<void> {
+    this.removals.set(folderId, this.removalsOf(folderId) + 1);
+    if (this.next?.folderId === folderId) this.next = { folderId: null };
+    const dropped = this.drop((chat) => chat.folderId === folderId);
+    const released = [...this.chats.values()]
+      .filter((chat) => chat.folderId === folderId)
+      .map((chat) => {
+        // Kept before the process goes: a first reply may not have said a word.
+        if (this.deps.manager.find(chat.chatId)?.isResumable === true) {
+          this.chats.set(chat.chatId, { ...chat, isResume: true });
+        }
+        return this.deps.manager.release(chat.chatId);
+      });
+    await Promise.all([dropped, ...released]);
+  }
+
+  private removalsOf(folderId: string | null): number {
+    return this.removals.get(folderId ?? "") ?? 0;
+  }
+
+  /** Its folder was removed after it was made. */
+  private isWithdrawn(chat: OpenChat): boolean {
+    return chat.removals !== this.removalsOf(chat.folderId);
+  }
+
+  private mayStart(chatId: string): boolean {
+    const chat = this.chats.get(chatId);
+    return chat !== undefined && !this.isWithdrawn(chat);
+  }
+
+  /** A withdrawn chat may be used again once its folder is trusted again. */
+  private async restore(chat: OpenChat): Promise<Result<void>> {
+    const removals = this.removalsOf(chat.folderId);
+    const found = await this.place(chat.folderId);
+    if (!found.ok) return found;
+    const current = this.chats.get(chat.chatId);
+    if (current !== undefined) {
+      this.chats.set(chat.chatId, { ...current, removals });
+    }
+    return ok(undefined);
+  }
+
+  /** At once, so that nothing is handed one of them; others take their place. */
+  private async drop(which: (chat: OpenChat) => boolean): Promise<void> {
+    const dropped = this.waiting.filter((id) => {
+      const chat = this.chats.get(id);
+      return chat === undefined || which(chat);
+    });
+    this.waiting = this.waiting.filter((id) => !dropped.includes(id));
+    for (const id of dropped) this.handed.add(id);
+    if (dropped.includes(this.shown ?? "")) this.shown = undefined;
+    const released = dropped.map((id) => this.deps.manager.release(id));
+    void this.fill();
+    await Promise.all(released);
   }
 
   async getMode(): Promise<Result<PermissionMode>> {
@@ -251,6 +469,7 @@ export class ChatService {
       else ended.push(this.deps.manager.release(chatId));
     }
     await Promise.all(ended);
+    void this.fill();
   }
 
   async getModel(): Promise<Result<ModelChoice>> {
@@ -287,7 +506,7 @@ export class ChatService {
 
   /** Names with versions, from the process waiting for its first message. */
   async listModels(): Promise<Result<Catalog>> {
-    const waiting = this.deps.manager.find(this.unused ?? "");
+    const waiting = this.deps.manager.find(this.waiting[0] ?? "");
     if (waiting !== undefined) {
       const found = await waiting.catalog();
       // A process that was given a model cannot say what the default is.
@@ -296,13 +515,17 @@ export class ChatService {
     return ok(this.catalog);
   }
 
-  /** For the shown chat, the one waiting for its first message and later ones. */
+  /** For the shown chat, those waiting for a first message and later ones. */
   private change(
     shownChatId: string | null,
     part: Partial<Pick<OpenChat, "model" | "effort">>,
     tell: (session: ChatSession) => void,
   ): void {
-    for (const chatId of new Set([shownChatId, this.unused])) {
+    // Also one still being made, which has read the old setting.
+    const unused = [...this.chats.values()]
+      .filter((chat) => !chat.isSaved && !this.used.has(chat.chatId))
+      .map((chat) => chat.chatId);
+    for (const chatId of new Set([shownChatId, ...unused])) {
       const chat = this.chats.get(chatId ?? "");
       if (chat === undefined) continue;
       this.chats.set(chat.chatId, { ...chat, ...part });
@@ -351,7 +574,13 @@ export class ChatService {
     // A lost session cannot take another message, however recent the chat is.
     if (record.sessionLost) this.chats.delete(chatId);
     let chat = this.chats.get(chatId);
-    if (chat === undefined && !record.sessionLost) {
+    // Kept, so it can be used again, but shown read-only while withdrawn.
+    if (chat !== undefined && this.isWithdrawn(chat)) {
+      const restored = await this.restore(chat);
+      chat = restored.ok ? this.chats.get(chatId) : undefined;
+    }
+    if (!this.chats.has(chatId) && !record.sessionLost) {
+      const removals = this.removalsOf(record.folderId);
       const found = await this.place(record.folderId);
       const addDir = await this.deps.attachments.folder(chatId);
       if (found.ok && addDir.ok) {
@@ -361,6 +590,7 @@ export class ChatService {
           sessionId,
           folderId,
           projectId: record.projectId,
+          removals,
           ...(await this.instructionsOf(record.projectId)),
           ...found.value,
           addDir: addDir.value,
@@ -384,6 +614,8 @@ export class ChatService {
       }
     }
     if (this.deleting.has(chatId)) return err("NOT_FOUND", "No such chat");
+    // Removed during one of the waits above: shown, but nothing starts (S29).
+    if (chat !== undefined && this.isWithdrawn(chat)) chat = undefined;
     // Started now: a lost session says so at once (F9), and a reply comes sooner.
     if (chat?.isResume === true && !record.sessionLost) {
       this.sessionFor(chat).warm();
@@ -465,7 +697,8 @@ export class ChatService {
   private async trustedPath(folderId: string): Promise<Result<string>> {
     const folder = await this.deps.folders.get(folderId);
     if (!folder.ok) return folder;
-    if (!folder.value.trusted) {
+    // Removing a folder takes its trust back (S29).
+    if (!folder.value.trusted || folder.value.isRemoved === true) {
       return err("FOLDER_NOT_TRUSTED", "The folder is not trusted");
     }
     return (await this.deps.files.isFolder(folder.value.path))
@@ -482,7 +715,14 @@ export class ChatService {
     if (chat === undefined || this.deleting.has(chatId)) {
       return err("NOT_FOUND", "No such chat");
     }
-    if (this.unused === chatId) this.unused = undefined;
+    if (this.isWithdrawn(chat)) {
+      const restored = await this.restore(chat);
+      return restored.ok ? this.send(chatId, text, attachmentIds) : restored;
+    }
+    if (this.waiting.includes(chatId)) {
+      this.waiting = this.waiting.filter((id) => id !== chatId);
+      this.deps.manager.keep(this.waiting);
+    }
     if (!this.isBusy(chatId) && this.outdated.delete(chatId)) {
       // Gone from the manager at once; the old process ends by itself.
       void this.deps.manager.release(chatId);
@@ -492,9 +732,15 @@ export class ChatService {
     if (isBusy || this.sending.has(chatId)) {
       return err("SESSION_BUSY", "A reply is still in progress");
     }
+    // Its first message: another takes its place, while this one is answered.
+    const isFirst = !this.used.has(chatId);
+    this.used.add(chatId);
+    if (this.shown === chatId) this.shown = undefined;
     if (attachmentIds.length === 0) {
       this.save(chat, text);
-      return session.send({ text, images: [] });
+      const sent = session.send({ text, images: [] });
+      if (isFirst) void this.fill();
+      return sent;
     }
     const placing = this.deps.attachments.place(chatId, attachmentIds);
     this.sending.set(chatId, placing);
@@ -505,14 +751,20 @@ export class ChatService {
     if (current === undefined || this.deleting.has(chatId)) {
       return err("NOT_FOUND", "No such chat");
     }
+    // Removed while the files were copied.
+    if (this.isWithdrawn(current)) {
+      return err("FOLDER_NOT_TRUSTED", "The folder was removed");
+    }
     const { images, files, summaries } = placed.value;
     this.save(current, text.trim() === "" ? (summaries[0]?.name ?? "") : text);
-    return this.sessionFor(current).send({
+    const sent = this.sessionFor(current).send({
       text,
       images,
       files,
       attachments: summaries,
     });
+    if (isFirst) void this.fill();
+    return sent;
   }
 
   /** Puts the chat in the history with its first message. */
@@ -532,15 +784,6 @@ export class ChatService {
     if (!this.chats.has(chatId)) return err("NOT_FOUND", "No such chat");
     this.deps.manager.find(chatId)?.stop();
     return ok(undefined);
-  }
-
-  private async warm(chat: OpenChat): Promise<void> {
-    const previous = this.unused;
-    this.unused = chat.chatId;
-    this.sessionFor(chat).warm();
-    // Only its process goes: another window may still send to it (F29).
-    // Its folder is removed at quit.
-    if (previous !== undefined) await this.deps.manager.release(previous);
   }
 
   private sessionFor(chat: OpenChat): ChatSession {

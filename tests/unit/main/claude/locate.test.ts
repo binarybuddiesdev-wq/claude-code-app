@@ -225,3 +225,38 @@ describe("createClaudeLocator", () => {
     expect((await locator.locate()).ok).toBe(false);
   });
 });
+
+describe("the version of a claude.exe (02 §3)", () => {
+  function counted() {
+    const file = install("home", ".local", "bin");
+    let asked = 0;
+    const locator = createClaudeLocator({
+      env: { USERPROFILE: join(root, "home") },
+      cwd: root,
+      readVersion: () => {
+        asked += 1;
+        return version();
+      },
+    });
+    return { file, locator, asked: () => asked };
+  }
+
+  it("is asked for once while the file stays the same", async () => {
+    const { locator, asked } = counted();
+
+    await locator.locate();
+    await locator.locate();
+
+    expect(asked()).toBe(1);
+  });
+
+  it("is asked for again once the file changes, as after an update", async () => {
+    const { file, locator, asked } = counted();
+    await locator.locate();
+    writeFileSync(file, "newer");
+
+    await locator.locate();
+
+    expect(asked()).toBe(2);
+  });
+});

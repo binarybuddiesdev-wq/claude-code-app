@@ -60,15 +60,33 @@ Renderer state uses the small store pattern in `07-CODE-DESIGN.md` §7.
 - The renderer never touches the file system, never spawns anything and never sees a
   file path it did not get from the main process.
 - The main process owns everything that has effects.
-- One `claude.exe` process per active chat. It starts before the first message, as soon
-  as the new-chat screen or a trusted folder is chosen, or a saved chat is opened, because start-up takes many
-  seconds with plugins and MCP servers; it stays alive between messages. At most one
-  started process that has had no message is kept: choosing again stops the old one.
-- The next one is started when a reply ends, so "New" finds it ready. The window names the
-  waiting chat it holds and main hands it out again only if it is still alive and would be
-  started the same way now (folder, program, project and instructions). A chat the window
-  has taken for a message is no longer held, so two messages never meet in one chat.
-  Changing a plugin or connector ends the waiting process, which has the old ones.
+- One `claude.exe` process per active chat; it stays alive between messages.
+- **The pool.** Starting a process takes many seconds, because every one runs the user's
+  plugin start-up scripts before it answers, and nothing lets two chats share that work
+  (measured 2026-12-25: `/clear` in a running process runs them again). So main keeps 2
+  processes started and waiting for a first message: from the moment the app opens a new
+  chat screen or a saved chat, and topped up as soon as a message uses one. The one on screen
+  starts at once and the spare once the one before it is ready, which its answer to
+  `initialize` says (it comes just after the scripts end). Starting both together made the
+  first wait longer: a median of 15.8 s against 11.0 s alone, 6 runs each on the owner's
+  PC. Each holds about 225 MB.
+- "New" is handed a waiting one. One of them is what "New" would start (the chosen folder,
+  no project); the other may be the one on screen, for a project or an incognito chat. A
+  waiting chat is handed out only if it is still alive and would be started the same way now
+  (folder, program, project, instructions, memory and the setup stamp below). A chat that
+  has had a message is no longer waiting, so two messages never meet in one chat. Choosing
+  another folder replaces both. Changing a plugin or connector replaces them at once, and
+  removing a folder ends the ones in it. None is started once the app is quitting (S22).
+- Still slow, and why: a message sent before its process is ready (about 10 s after opening
+  the app or choosing another folder) waits for the rest of the scripts, and so do new
+  chats started faster than the pool refills. Only fewer or faster start-up scripts shorten that.
+- The setup stamp is the modification times of the user's `settings.json`, the register of
+  installed plugins and the skills folder; their content is never read (S35). The
+  marketplace register is left out: Claude Code rewrites it by itself. A
+  different stamp means plugins or skills were changed outside the app: the waiting processes
+  are replaced and the kept lists of the Plugins page are not used. Connectors are kept in a
+  file Claude Code rewrites all the time, so they are not stamped: the "+" and "/" menus
+  show the kept list and ask again once each time the app runs.
 - Nothing else is started while the app opens: every `claude.exe` runs the user's start-up
   scripts, and several at once made the first reply take 41 s instead of 14 s (measured
   2026-12-24). The Plugins and Usage pages show what was last kept and refresh when opened;
@@ -76,7 +94,8 @@ Renderer state uses the small store pattern in `07-CODE-DESIGN.md` §7.
 - A process is stopped when its chat has been idle for 10 minutes, when the chat is
   deleted, or when the app quits. At most 3 run at once; starting a fourth stops the one
   idle longest. A process that is mid-reply or waiting for approval is never stopped by
-  the idle rule.
+  the idle rule. The 2 waiting for a first message are outside both rules: they are not
+  idled out and are not among the 3, so up to 5 can run.
 
 ## 4. Source layout
 

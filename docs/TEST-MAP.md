@@ -38,8 +38,9 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | A2, A5 | chat (scripted), contract; checked by hand once against the real CLI in Phase 2 |
 | A3, A4 | ui (approval card), chat (answered only by a click), contract (Deny leaves no file) |
 | A6 | `attachments/files`, `claude/session`, contract (image input); checked by hand with the real CLI in Phase 5 |
-| 02 §3 process limits | `claude/manager` |
-| 02 §3 waiting chat | `services` (used again only while it fits, dropped when a plugin changes), component (started when a reply ends, held by New), `claude/inventory` (asks ahead only for what was never kept) |
+| 02 §3 process limits | `claude/manager` (idle, three at once, the waiting ones outside both) |
+| 02 §3 the pool | `services` (two waiting, spare started once the first is ready, handed to New, never one with a message, the window not kept waiting, replaced for another folder, plugin change or outside change), component (held by New), `claude/inventory` (asks ahead only for what was never kept) |
+| 02 §3 setup stamp, kept lists | `claude/setup-stamp`, `claude/inventory` (lists kept under another setup asked again), component ("/" and "+" ask again once a run), `claude/locate` (version kept until the file changes) |
 | 05 §7 contrast | `main/contrast` (tokens) |
 | A7, A8 | A7: `store/chat-store`, svc (reopen and resume), checked by hand in Phase 4. A8: not checked, the owner looks in the desktop app's chat list |
 | A9 | `SECURITY-CHECK.md`: some rows are still partial or pending |

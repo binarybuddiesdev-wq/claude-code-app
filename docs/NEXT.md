@@ -9,9 +9,11 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 1. **Attached files, what is left.** A sent message's files open no preview. PDF pages have
    no text selection or search. Slide charts show no category labels. The "+" menu's
    connectors have no switches.
-2. **Waiting before and after each message.** What is left of the wait is the user's plugins:
-   about 11 of 14 s at the start, and 3 to 6 s after each reply. Find which plugins take the
-   time and show it, so the user can decide to turn one off. The app must not skip them.
+2. **Waiting before and after each message.** Processes are now started ahead (02 §3), so
+   the start-up scripts (about 9 s) are waited for only right after opening the app or
+   changing folder, or when new chats follow each other faster than that. The closing
+   scripts still take 3 to 6 s after each reply. Find which plugins take the time and show
+   it, so the user can decide to turn one off. The app must not skip them.
 3. **Steering.** A message written ahead waits for the reply to end. Find out whether Claude
    Code takes one in the middle of its work, with a contract test first.
 4. **Sub-agents.** Only one row is shown for all their work. Show what they are doing.
@@ -44,6 +46,7 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 - Attachments not sent yet are dropped when another chat is opened; the text is kept.
 - `channels.test.ts` failed once and `drafts.test.tsx` timed out once on a busy PC. Both pass
   since. If either fails again, find the cause.
+- The pool has been timed with the real Claude Code only for chats with no folder.
 - The attachments test warns about two items with the same key, because the fake gives every
   file the same id.
 - Not looked at: the new step rows in dark theme, at 200% zoom and at 720 × 520; a folded run

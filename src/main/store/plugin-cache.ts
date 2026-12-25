@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PluginCache } from "../ports";
+import type { PluginAnswers, PluginCache, SetupStamp } from "../ports";
 import { createQueue } from "./in-turn";
 import { readJson, writeJson } from "./json-file";
 
@@ -48,20 +48,54 @@ const Cache = z.object({
   available: Available.optional(),
   reported: Reported.optional(),
   usage: Usage.optional(),
+  /** The setup each list was kept under. */
+  setup: z
+    .object({
+      installed: z.string().optional(),
+      available: z.string().optional(),
+      reported: z.string().optional(),
+    })
+    .optional(),
 });
 
+/** The plan's limits have nothing to do with the setup. */
+const LISTS = ["installed", "available", "reported"] as const;
+
 /** `plugin-cache.json`: only a copy, so an unreadable one is simply asked for again. */
-export function createPluginCache(file: string): PluginCache {
+export function createPluginCache(
+  file: string,
+  stamp: SetupStamp,
+): PluginCache {
   const inTurn = createQueue();
-  const read = async () => {
+  const load = async () => {
     const found = await readJson(file, Cache, {});
     return found.ok ? found.value : {};
   };
+  /** Without the stamps; with `now`, only the lists kept under that setup. */
+  const answers = async (now?: string): Promise<PluginAnswers> => {
+    const { installed, available, reported, usage, setup } = await load();
+    const current = (list: (typeof LISTS)[number]) =>
+      now === undefined || setup?.[list] === now;
+    return {
+      usage,
+      ...(current("installed") ? { installed } : {}),
+      ...(current("available") ? { available } : {}),
+      ...(current("reported") ? { reported } : {}),
+    };
+  };
   return {
-    read: () => inTurn(read),
-    write: (part) =>
+    setup: () => stamp.read(),
+    read: () => inTurn(() => answers()),
+    readCurrent: () => inTurn(async () => answers(await stamp.read())),
+    write: (part, askedUnder) =>
       inTurn(async () => {
-        await writeJson(file, { ...(await read()), ...part });
+        const { setup, ...kept } = await load();
+        const now = askedUnder ?? (await stamp.read());
+        const stamped = { ...setup };
+        for (const list of LISTS) {
+          if (part[list] !== undefined) stamped[list] = now;
+        }
+        await writeJson(file, { ...kept, ...part, setup: stamped });
       }),
   };
 }

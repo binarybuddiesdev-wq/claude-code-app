@@ -308,6 +308,10 @@ export class Session implements ChatSession {
     this.emit({ kind: "status", status: "starting", scripts });
   }
 
+  get isResumable(): boolean {
+    return this.start.isResume;
+  }
+
   private initialised(): void {
     this.hasSeenInit = true;
     // The transcript now exists, so any later start must resume it.

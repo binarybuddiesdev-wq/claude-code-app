@@ -449,6 +449,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   async function removeKnownFolder(folderId: string): Promise<void> {
     const removed = await api.folders.remove(folderId);
     if (!removed.ok) report(removed.error);
+    // Its trust went with it, so no chat can start there.
+    else if (getState().folder?.folderId === folderId) selectFolder(null);
     await loadRecent();
   }
 
