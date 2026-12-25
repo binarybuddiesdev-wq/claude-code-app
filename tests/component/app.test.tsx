@@ -622,6 +622,10 @@ describe("approvals (F4, S23, S25, S26)", () => {
       }),
     );
 
+    // The file is read first, so that the change can be shown in it.
+    await waitFor(() => {
+      expect(card().textContent).toContain("before");
+    });
     for (const text of ["C:\\dev\\a.ts", "before", "after"]) {
       expect(card().textContent).toContain(text);
     }
@@ -642,7 +646,100 @@ describe("approvals (F4, S23, S25, S26)", () => {
     const rows = [...card().querySelectorAll("tr")].map((row) =>
       [...row.querySelectorAll("td")].map((cell) => cell.textContent).join("|"),
     );
-    expect(rows).toEqual(["1|1| |keep", "2||-|old line", "|2|+|new line"]);
+    expect(rows).toEqual(["|1|keep", "removed|2|old line", "added|2|new line"]);
+  });
+
+  it("shows an edit with the lines around it, from the file", async () => {
+    const api = new FakeApi();
+    api.currentContent = "one\ntwo\nthree\nfour\nfive\nsix\nsay hello\neight";
+    const context = await chatting(api);
+    context.emit(
+      ask("Edit", {
+        file_path: "a.txt",
+        old_string: "hello",
+        new_string: "hi",
+      }),
+      { kind: "status", status: "waiting_approval" },
+    );
+
+    await waitFor(() => {
+      expect(card().textContent).toContain("say hi");
+    });
+    const rows = [...card().querySelectorAll("tr")].map((row) =>
+      [...row.querySelectorAll("td")].map((cell) => cell.textContent).join("|"),
+    );
+    expect(rows).toEqual([
+      "|⋯",
+      "|4|four",
+      "|5|five",
+      "|6|six",
+      "removed|7|say hello",
+      "added|7|say hi",
+      "|8|eight",
+    ]);
+  });
+
+  it("does not build a huge file to show a replace-all", async () => {
+    const api = new FakeApi();
+    api.currentContent = "a".repeat(10_000);
+    const context = await chatting(api);
+    context.emit(
+      ask("Edit", {
+        file_path: "a.txt",
+        old_string: "a",
+        new_string: "b".repeat(1000),
+        replace_all: true,
+      }),
+    );
+
+    // Only the two texts of the edit are shown.
+    await waitFor(() => {
+      expect(card().querySelectorAll("tr")).toHaveLength(2);
+    });
+  });
+
+  it("says that an edit changes only line endings", async () => {
+    const api = new FakeApi();
+    api.currentContent = "one\ntwo\n";
+    const context = await chatting(api);
+    context.emit(
+      ask("Edit", {
+        file_path: "a.txt",
+        old_string: "one\n",
+        new_string: "one\r\n",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(card().textContent).toContain("Only line endings change.");
+    });
+  });
+
+  it("keeps a typed note when the status changes around the card", async () => {
+    const { emit, user } = await asked(ask("Bash", { command: "ls" }));
+    await waitFor(() => {
+      expect(button("Add note").hasAttribute("disabled")).toBe(false);
+    });
+    await user.click(button("Add note"));
+    await user.type(
+      screen.getByRole("textbox", { name: /instead/ }),
+      "use dir",
+    );
+
+    emit({ kind: "status", status: "thinking" });
+
+    expect(
+      screen.getByRole<HTMLInputElement>("textbox", { name: /instead/ }).value,
+    ).toBe("use dir");
+  });
+
+  it("asks for input above the card", async () => {
+    await asked(ask("Bash", { command: "ls" }));
+
+    const log = screen.getByRole("log").textContent;
+    expect(log.indexOf("Needs your input")).toBeLessThan(
+      log.indexOf("Allow Claude"),
+    );
   });
 
   it("makes hidden characters visible (S25)", async () => {
@@ -658,7 +755,11 @@ describe("approvals (F4, S23, S25, S26)", () => {
     });
     await afterDelay();
 
-    screen.getByRole("button", { name: /^Always allow/ }).focus();
+    await user.click(button("More ways to allow"));
+    // Opening it puts focus on no answer (S26).
+    const always = screen.getByRole("button", { name: /^Always allow/ });
+    expect(document.activeElement).not.toBe(always);
+    always.focus();
     await user.keyboard("{Enter}");
     await user.keyboard(" ");
 
@@ -745,24 +846,56 @@ describe("approvals (F4, S23, S25, S26)", () => {
     expect(screen.getByRole("log").textContent).toContain("Allowed: Bash");
   });
 
-  it("Deny asks for a reason, which is optional", async () => {
+  it("denies at once, without a note", async () => {
     const { user, api } = await asked(ask("Bash", { command: "ls" }));
     await afterDelay();
 
     await user.click(button("Deny"));
-    expect(answers(api)).toEqual([]);
+
+    expect(answers(api)).toEqual(["approvals.answer r1 deny"]);
+  });
+
+  it("denies with what to do instead, from the note field", async () => {
+    const { user, api } = await asked(ask("Bash", { command: "ls" }));
+    await afterDelay();
+
+    await user.click(button("Add note"));
+    expect(button("Deny and send").disabled).toBe(true);
+    await user.click(within(card()).getByRole("button", { name: "Back" }));
+    await user.click(button("Add note"));
     await user.type(
-      screen.getByRole("textbox", { name: "Reason (optional)" }),
+      screen.getByRole("textbox", { name: "Tell Claude what to do instead" }),
       "not now{Enter}",
     );
 
     expect(answers(api)).toEqual(["approvals.answer r1 deny not now"]);
   });
 
+  it("names the file in the question, and describes a command in words", async () => {
+    const { emit } = await asked(
+      ask("Write", { file_path: "C:\\dev\\greet.ts", content: "x" }),
+    );
+    expect(
+      screen.getByRole("group", { name: "Allow Claude to write greet.ts?" }),
+    ).toBeDefined();
+    emit({ kind: "approval_answer", requestId: "r1", decision: "deny" });
+
+    emit({
+      ...ask("Bash", { command: "node -v", description: "Show the version" }),
+      requestId: "r2",
+      toolUseId: "t2",
+    });
+
+    expect(card().textContent).toContain("Show the version");
+    expect(card().textContent).not.toContain('"description"');
+  });
+
   it("offers Always allow only when the request can have it (S27)", async () => {
     await asked(ask("Bash", { command: "ls" }));
 
-    expect(screen.queryByRole("button", { name: /^Always/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "More ways to allow" }),
+    ).toBeNull();
   });
 
   it("says what Always allow changes, and shows the new mode", async () => {
@@ -773,6 +906,7 @@ describe("approvals (F4, S23, S25, S26)", () => {
     await afterDelay();
     expect(card().textContent).toContain("Accept edits");
 
+    await user.click(button("More ways to allow"));
     await user.click(button("Always allow in this chat"));
     emit({ kind: "mode_changed", mode: "acceptEdits" });
 
@@ -1087,10 +1221,37 @@ describe("what a step holds (F3)", () => {
 
     await user.click(screen.getByText("Edited"));
     const rows = screen.getAllByRole("row").map((row) => row.textContent);
-    expect(rows).toEqual(["-one", "+two"]);
+    expect(rows).toEqual(["removedone", "addedtwo"]);
     expect(log()).not.toContain("old_string");
     await user.click(screen.getByText("Ran"));
     expect(log()).toContain("lsa.ts");
+  });
+
+  it("counts the lines of a written file and shows them as a diff", async () => {
+    const { emit, user } = await chatting();
+    emit(
+      ...step("t1", "Write", {
+        file_path: "C:\\dev\\a.ts",
+        content: "1\n2\n3",
+      }),
+    );
+    expect(log()).toContain("Wrotea.ts+3");
+
+    await user.click(screen.getByText("Wrote"));
+
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+  });
+
+  it("cuts a very long written file until asked for all of it", async () => {
+    const { emit, user } = await chatting();
+    const content = Array.from({ length: 250 }, () => "x").join("\n");
+    emit(...step("t1", "Write", { file_path: "a.txt", content }));
+
+    await user.click(screen.getByText("Wrote"));
+    expect(screen.getAllByRole("row")).toHaveLength(200);
+    await user.click(button("Show all 250 lines"));
+
+    expect(screen.getAllByRole("row")).toHaveLength(250);
   });
 
   it("cuts a very long output until asked for all of it (05 §6)", async () => {
@@ -1110,12 +1271,12 @@ describe("what a step holds (F3)", () => {
     emit(
       ...step("t1", "Bash", { command: "ls" }),
       ...step("t2", "Edit", {
-        file_path: "a",
+        file_path: "a.ts",
         old_string: "",
         new_string: "b",
       }),
       ...step("t3", "Edit", {
-        file_path: "a",
+        file_path: "a.ts",
         old_string: "",
         new_string: "c",
       }),
@@ -1126,9 +1287,9 @@ describe("what a step holds (F3)", () => {
 
     emit(says("Done."));
 
-    expect(log()).toContain("Ran 2 commands, edited a file· 1 failed");
+    expect(log()).toContain("Ran 2 commands, edited a.ts+2· 1 failed");
     expect(log()).not.toContain("nope");
-    await user.click(screen.getByText("Ran 2 commands, edited a file"));
+    await user.click(screen.getByText("Ran 2 commands, edited a.ts"));
     expect(log()).toContain("nope");
   });
 

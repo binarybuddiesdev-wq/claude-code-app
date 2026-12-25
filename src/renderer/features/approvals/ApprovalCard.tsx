@@ -1,6 +1,7 @@
 import type { ApprovalDecision } from "../../../shared/chat";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Item } from "../../stores/apply-event";
+import { AllowMenu } from "./AllowMenu";
 import styles from "./approvals.module.css";
 import { FileChange, type ReadFile } from "./FileChange";
 import { visible } from "./visible";
@@ -12,20 +13,33 @@ const DELAY_MS = 500;
 
 /** The fields shown as blocks of their own; every other one is listed under them. */
 const MAIN_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  Bash: ["command"],
-  PowerShell: ["command"],
+  Bash: ["command", "description"],
+  PowerShell: ["command", "description"],
   Write: ["file_path", "content"],
   Edit: ["file_path", "old_string", "new_string"],
   ExitPlanMode: ["plan"],
 };
 
-const TITLES: Readonly<Record<string, string>> = {
-  Bash: "Allow Claude to run this command?",
-  PowerShell: "Allow Claude to run this command?",
-  Write: "Allow Claude to write this file?",
-  Edit: "Allow Claude to edit this file?",
-  ExitPlanMode: "Allow Claude to carry out this plan?",
-};
+const COMMANDS = new Set(["Bash", "PowerShell"]);
+
+/** What is asked, naming the file when there is one. */
+function titleOf(
+  toolName: string,
+  input: Readonly<Record<string, unknown>>,
+): string {
+  if (COMMANDS.has(toolName)) return "Allow Claude to run this command?";
+  if (toolName === "ExitPlanMode") {
+    return "Allow Claude to carry out this plan?";
+  }
+  if (toolName !== "Write" && toolName !== "Edit") {
+    return `Allow Claude to use ${visible(toolName)}?`;
+  }
+  const path = input["file_path"];
+  const file =
+    typeof path === "string" ? (path.split(/[\\/]/).at(-1) ?? "") : "";
+  const verb = toolName === "Write" ? "write" : "edit";
+  return `Allow Claude to ${verb} ${file === "" ? "this file" : visible(file)}?`;
+}
 
 /** S27: the grant in words; main offers nothing wider than this. */
 function alwaysAllowScope(
@@ -57,7 +71,7 @@ export function ApprovalCard(props: {
   const name = visible(toolName);
   const [isReady, setReady] = useState(false);
   const card = useRef<HTMLDivElement>(null);
-  const [reason, setReason] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [isChangeShown, setChangeShown] = useState(false);
   // Stable, so the file is read once.
   const showChange = useCallback(() => {
@@ -90,28 +104,39 @@ export function ApprovalCard(props: {
     );
   }
 
+  const isCommand = COMMANDS.has(toolName);
+  const description =
+    isCommand && typeof input["description"] === "string"
+      ? input["description"]
+      : undefined;
   const main = Object.hasOwn(MAIN_FIELDS, toolName)
     ? (MAIN_FIELDS[toolName] ?? [])
     : [];
   const rest = Object.entries(input).filter(
     ([key, value]) =>
-      !main.includes(key) &&
+      !(
+        main.includes(key) &&
+        // A description that is not text is shown as it came (S25).
+        !(key === "description" && description === undefined)
+      ) &&
       // Off is what an edit does anyway; on is shown.
       !(toolName === "Edit" && key === "replace_all" && value === false) &&
       !(toolName === "ExitPlanMode" && key === "planFilePath"),
   );
-  // Nothing can be allowed before a write is shown in full (S25).
-  const isOpen = isActive && isReady && (fileTool !== "Write" || isChangeShown);
-  const deny = () => {
-    const text = (reason ?? "").trim();
+  // Nothing can be allowed before a file's change is shown in full (S25), which
+  // also keeps the buttons from moving under the pointer once they work.
+  const isOpen =
+    isActive && isReady && (fileTool === undefined || isChangeShown);
+  const deny = (reason = "") => {
+    // Off the button, or Enter would answer a second time before the card goes.
+    card.current?.focus();
+    const text = reason.trim();
     props.onAnswer(requestId, {
       behavior: "deny",
       ...(text === "" ? {} : { reason: text }),
     });
   };
-  const title = Object.hasOwn(TITLES, toolName)
-    ? TITLES[toolName]
-    : `Allow Claude to use ${name}?`;
+  const title = titleOf(toolName, input);
   return (
     <div
       className={styles["card"]}
@@ -120,95 +145,132 @@ export function ApprovalCard(props: {
       role="group"
       aria-label={title}
     >
-      <strong>{title}</strong>
-      {/* S25: whole and unshortened. */}
-      {fileTool === undefined ? (
-        main.map(
-          (key) =>
-            key in input && (
-              <pre key={key} className={styles["block"]}>
+      <div className={styles["header"]}>{title}</div>
+      <div className={styles["body"]}>
+        {props.item.canAlwaysAllow && (
+          <p className={styles["note"]}>{alwaysAllowScope(toolName, input)}</p>
+        )}
+        {description !== undefined && (
+          // Named, so that words of Claude's cannot pass for the app's own.
+          <p className={styles["note"]}>Claude: {visible(description)}</p>
+        )}
+        {/* S25: whole and unshortened. */}
+        {fileTool === undefined ? (
+          main
+            .filter((key) => key !== "description" && key in input)
+            .map((key) => (
+              <pre
+                key={key}
+                className={styles[isCommand ? "command" : "block"]}
+              >
                 {asText(input[key])}
               </pre>
-            ),
-        )
-      ) : (
-        <FileChange
-          requestId={requestId}
-          toolName={fileTool}
-          input={input}
-          readFile={props.readFile}
-          onReady={showChange}
-        />
-      )}
-      {rest.length > 0 && (
-        <pre className={styles["block"]}>
-          {asText(Object.fromEntries(rest))}
-        </pre>
-      )}
-      {toolName === "ExitPlanMode" && (
-        <p className={styles["note"]}>
-          Approving moves this chat to Manual: each change then asks.
-        </p>
-      )}
-      {reason !== null && (
-        <input
-          type="text"
-          aria-label="Reason (optional)"
-          placeholder="Tell Claude why (optional)"
-          className={styles["reason"]}
-          maxLength={2000}
-          autoFocus
-          value={reason}
-          onChange={(event) => {
-            setReason(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-            event.preventDefault();
-            deny();
-          }}
-        />
-      )}
-      {props.item.canAlwaysAllow && (
-        <p className={styles["note"]}>{alwaysAllowScope(toolName, input)}</p>
-      )}
-      <div className={styles["buttons"]}>
-        <button
-          type="button"
-          disabled={!isOpen}
-          onClick={() => {
-            if (reason === null) setReason("");
-            else deny();
-          }}
-        >
-          Deny
-        </button>
-        {props.item.canAlwaysAllow && (
-          <button
-            type="button"
-            disabled={!isOpen}
-            onClick={(event) => {
-              if (event.detail === 1) {
-                props.onAnswer(requestId, { behavior: "allowAlways" });
-              }
-            }}
-          >
-            Always allow in this chat
-          </button>
+            ))
+        ) : (
+          <FileChange
+            requestId={requestId}
+            toolName={fileTool}
+            input={input}
+            readFile={props.readFile}
+            onReady={showChange}
+          />
         )}
-        <button
-          type="button"
-          className={styles["allow"]}
-          disabled={!isOpen}
-          onClick={(event) => {
-            // S26: Enter and Space click with no count; a double click counts past 1.
-            if (event.detail === 1) {
-              props.onAnswer(requestId, { behavior: "allow" });
-            }
-          }}
-        >
-          Allow once
-        </button>
+        {rest.length > 0 && (
+          <pre className={styles["block"]}>
+            {asText(Object.fromEntries(rest))}
+          </pre>
+        )}
+        {toolName === "ExitPlanMode" && (
+          <p className={styles["note"]}>
+            Approving moves this chat to Manual: each change then asks.
+          </p>
+        )}
+        {note === null ? (
+          <div className={styles["buttons"]}>
+            <button
+              type="button"
+              disabled={!isOpen}
+              onClick={() => {
+                setNote("");
+              }}
+            >
+              Add note
+            </button>
+            <button
+              type="button"
+              disabled={!isOpen}
+              onClick={() => {
+                deny();
+              }}
+            >
+              Deny
+            </button>
+            <span className={styles["split"]}>
+              <button
+                type="button"
+                className={styles["allow"]}
+                disabled={!isOpen}
+                onClick={(event) => {
+                  // S26: Enter and Space click with no count; a double click counts past 1.
+                  if (event.detail === 1) {
+                    props.onAnswer(requestId, { behavior: "allow" });
+                  }
+                }}
+              >
+                Allow once
+              </button>
+              {props.item.canAlwaysAllow && (
+                <AllowMenu
+                  isDisabled={!isOpen}
+                  onAlways={() => {
+                    props.onAnswer(requestId, { behavior: "allowAlways" });
+                  }}
+                />
+              )}
+            </span>
+          </div>
+        ) : (
+          <>
+            <input
+              type="text"
+              aria-label="Tell Claude what to do instead"
+              placeholder="Tell Claude what to do instead"
+              className={styles["reason"]}
+              maxLength={2000}
+              autoFocus
+              value={note}
+              onChange={(event) => {
+                setNote(event.target.value);
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) {
+                  return;
+                }
+                event.preventDefault();
+                if (note.trim() !== "") deny(note);
+              }}
+            />
+            <div className={styles["buttons"]}>
+              <button
+                type="button"
+                onClick={() => {
+                  setNote(null);
+                }}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                disabled={note.trim() === ""}
+                onClick={() => {
+                  deny(note);
+                }}
+              >
+                Deny and send
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 import { diffRows } from "../approvals/diff-rows";
+import { visible } from "../approvals/visible";
 
 type Input = Readonly<Record<string, unknown>>;
 
@@ -120,12 +121,18 @@ export function stepText(
       };
 }
 
-/** Lines added and removed by an Edit; nothing for any other tool. */
-export function lineCounts(
-  toolName: string,
-  input: Input,
-): { readonly added: number; readonly removed: number } | undefined {
-  const { old_string: before, new_string: after } = input;
+type Counts = { readonly added: number; readonly removed: number };
+
+// The list of messages is drawn again with each streamed word; one diff per step will do.
+const countsOf = new WeakMap<Input, Counts>();
+
+/** Lines an Edit adds and removes, or a Write writes; nothing for any other tool. */
+export function lineCounts(toolName: string, input: Input): Counts | undefined {
+  const { old_string: before, new_string: after, content } = input;
+  if (toolName === "Write" && typeof content === "string") {
+    const lines = content.replace(/\n$/, "");
+    return { added: lines === "" ? 0 : lines.split("\n").length, removed: 0 };
+  }
   if (
     toolName !== "Edit" ||
     typeof before !== "string" ||
@@ -133,35 +140,43 @@ export function lineCounts(
   ) {
     return undefined;
   }
-  const rows = diffRows(before, after);
+  const known = countsOf.get(input);
+  if (known !== undefined) return known;
+  const rows = diffRows(before, after, 1, false);
   const count = (kind: string) =>
     rows.filter((row) => row.kind === kind).length;
-  return { added: count("added"), removed: count("removed") };
+  const counts = { added: count("added"), removed: count("removed") };
+  countsOf.set(input, counts);
+  return counts;
 }
 
-/** One line for a run of steps: "Ran 2 commands, edited a file". */
+/** One line for a run of steps: "Ran 2 commands, edited greet.ts". */
 export function runText(
   steps: readonly { readonly toolName: string; readonly input: Input }[],
 ): string {
   const seen = new Map<
     string,
-    { kind: Kind | undefined; what: Set<unknown> }
+    { kind: Kind | undefined; what: Set<unknown>; input: Input }
   >();
   for (const { toolName, input } of steps) {
     const kind = kindOf(toolName);
     const key = kind?.one ?? "";
-    const entry = seen.get(key) ?? { kind, what: new Set() };
+    const entry = seen.get(key) ?? { kind, what: new Set(), input };
     // The same file edited twice is one file; every command counts.
     const path = input["file_path"];
     entry.what.add(typeof path === "string" ? path : {});
     seen.set(key, entry);
   }
   const said = [...seen.values()]
-    .map(({ kind, what: { size } }) => {
+    .map(({ kind, what: { size }, input }) => {
       if (kind === undefined) {
         return size === 1 ? "used a tool" : `used ${String(size)} tools`;
       }
-      return size === 1 ? kind.one : kind.many(size);
+      if (size > 1) return kind.many(size);
+      // One file is named; "a file" would say nothing.
+      const name =
+        kind.field === "file_path" ? visible(workedOn(kind, input)) : "";
+      return name === "" ? kind.one : `${kind.past.toLowerCase()} ${name}`;
     })
     .join(", ");
   return said.charAt(0).toUpperCase() + said.slice(1);

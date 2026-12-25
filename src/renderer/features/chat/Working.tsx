@@ -9,7 +9,7 @@ function label(
   retry: Retry | undefined,
 ): string {
   if (status === "idle") return "";
-  if (status === "waiting_approval") return "Waiting for your approval";
+  if (status === "waiting_approval") return "Needs your input";
   if (retry !== undefined) {
     return `Can’t get an answer from Claude. Retrying, attempt ${String(retry.attempt)} of ${String(retry.of)}…`;
   }
@@ -33,5 +33,7 @@ export function Working(props: {
   readonly retry?: Retry | undefined;
 }) {
   const text = label(props.status, props.last, props.scripts, props.retry);
-  return text === "" ? null : <div className={styles["working"]}>{text}</div>;
+  if (text === "") return null;
+  const look = props.status === "waiting_approval" ? "needsInput" : "working";
+  return <div className={styles[look]}>{text}</div>;
 }

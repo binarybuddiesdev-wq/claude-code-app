@@ -134,7 +134,9 @@ function Reply(props: {
   const text = useDeferredValue(typed);
   const isWriting = props.isStreaming || typed.length < props.text.length;
   return (
-    <div className={styles[isWriting ? "streaming" : "assistant"]}>
+    <div
+      className={`${styles[isWriting ? "streaming" : "assistant"] ?? ""} prose`}
+    >
       <Markdown
         text={text}
         onOpenLink={props.onOpenLink}

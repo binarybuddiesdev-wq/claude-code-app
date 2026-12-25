@@ -54,6 +54,11 @@ function markdownComponents(
       ) : (
         <span>{alt}</span>
       ),
+    table: ({ children }) => (
+      <div className="table-scroll">
+        <table>{children}</table>
+      </div>
+    ),
     pre: ({ children }) => {
       if (
         !isValidElement<{ className?: string; children?: ReactNode }>(children)

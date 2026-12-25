@@ -4,7 +4,7 @@ Where the work stands, for the next session, human or AI. Rewritten, not added t
 every commit that changes something here (`CLAUDE.md` rule 15). History is in `git log` and
 `CHANGELOG.md`; the notes in `docs/handoff/` are the records of finished phases.
 
-**Last updated:** 2026-12-25
+**Last updated:** 2026-12-26
 
 ## Start here
 
@@ -28,14 +28,13 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   `Security-reviewed:` line (rule 16, `commit-security-review` skill). On a clone that has not run `pnpm install` since, run it once.
 - New chats no longer wait for plugin scripts: 2 processes wait ready (02 §3), and a new
   time stamp of the user's setup replaces them and the kept plugin lists.
-- Under way, for the owner's last request: chat parity with the desktop app. Its chat and
-  Code tab are captured in `docs/reference/screenshots/chat/` (`reply-*`, `code-*`); our
-  approval card and diff, tables and message actions are still to be matched to them.
+- The approval card, diff, tool steps, tables, code blocks and reply font now match the
+  desktop app's (captures in `docs/reference/screenshots/chat/`), seen with the real Claude
+  Code in light and dark, maximised.
 
 ## Next
 
-Wait for the owner to confirm the start-up fix. Then the chat parity above, starting with
-the approval card and diff, which they called very ugly.
+`docs/NEXT.md`, from the top. The owner asked for work to go on without them.
 
 ## How the owner wants it done
 
@@ -47,6 +46,5 @@ the approval card and diff, which they called very ugly.
 
 ## Not verified
 
-- `pnpm gate` as a whole since Phase 8b began.
-- The new chat parts in dark theme, at 200% zoom and in a small window.
+- The new chat parts at 200% zoom.
 - The installer in `dist/`: it is older than the current code.

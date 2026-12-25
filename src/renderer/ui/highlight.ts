@@ -34,7 +34,26 @@ const ALIASES: Readonly<Record<string, string>> = {
   html: "xml",
   yml: "yaml",
   md: "markdown",
+  mjs: "javascript",
+  cjs: "javascript",
+  mts: "typescript",
+  cts: "typescript",
+  htm: "xml",
+  svg: "xml",
+  psm1: "powershell",
 };
+
+/** Highlighting a text this long would stop the window for a moment. */
+const LIMIT = 50_000;
+/** Some grammars slow down with the square of a line's length. */
+const LINE_LIMIT = 500;
+
+/** The file's extension, which is a language name or an alias of one. */
+export function languageOf(path: string): string {
+  const name = path.split(/[\\/]/).at(-1) ?? "";
+  const dot = name.lastIndexOf(".");
+  return dot === -1 ? "" : name.slice(dot + 1).toLowerCase();
+}
 
 /** Escaped HTML from highlight.js, or null for a language it has not been given. */
 export async function highlight(
@@ -42,7 +61,8 @@ export async function highlight(
   language: string,
 ): Promise<string | null> {
   const name = ALIASES[language] ?? language;
-  if (!Object.hasOwn(LOADERS, name)) return null;
+  if (code.length > LIMIT || !Object.hasOwn(LOADERS, name)) return null;
+  if (code.split("\n").some((line) => line.length > LINE_LIMIT)) return null;
   const load = LOADERS[name];
   if (load === undefined) return null;
   if (hljs.getLanguage(name) === undefined) {

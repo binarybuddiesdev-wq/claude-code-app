@@ -1,75 +1,126 @@
 .card {
+  width: min(480px, calc(100% - 24px));
+  margin: 0 12px;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+/* It takes focus so that no button has it; it is not a control to ring. */
+.card:focus-visible {
+  outline: 0;
+  border-color: var(--border);
+}
+
+.header {
+  padding: 14px 16px;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--bg-card-header);
+  font-weight: 500;
+}
+
+.body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0 16px;
-  padding: 16px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--bg-sidebar);
+  gap: 12px;
+  padding: 12px 16px 16px;
 }
 
-.block {
+.block,
+.command,
+.path {
   margin: 0;
-  padding: 8px 12px;
+  padding: 10px 16px;
   border-radius: var(--radius-sm);
-  background: var(--bg-code);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.diff {
-  width: 100%;
-  border-collapse: collapse;
-  border-radius: var(--radius-sm);
-  background: var(--bg-code);
-  font-family: var(--font-mono);
+  background: var(--bg-card-header);
   font-size: 13px;
-}
-
-.diff td {
-  padding: 0 6px;
-  vertical-align: top;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.diff td:nth-child(-n + 3) {
-  width: 1%;
+.command {
+  border: 1px solid var(--border-faint);
+  background: transparent;
+}
+
+.command::before {
+  content: "› ";
   color: var(--text-muted);
-  text-align: right;
-  white-space: pre;
   user-select: none;
 }
 
-.added {
-  background: var(--diff-add-bg);
+.path {
+  color: var(--text-muted);
 }
 
-.removed {
-  background: var(--diff-del-bg);
+.path strong {
+  color: var(--text);
 }
 
 .buttons {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 16px;
 }
 
 .buttons button {
-  padding: 6px 14px;
+  height: 28px;
+  padding: 0 12px;
+  background: var(--bg-button);
+}
+
+.buttons button:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+
+.split {
+  display: flex;
+}
+
+.buttons .allow,
+.buttons .chevron {
+  background: var(--text);
+  color: var(--bg-app);
+}
+
+.buttons .allow:hover:not(:disabled),
+.buttons .chevron:hover:not(:disabled) {
+  background: var(--text);
+  filter: brightness(0.9);
+}
+
+.more {
+  position: relative;
+  display: flex;
+}
+
+.more .chevron {
+  margin-left: 1px;
+  padding: 0 8px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.split .allow:not(:only-child) {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.menu {
+  position: absolute;
+  z-index: 10;
+  /* Upwards: the message box lies just under the card. */
+  bottom: calc(100% + 4px);
+  right: 0;
+  padding: 6px;
   border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
 }
 
-.buttons .allow {
-  border-color: transparent;
-  background: var(--accent-fill);
-  color: var(--on-accent);
-}
-
-.buttons .allow:hover:not(:disabled) {
-  background: var(--accent);
-  filter: brightness(1.1);
+.menu button {
+  background: transparent;
 }
 
 .answered {
@@ -80,12 +131,16 @@
 
 .reason {
   width: 100%;
-  padding: 6px 10px;
+  padding: 10px 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg-input);
+  background: var(--bg-card-header);
   color: var(--text);
   font: inherit;
+}
+
+.reason:focus-visible {
+  border-color: var(--blue);
 }
 
 .note {

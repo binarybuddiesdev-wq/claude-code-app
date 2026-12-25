@@ -108,6 +108,19 @@ export function MessageList(props: {
     />
   );
 
+  const working = (
+    <Working
+      key="working"
+      status={props.status}
+      last={shown.at(-1)}
+      scripts={props.scripts}
+      retry={props.retry}
+    />
+  );
+  // While a card waits, the line that says so stands above it.
+  const isAsking =
+    props.status === "waiting_approval" && oldestOpen !== undefined;
+
   return (
     <div
       className={styles["scroller"]}
@@ -128,9 +141,14 @@ export function MessageList(props: {
         // Typed-out text would be read piece by piece; the announcer says it once.
         aria-live="off"
       >
-        {blocks.map((block) =>
+        {/* One flat list, so a card is not remounted when the status line moves. */}
+        {blocks.flatMap((block) =>
           "item" in block ? (
-            draw(block.item)
+            isAsking && block.item.id === oldestOpen.id ? (
+              [working, draw(block.item)]
+            ) : (
+              [draw(block.item)]
+            )
           ) : (
             <StepGroup
               key={`run-${String(block.id)}`}
@@ -140,12 +158,7 @@ export function MessageList(props: {
             </StepGroup>
           ),
         )}
-        <Working
-          status={props.status}
-          last={shown.at(-1)}
-          scripts={props.scripts}
-          retry={props.retry}
-        />
+        {!isAsking && working}
       </div>
       <Announcer items={props.items} />
       {!isFollowing && (

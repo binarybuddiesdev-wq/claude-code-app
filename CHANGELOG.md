@@ -5,6 +5,17 @@ released yet.
 
 ## [Unreleased]
 
+### Changed
+
+- Code and file changes have syntax colours; a change is shown with line numbers, coloured
+  bars and the words that differ, on an approval card inside its file.
+- The approval card matches the desktop app's: a title naming the file, "Add note", "Deny"
+  (at once) and "Allow once", with "Always allow in this chat" behind its chevron.
+- Tool steps have no icons, show lines added and removed, and fold into one box from two
+  steps on. A waiting card has "Needs your input" above it.
+- Claude's replies are in a serif font unless Sans serif is chosen in Settings; headings are
+  small and tables have row lines only.
+
 ### Added
 
 - Two Claude Code processes wait ready, so a new chat no longer waits for plugin start-up

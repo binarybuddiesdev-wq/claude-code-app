@@ -10,7 +10,7 @@ export type Block =
   | { readonly id: number; readonly steps: readonly Step[] };
 
 /** Fewer than this are quicker to read than to unfold. */
-const FOLDED_FROM = 3;
+const FOLDED_FROM = 2;
 
 const isStep = (item: Item): item is Step =>
   item.kind === "tool" || item.kind === "thinking";

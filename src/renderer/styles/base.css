@@ -87,3 +87,51 @@ pre {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* highlight.js names, shared by code blocks and diffs. */
+.syntax :is(.hljs-keyword, .hljs-tag, .hljs-selector-tag) {
+  color: var(--syntax-keyword);
+}
+
+.syntax :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+  color: var(--syntax-string);
+}
+
+.syntax :is(.hljs-number, .hljs-literal) {
+  color: var(--syntax-number);
+}
+
+.syntax :is(.hljs-type, .hljs-built_in, .hljs-title.class_) {
+  color: var(--syntax-type);
+}
+
+.syntax :is(.hljs-title, .hljs-section) {
+  color: var(--syntax-function);
+}
+
+.syntax .hljs-title.class_ {
+  color: var(--syntax-type);
+}
+
+.syntax :is(.hljs-attr, .hljs-property, .hljs-name, .hljs-deletion) {
+  color: var(--syntax-property);
+}
+
+.syntax :is(.hljs-comment, .hljs-quote, .hljs-meta) {
+  color: var(--text-muted);
+}
+
+/* Read aloud, not seen. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.table-scroll {
+  margin: 0 0 20px;
+  overflow-x: auto;
+}

@@ -36,7 +36,17 @@
   --diff-del-bg: #fbe4e2;
   --syntax-keyword: #8a3b9c;
   --syntax-string: #2f6f3e;
-  --syntax-number: #9a5200;
+  --syntax-number: #0a6c8f;
+  --syntax-type: #9a5200;
+  --syntax-function: #2a5fd0;
+  --syntax-property: #b53333;
+  --diff-add-bar: #2e9e47;
+  --diff-del-bar: #d9535a;
+  --bg-card: #ffffff;
+  --bg-card-header: #f5f4ee;
+  --bg-button: #edebe3;
+  --warning: #8a5a00;
+  --border-faint: color-mix(in srgb, var(--border) 60%, transparent);
   --shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
 
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -71,18 +81,27 @@
     --accent-fill: #b1532f;
     --danger: #e65056;
     --added: #6cc27a;
-    --diff-add-bg: #1e3a24;
-    --diff-del-bg: #45201f;
-    --syntax-keyword: #d19ae0;
-    --syntax-string: #8fcf9b;
-    --syntax-number: #e0a96d;
+    --diff-add-bg: #223321;
+    --diff-del-bg: #442327;
+    --syntax-keyword: #c678dd;
+    --syntax-string: #98c379;
+    --syntax-number: #56b6c2;
+    --syntax-type: #d19a66;
+    --syntax-function: #61afef;
+    --syntax-property: #e06c75;
+    --bg-card: #1b1b1b;
+    --bg-card-header: #252525;
+    --bg-button: #3a3a3a;
+    --warning: #e8a23d;
+    --diff-add-bar: #3fb950;
+    --diff-del-bar: #e5737a;
     --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   }
 }
 
-/* F13: a serif for the conversation itself, from the fonts Windows has. */
-:root[data-chat-font="serif"] [role="log"] {
-  font-family: Georgia, "Times New Roman", serif;
+/* F13: a serif for Claude's words; bubbles, tool rows and buttons keep their fonts. */
+:root[data-chat-font="serif"] [role="log"] .prose {
+  font-family: var(--font-display);
 }
 
 :root[data-width="wide"] {

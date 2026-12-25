@@ -111,7 +111,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   codeFontSize: "13",
   isOpenAtLogin: false,
   textSize: "default",
-  chatFont: "sans",
+  chatFont: "serif",
   interfaceFont: "default",
   contrast: "system",
   popups: "auto",

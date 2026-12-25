@@ -166,7 +166,7 @@ test("a permission request waits for the user and can be stopped (S23)", async (
   await page.getByRole("button", { name: "New", exact: true }).click();
   await page.getByRole("textbox", { name: "Message" }).fill("approve");
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/Waiting for your approval/)).toBeVisible();
+  await expect(page.getByText("Needs your input")).toBeVisible();
 
   await page.getByRole("button", { name: "Stop" }).click();
 
@@ -191,7 +191,6 @@ test("a request is answered only by a click on its card (F4, S26)", async ({
     await expect(card).toBeVisible();
 
     await page.getByRole("button", { name: button }).click();
-    if (button === "Deny") await page.keyboard.press("Enter");
 
     await expect(page.getByRole("log")).toContainText(outcome);
     await expect(card).toHaveCount(0);

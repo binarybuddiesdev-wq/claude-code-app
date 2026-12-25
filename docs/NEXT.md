@@ -18,7 +18,8 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
    Code takes one in the middle of its work, with a contract test first.
 4. **Sub-agents.** Only one row is shown for all their work. Show what they are doing.
 5. **What changed.** After a reply that edited files: a list of the files with the lines added
-   and removed, opening as diffs.
+   and removed, opening as diffs. The desktop app's card also has "Undo", which is not in the
+   spec.
 6. **Task list.** Show Claude's to-do list while it works.
 7. **`@file` suggestions** in the box, from the chat's folder.
 8. **Usage and context meter.**
@@ -27,6 +28,10 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
     (03 "Terminal sessions"); needs a design.
 11. **Export a chat** to markdown.
 12. **More than three chats running at once.**
+13. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
+    "Always allow" as the main button and "Allow and switch to Auto": each makes allowing
+    easier than S26 and S27 permit. Speak and thumbs under a reply need claude.ai. A written
+    file reads "Wrote"; the desktop says "Created" for a new one, which needs a protocol field.
 
 ## 2. Agreed features not built yet
 
@@ -49,8 +54,8 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 - The pool has been timed with the real Claude Code only for chats with no folder.
 - The attachments test warns about two items with the same key, because the fake gives every
   file the same id.
-- Not looked at: the new step rows in dark theme, at 200% zoom and at 720 × 520; a folded run
-  of steps with the real Claude Code; Sections with a maximised window or 50 sections.
+- Not looked at: the new card and step rows at 200% zoom; Sections with a maximised window
+  or 50 sections.
 
 ## 4. Before a release
 

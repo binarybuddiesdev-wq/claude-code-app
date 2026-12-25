@@ -87,16 +87,16 @@ Each feature has an ID used by the plan and the checks.
   since. Its attachments go back too if the chat is still shown.
 
 ### F3 · Activity steps
-- Each tool call appears in the reply as a one-line collapsed row in plain words: an icon,
+- Each tool call appears in the reply as a one-line collapsed row in plain words:
   what Claude does ("Reading", then "Read") and to what: the file name for Read, Edit and
   Write; for a command Claude's own description of it, or else the command without its
   leading change of folder; the pattern for Grep and Glob. An edit also shows how many
-  lines it adds and removes.
-- Clicking a row expands it: an edit as a diff, a written file as its content, a command
+  lines it adds and removes; a written file shows how many lines it has.
+- Clicking a row expands it: an edit as a diff, a written file as a diff of its lines, a command
   with its output, anything else as its full input and result.
-- Once Claude has moved on from a run of three or more steps, the run folds into one row,
-  such as "Ran 2 commands, edited a file", with the number that failed. Clicking it shows
-  the steps. Verbose (F26) folds nothing.
+- Once Claude has moved on from a run of two or more steps, the run folds into one row,
+  such as "Ran 2 commands, edited greet.ts", with the lines changed and the number that failed.
+  Clicking it shows the steps. Verbose (F26) folds nothing.
 - An answered request for approval leaves no line of its own when its step is shown; a
   denied step says so.
 - A failed or denied step is visibly marked.
@@ -110,13 +110,16 @@ Each feature has an ID used by the plan and the checks.
 ### F4 · Approvals
 - When Claude Code asks for permission, the conversation shows an approval card and the
   reply pauses until the user answers.
-- For Edit and Write the card shows a diff of the change with the full file path.
+- For Edit and Write the card shows a diff of the change with the full file path. An edit is
+  shown in its file, with the lines around each change.
 - For Bash and PowerShell the card shows the complete command, never truncated.
 - For any other tool the card shows the tool name and its full input as formatted JSON.
-- Buttons: **Allow once**, **Always allow in this chat**, **Deny**.
+- Buttons: **Add note**, **Deny**, **Allow once**, and behind the chevron beside it
+  **Always allow in this chat**.
   - "Always allow in this chat" is offered only when the CLI supplied a suggestion for it,
     and lasts only for that chat.
-  - Deny has an optional text box; the text is sent to Claude as the reason.
+  - **Deny** denies at once. **Add note** opens a text box; "Deny and send" denies and
+    sends the text to Claude as what to do instead.
 - No button is focused by default and Enter does not allow.
 - Closing the app or the chat with a card open counts as Deny.
 - A desktop notification is out of scope for the first release (see Phase 8).

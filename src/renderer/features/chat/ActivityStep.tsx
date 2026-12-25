@@ -4,25 +4,13 @@ import { Icon } from "../../ui/icons";
 import { DiffView } from "../approvals/DiffView";
 import { visible } from "../approvals/visible";
 import styles from "./chat.module.css";
+import { LineCounts } from "./LineCounts";
 import { lineCounts, stepText } from "./step-text";
 
 type Tool = Extract<Item, { kind: "tool" }>;
 
-const ICONS = {
-  Bash: "terminal",
-  PowerShell: "terminal",
-  Read: "file",
-  Write: "file",
-  Edit: "file",
-  Grep: "search",
-  Glob: "search",
-  WebSearch: "search",
-} as const;
 /** More lines than this wait behind "Show all" (05 §6). */
 const LINES = 200;
-
-const isKnown = (name: string): name is keyof typeof ICONS =>
-  Object.hasOwn(ICONS, name);
 
 /** One tool run, folded to one row until opened (F3). All of it is plain text. */
 export function ActivityStep(props: {
@@ -51,25 +39,18 @@ export function ActivityStep(props: {
           setChosen(!isOpen);
         }}
       >
-        {isRunning ? (
-          <span className={styles["spinner"]} aria-hidden="true" />
-        ) : (
-          <Icon name={isKnown(toolName) ? ICONS[toolName] : "tool"} />
-        )}
-        <span className={styles["name"]}>{verb}</span>
+        {isRunning && <span className={styles["dots"]} aria-hidden="true" />}
+        <span className={styles["verb"]}>{verb}</span>
         <span className={styles["summary"]}>{visible(object)}</span>
         {lines !== undefined && failure === undefined && (
-          <span className={styles["lines"]}>
-            <span className={styles["plus"]}>+{lines.added}</span>{" "}
-            <span className={styles["minus"]}>−{lines.removed}</span>
-          </span>
+          <LineCounts {...lines} />
         )}
         {failure !== undefined && <span> · {failure}</span>}
         <Icon name="chevronDown" />
       </summary>
       {/* Drawn only when open: a long chat holds a lot of output. */}
       {isOpen && (
-        <div className={styles["panel"]}>
+        <div className={styles["opened"]}>
           <Details item={item} />
         </div>
       )}
@@ -85,27 +66,36 @@ function Details({ item }: { readonly item: Tool }) {
   const { old_string: before, new_string: after, content } = input;
   // What was changed says more than "the file has been updated"; a failure does not.
   const output = result === undefined ? "" : result.content;
-  if (toolName === "Edit" && isText(path) && isText(before) && isText(after)) {
+  const failed = result?.isError === true && (
+    <div className={styles["panel"]}>
+      <Long text={output} />
+    </div>
+  );
+  const change =
+    toolName === "Edit" && isText(before) && isText(after)
+      ? { before, after }
+      : toolName === "Write" && isText(content)
+        ? { before: "", after: content }
+        : undefined;
+  if (change !== undefined && isText(path)) {
     return (
       <>
-        <pre>{visible(path)}</pre>
-        <DiffView before={before} after={after} firstLine={undefined} />
-        {result?.isError === true && <Long text={output} />}
-      </>
-    );
-  }
-  if (toolName === "Write" && isText(path) && isText(content)) {
-    return (
-      <>
-        <pre>{visible(path)}</pre>
-        <Long text={content} />
-        {result?.isError === true && <Long text={output} />}
+        <div className={styles["fileName"]} title={visible(path)}>
+          {visible(path.split(/[\\/]/).at(-1) ?? "")}
+        </div>
+        <Change
+          path={path}
+          {...change}
+          // A new file's lines are its own; an edit's place in the file is unknown.
+          firstLine={toolName === "Write" ? 1 : undefined}
+        />
+        {failed}
       </>
     );
   }
   const isCommand = toolName === "Bash" || toolName === "PowerShell";
   return (
-    <>
+    <div className={styles["panel"]}>
       <pre>
         {visible(
           isCommand && isText(command)
@@ -114,6 +104,36 @@ function Details({ item }: { readonly item: Tool }) {
         )}
       </pre>
       {output !== "" && <Long text={output} />}
+    </div>
+  );
+}
+
+function Change(props: {
+  readonly path: string;
+  readonly before: string;
+  readonly after: string;
+  readonly firstLine: number | undefined;
+}) {
+  const [isWhole, setWhole] = useState(false);
+  const after = props.after.split("\n");
+  const isCut = !isWhole && after.length > LINES;
+  return (
+    <>
+      <DiffView
+        {...props}
+        after={isCut ? after.slice(0, LINES).join("\n") : props.after}
+      />
+      {isCut && (
+        <button
+          type="button"
+          className={styles["showAll"]}
+          onClick={() => {
+            setWhole(true);
+          }}
+        >
+          Show all {after.length} lines
+        </button>
+      )}
     </>
   );
 }
