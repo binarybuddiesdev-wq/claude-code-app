@@ -8,7 +8,7 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 
 1. **Attached files, what is left.** A sent message's files open no preview. PDF pages have
    no text selection or search. Slide charts show no category labels. The "+" menu's
-   connectors have no switches, and a chat already running keeps its memory setting.
+   connectors have no switches.
 2. **Waiting before and after each message.** What is left of the wait is the user's plugins:
    about 11 of 14 s at the start, and 3 to 6 s after each reply. Find which plugins take the
    time and show it, so the user can decide to turn one off. The app must not skip them.

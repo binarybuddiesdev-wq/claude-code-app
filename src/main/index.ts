@@ -369,6 +369,7 @@ function main(): void {
     keepAwake(next.isKeepingAwake);
     background.apply(next);
     preferences = next;
+    await chats.useMemory();
     for (const window of appWindows()) {
       window.webContents.setZoomFactor(ZOOM[next.textSize]);
     }

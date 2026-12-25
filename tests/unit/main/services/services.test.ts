@@ -436,6 +436,47 @@ describe("ChatService with the real session manager", () => {
     ]);
   });
 
+  const turnOff = async (context: Awaited<ReturnType<typeof setup>>) => {
+    context.settings.preferences.isMemoryOn = false;
+    await context.service.useMemory();
+  };
+
+  it("does not send through the process started ahead with memory on (F22)", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+
+    await turnOff(context);
+    await context.service.send(chatId, "hi");
+
+    expect(context.started.map((t) => t.start.isMemoryOff)).toEqual([
+      false,
+      true,
+    ]);
+    expect(context.started[0]?.isKilled).toBe(true);
+  });
+
+  it("lets a reply finish, then renews the process before the next message (F22)", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+    await context.service.send(chatId, "one");
+
+    await turnOff(context);
+    expect(context.started[0]?.isKilled).toBe(false);
+    context.started[0]?.say({ type: "result", is_error: false, result: "" });
+    await context.service.send(chatId, "two");
+
+    expect(context.started[0]?.isKilled).toBe(true);
+    expect(context.started[1]?.start.isMemoryOff).toBe(true);
+  });
+
+  it("never gives an incognito chat the memory (F31)", async () => {
+    const context = await setup();
+
+    await context.service.create(null, null, true);
+
+    expect(context.started[0]?.start.isMemoryOff).toBe(true);
+  });
+
   it("tells a new chat which language to reply in (F28)", async () => {
     const context = await setup();
     context.settings.preferences.replyLanguage = "Français";

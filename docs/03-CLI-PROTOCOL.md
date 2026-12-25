@@ -403,5 +403,5 @@ for any chat that was cut off.
 Tested with 2.1.358, 2026-12-25. With `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` in the process
 environment the `system`/`init` message has no `memory_paths` and the request is about 900
 tokens smaller; without it `memory_paths.auto` names the memory folder. The app sets it for
-a chat when "Memory" is unticked, and never sets it to anything else, so a user's own value
+a chat when "Memory" is unticked, and always for an incognito chat, and never sets it to anything else, so a user's own value
 is left alone.

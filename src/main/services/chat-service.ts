@@ -70,6 +70,10 @@ interface OpenChat extends SessionChat {
   readonly isIncognito?: boolean;
 }
 
+/** Incognito keeps nothing, so it neither reads nor writes memory (F31). */
+const withoutMemory = (isIncognito: boolean | undefined, isMemoryOn: boolean) =>
+  isIncognito === true || !isMemoryOn;
+
 /** The chats in use. Saved ones can be opened again from the history. */
 export class ChatService {
   private readonly chats = new Map<string, OpenChat>();
@@ -79,6 +83,8 @@ export class ChatService {
   private requests = 0;
   private catalog: Catalog = { models: [] };
   /** Nothing may start or reopen these; ids are never used again. */
+  /** Were replying when the memory setting changed. */
+  private readonly outdated = new Set<string>();
   private readonly deleting = new Set<string>();
   /** Copying attachments takes a moment; a second send must not slip in. */
   private readonly sending = new Map<string, Promise<unknown>>();
@@ -160,7 +166,7 @@ export class ChatService {
     // Last wait before the chat is registered, so a later mode change reaches it.
     const { mode, model, effort, isMemoryOn } = await this.deps.settings.get();
     const chat = {
-      isMemoryOff: !isMemoryOn,
+      isMemoryOff: withoutMemory(isIncognito, isMemoryOn),
       chatId,
       sessionId,
       folderId,
@@ -195,7 +201,7 @@ export class ChatService {
     const { instructions } = await this.instructionsOf(chat.projectId);
     const { isMemoryOn } = await this.deps.settings.get();
     return (
-      chat.isMemoryOff === !isMemoryOn &&
+      chat.isMemoryOff === withoutMemory(chat.isIncognito, isMemoryOn) &&
       place.ok &&
       place.value.cwd === chat.cwd &&
       place.value.executable === chat.executable &&
@@ -228,6 +234,23 @@ export class ChatService {
       if (chat.isSaved) this.deps.history.change(chatId, { mode });
     }
     return saved;
+  }
+
+  /**
+   * After the preferences change: no message may reach a process started with the other
+   * memory setting. One that is replying finishes, and is renewed at the next send.
+   */
+  async useMemory(): Promise<void> {
+    const { isMemoryOn } = await this.deps.settings.get();
+    const ended: Promise<void>[] = [];
+    for (const [chatId, chat] of this.chats) {
+      const isMemoryOff = withoutMemory(chat.isIncognito, isMemoryOn);
+      if (chat.isMemoryOff === isMemoryOff) continue;
+      this.chats.set(chatId, { ...chat, isMemoryOff });
+      if (this.isBusy(chatId)) this.outdated.add(chatId);
+      else ended.push(this.deps.manager.release(chatId));
+    }
+    await Promise.all(ended);
   }
 
   async getModel(): Promise<Result<ModelChoice>> {
@@ -339,7 +362,6 @@ export class ChatService {
           folderId,
           projectId: record.projectId,
           ...(await this.instructionsOf(record.projectId)),
-          isMemoryOff: !(await this.deps.settings.get()).isMemoryOn,
           ...found.value,
           addDir: addDir.value,
           mode,
@@ -349,10 +371,11 @@ export class ChatService {
           isSaved: true,
         };
         // The last wait: the mode chosen since may ask more than the saved one.
-        const current = (await this.deps.settings.get()).mode;
+        const current = await this.deps.settings.get();
         chat = this.chats.get(chatId) ?? {
           ...chat,
-          mode: stricter(mode, current),
+          isMemoryOff: withoutMemory(false, current.isMemoryOn),
+          mode: stricter(mode, current.mode),
         };
         if (!this.deleting.has(chatId)) {
           this.chats.set(chatId, chat);
@@ -460,6 +483,10 @@ export class ChatService {
       return err("NOT_FOUND", "No such chat");
     }
     if (this.unused === chatId) this.unused = undefined;
+    if (!this.isBusy(chatId) && this.outdated.delete(chatId)) {
+      // Gone from the manager at once; the old process ends by itself.
+      void this.deps.manager.release(chatId);
+    }
     const session = this.sessionFor(chat);
     const isBusy = session.state !== "idle" && session.state !== "stopped";
     if (isBusy || this.sending.has(chatId)) {

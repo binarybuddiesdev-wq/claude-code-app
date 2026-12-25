@@ -277,8 +277,9 @@ The "+" button opens "Upload" (Ctrl+U), "Add folder" (before the chat starts), "
 and "Memory". "Plugins" is a searched list of "Connectors", the installed skills (picking
 one puts `/name` in the message) and "Add or manage plugins"; "Connectors" opens a further
 list of them with what each is waiting for, and "Manage connectors". "Memory", ticked by
-default, is Claude Code's own memory across chats; unticked, chats started from then on
-neither read nor write it. The desktop app's "Your artifacts", Google Drive, "Record a
+default, is Claude Code's own memory across chats; unticked, no later message reaches a
+process that reads or writes it (a reply in progress finishes first). An incognito chat
+(F31) never does. The desktop app's "Your artifacts", Google Drive, "Record a
 skill", "Design system", "Research" and "Tool access" need claude.ai and are left out, as
 are its switches per connector.
 
