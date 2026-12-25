@@ -20,7 +20,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | F1 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | F2 | ui, chat, reducer, `reveal` (typing effect), `renderer/drafts` and e2e `drafts` (unsent text) |
 | F4 | ui, chat, reducer, svc, `diff-rows`, `claude/session` (`always-allow`) |
-| F3 | component (rows, diff, long output, folding, start-up and closing scripts), reducer, `claude/session` (script counts, finishing, retries), component (retry line, plan as Markdown) |
+| F3 | component (rows, diff, long output, folding, start-up and closing scripts), reducer, `claude/session` (script counts, finishing, retries), component (retry line, plan as exact text) |
 | F5 | ui, svc, `store/settings-store`, channels, args, session |
 | F10 | ui, svc, `store/settings-store`, channels, args |
 | F6 | ui, chat, reducer, bridge `session`, contract |

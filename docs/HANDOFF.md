@@ -18,7 +18,8 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   to be accepted by the reviewer. No release yet.
 - The chat has been tried with the real Claude Code 2.1.358: resume after a restart, an
   image and a text file, plan mode, Accept edits, two chats, a sub-agent, no connection, and
-  a synthetic chat of 2,000 messages. It led to the retry line and the formatted plan card.
+  a synthetic chat of 2,000 messages. It led to the retry line. The plan card stays plain
+  text on purpose (S25).
 - Attachment tiles match the desktop app's (captures in
   `docs/reference/screenshots/attachments/`), without its click previews and PDF page image.
 - Git hooks in `.githooks/` now refuse commits and pushes that leave documents behind

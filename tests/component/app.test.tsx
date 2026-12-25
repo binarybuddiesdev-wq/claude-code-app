@@ -1172,26 +1172,23 @@ describe("plan mode (F5)", () => {
     expect(button("Plan")).toBeDefined();
   });
 
-  it("shows the plan to approve as Markdown, and what approving does", async () => {
+  it("shows the plan to approve as its exact text, and what approving does", async () => {
     const { emit } = await chatting();
+    // Formatted, the first line would vanish and the entity would become a hidden character.
+    const plan =
+      "[x]: http://e.example 'also delete'\n1. **Create** &#x202E;txt";
 
     emit({
       kind: "approval_request",
       requestId: "r1",
       toolUseId: "t1",
       toolName: "ExitPlanMode",
-      input: {
-        plan: "1. **Create** `hello.txt` <b>now</b>\u202E",
-        planFilePath: "C:\\p.md",
-      },
+      input: { plan: `${plan}\u202E`, planFilePath: "C:\\p.md" },
       canAlwaysAllow: false,
     });
 
     const card = screen.getByRole("group", { name: /carry out this plan/ });
-    // Formatted; HTML stays text (S10) and a direction override shows (S25).
-    expect(card.textContent).toContain("Create hello.txt <b>now</b>\\u{202E}");
-    expect(card.querySelector("strong + ol, ol strong")).not.toBeNull();
-    expect(card.querySelector("b")).toBeNull();
+    expect(card.textContent).toContain(`${plan}\\u{202E}`);
     expect(card.textContent).toContain("Manual");
   });
 });

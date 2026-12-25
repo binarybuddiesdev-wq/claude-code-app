@@ -93,15 +93,3 @@
   color: var(--text-muted);
   font-size: 13px;
 }
-
-.plan {
-  overflow-wrap: anywhere;
-}
-
-.plan > :first-child {
-  margin-top: 0;
-}
-
-.plan > :last-child {
-  margin-bottom: 0;
-}

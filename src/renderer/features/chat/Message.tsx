@@ -112,13 +112,6 @@ export const Message = memo(function Message(props: {
           isActive={props.isActive}
           onAnswer={props.onAnswer}
           readFile={props.readFile}
-          renderMarkdown={(text) => (
-            <Markdown
-              text={text}
-              onOpenLink={props.onOpenLink}
-              onCopy={props.onCopy}
-            />
-          )}
         />
       );
     case "stopped":

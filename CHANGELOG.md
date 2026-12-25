@@ -22,7 +22,6 @@ released yet.
 ### Fixed
 
 - With no connection the chat says so and which try it is on, instead of "Starting…".
-- A plan to approve is shown formatted, not as raw Markdown.
 - Showing Claude Code's settings opens the file under `CLAUDE_CONFIG_DIR` when that is set.
 
 ### Changed
