@@ -15,6 +15,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pixelCount } from "../../../../src/main/attachments/image-type";
 import { safeName } from "../../../../src/main/attachments/safe-name";
 import { FileAttachments } from "../../../../src/main/attachments/files";
+import { documentType } from "../../../../src/main/attachments/document-type";
+import { docxFile, pdfFile, pptxFile } from "../../../support/documents";
 
 const CHAT = "11111111-1111-4111-8111-111111111111";
 /** A PNG header that declares these dimensions. */
@@ -335,7 +337,7 @@ describe("previews (F7, S34)", () => {
   });
 
   it.each([
-    ["d.pdf", Buffer.from("%PDF-1.7")],
+    ["d.pdf", Buffer.from("not a pdf")],
     ["d.docx", Uint8Array.from([0x50, 0x4b, 0, 0])],
   ])("has none for %s, nor for an id it does not hold", async (name, bytes) => {
     const files = attachments();
@@ -344,5 +346,45 @@ describe("previews (F7, S34)", () => {
     expect(added.isPreviewable).toBeUndefined();
     expect(files.preview(added.attachmentId).ok).toBe(false);
     expect(files.preview(crypto.randomUUID()).ok).toBe(false);
+  });
+});
+
+describe("document previews (F7, S47)", () => {
+  /** A zip whose list claims this many unpacked bytes. */
+  const claiming = async (size: number) => {
+    const bytes = Buffer.from(await docxFile("x"));
+    const entry = bytes.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    bytes.writeUInt32LE(size, entry + 24);
+    return bytes;
+  };
+
+  it.each([
+    ["a.pdf", "pdf", () => Promise.resolve(pdfFile(1))],
+    ["a.DOCX", "docx", () => docxFile("x")],
+    ["a.pptx", "pptx", () => pptxFile(["x"])],
+  ] as const)("hands %s to the window as bytes", async (name, type, make) => {
+    const files = attachments();
+    const bytes = await make();
+
+    const added = await files.add({ name, bytes });
+    if (!added.ok) throw new Error(added.error.code);
+    const preview = files.preview(added.value.attachmentId);
+
+    expect(added.value.isPreviewable).toBe(true);
+    expect(preview).toEqual({
+      ok: true,
+      value: { kind: "document", type, bytes },
+    });
+  });
+
+  it("refuses a lying ending and a zip that would unpack to too much", async () => {
+    expect(documentType("a.pdf", Buffer.from("plain text"))).toBeUndefined();
+    expect(documentType("a.docx", Buffer.from("plain text"))).toBeUndefined();
+    expect(documentType("a.docx", await claiming(1_000))).toBe("docx");
+    expect(documentType("a.docx", await claiming(300 * MB))).toBeUndefined();
+    // A list that points outside the file.
+    const cut = Buffer.from(await docxFile("x"));
+    cut.writeUInt32LE(cut.length, cut.length - 6);
+    expect(documentType("a.docx", cut)).toBeUndefined();
   });
 });

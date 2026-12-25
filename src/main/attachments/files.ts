@@ -18,6 +18,7 @@ import type {
   PlacedAttachments,
   Thumbnail,
 } from "../ports";
+import { documentType } from "./document-type";
 import { imageType, pixelCount } from "./image-type";
 import { safeName } from "./safe-name";
 
@@ -49,9 +50,10 @@ const NOT_IN_LINES = /\.(?:csv|tsv|pdf)$/i;
 // Enough to read; more would only slow the window down.
 const MAX_PREVIEW_CHARACTERS = 200_000;
 
-/** An image, or bytes that read as text. */
+/** A document the window draws, or bytes that read as text. */
 const canPreview = (name: string, bytes: Uint8Array) =>
-  !/\.pdf$/i.test(name) && !bytes.includes(0);
+  documentType(name, bytes) !== undefined ||
+  (!/\.(?:pdf|docx|pptx)$/i.test(name) && !bytes.includes(0));
 
 function countedLines(name: string, bytes: Uint8Array): { lines?: number } {
   if (NOT_IN_LINES.test(name) || bytes.includes(0)) return {};
@@ -122,6 +124,8 @@ export class FileAttachments implements Attachments {
       const data = Buffer.from(bytes).toString("base64");
       return ok({ kind: "image", url: `data:${mediaType};base64,${data}` });
     }
+    const type = documentType(found.info.name, bytes);
+    if (type !== undefined) return ok({ kind: "document", type, bytes });
     const text = new TextDecoder().decode(bytes);
     return ok({
       kind: "text",

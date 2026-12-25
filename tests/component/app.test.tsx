@@ -14,6 +14,7 @@ import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
 import { err, ok } from "../../src/shared/errors";
 import { CHAT_ID, FakeApi, FOLDER } from "../fakes/fake-api";
+import { docxFile, pptxFile } from "../support/documents";
 
 // jsdom computes no layout, so nothing ever changes size; e2e checks the following.
 globalThis.ResizeObserver = class {
@@ -2517,5 +2518,65 @@ describe("previewing an attachment (F7)", () => {
 
     expect(screen.queryByRole("button", { name: /^Open notes/ })).toBeNull();
     expect(button("Remove notes.html")).toBeDefined();
+  });
+});
+
+describe("previewing a Word or PowerPoint file (F7, S47)", () => {
+  const open = async (
+    name: string,
+    type: "docx" | "pptx",
+    bytes: Uint8Array,
+  ) => {
+    const made = await chatting();
+    made.api.attachment = ok({
+      attachmentId: "55555555-5555-4555-8555-555555555555",
+      name,
+      kind: "file",
+      size: 21_900,
+      isPreviewable: true,
+    });
+    made.api.attachmentPreview = ok({ kind: "document", type, bytes });
+    await userEvent.click(button("Add files or folder"));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Upload/ }));
+    await userEvent.click(button(`Open ${name}`));
+    return screen.findByRole("dialog", { name });
+  };
+
+  it("draws a Word file in a frame without scripts, with no link to follow", async () => {
+    const dialog = await open("cv.docx", "docx", await docxFile("Hello Word"));
+    const frame =
+      await within(dialog).findByTitle<HTMLIFrameElement>("cv.docx");
+
+    await waitFor(() => {
+      expect(frame.contentDocument?.body.textContent).toContain("Hello Word");
+    });
+    expect(frame.getAttribute("sandbox")).toBe("allow-same-origin");
+    expect(frame.contentDocument?.querySelector("a[href]")).toBeNull();
+    expect(dialog.textContent).toContain("DOCX · 21.9 kB");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: /100%/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Zoom in" }));
+
+    expect(within(dialog).getByRole("button", { name: /150%/ })).toBeDefined();
+    expect(frame.contentDocument?.body.getAttribute("style")).toBe("zoom:1.5");
+  });
+
+  it("shows each slide's words in showing order, and says it is text only", async () => {
+    const bytes = await pptxFile(["First slide", "Second slide"]);
+    const dialog = await open("kt.pptx", "pptx", bytes);
+
+    await within(dialog).findByText("Second slide");
+    expect(dialog.textContent).toContain("Text only");
+    expect(dialog.textContent).toMatch(
+      /Slide 1 \/ 2First slide.*Slide 2 \/ 2Second slide/,
+    );
+  });
+
+  it("says so when the file cannot be read", async () => {
+    const dialog = await open("bad.pptx", "pptx", new Uint8Array([1, 2, 3]));
+
+    expect((await within(dialog).findByRole("alert")).textContent).toContain(
+      "could not be shown",
+    );
   });
 });

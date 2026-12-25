@@ -148,12 +148,12 @@ stays visible, marked as stopped.
 - Up to 10 attachments per message. Over-limit or unreadable files are rejected with a
   clear message before sending.
 - Attachments appear as removable tiles at the top of the input before sending (05 §5).
-- A click on the tile of an image or a text file, before sending, opens a preview (05 §5).
-  PDF, Office and other binary files have none yet; nor have the files of a sent message.
-- To be built (needs libraries the owner has to agree to): a PDF tile shows its first page
-  and "2 pages"; PDF and DOCX open as pages, PPTX as slides with "Page 1 / 99". Each preview
-  is headed by the name and "PDF · 2 pages · 334.4 kB" and has a zoom menu. Not copied from
-  the desktop app: its download button (the file is already on this PC) and upload time.
+- A click on a tile, before sending, opens a preview (05 §5): an image, a text file, a PDF
+  or Word file as pages, a PowerPoint file as the text of its slides (no pictures or
+  layout; it says so). Other binary files have none; nor have the files of a sent message.
+- A PDF tile shows its first page and its page count. A PDF or Word preview has a zoom
+  menu. Not copied from the desktop app: its download button (the file is already on this
+  PC) and upload time.
 
 ### F8 · Chat history
 - The left sidebar lists the app's chats, newest first: pinned ones under "Pinned",

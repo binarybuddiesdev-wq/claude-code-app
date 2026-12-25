@@ -83,10 +83,18 @@ export const AttachmentSchema = z.object({
 });
 export type Attachment = z.infer<typeof AttachmentSchema>;
 
+/** Files the window draws itself, from their bytes (S47). */
+export type DocumentType = "pdf" | "docx" | "pptx";
+
 /** What the preview of a chosen file shows. */
 export type AttachmentPreview =
   | { readonly kind: "image"; readonly url: string }
-  | { readonly kind: "text"; readonly text: string; readonly isCut: boolean };
+  | { readonly kind: "text"; readonly text: string; readonly isCut: boolean }
+  | {
+      readonly kind: "document";
+      readonly type: DocumentType;
+      readonly bytes: Uint8Array;
+    };
 
 const RetrySchema = z.object({ attempt: z.number(), of: z.number() });
 export type Retry = z.infer<typeof RetrySchema>;

@@ -158,8 +158,14 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   file are refused, and an image over 40 megapixels is not decoded.
 - **S34 MUST** The app never executes an attachment or hands it to another program. A
   preview (F7) is drawn by the window itself, from the bytes main already holds for a file
-  not yet sent: an image as an image, anything else as plain text. The window names it by
-  its id.
+  not yet sent: an image as an image, a document as S47 says, anything else as plain text.
+  The window names it by its id.
+- **S47 MUST** A PDF, Word or PowerPoint file is parsed in the window as untrusted content:
+  only when its first bytes agree with its ending, and, for a zip, only when it says it
+  unpacks to at most 200 MB. Nothing in it runs or is fetched and no link can be followed:
+  PDF pages are drawn on a canvas without WebAssembly or a link layer, Word pages in a
+  frame that runs no script, with embedded HTML off and link targets removed, PowerPoint
+  as text only. The content policy (S3) is not loosened for them.
 
 ### 3.8 Credentials and network
 

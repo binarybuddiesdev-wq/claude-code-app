@@ -92,6 +92,7 @@ export function Composer(props: {
           items={props.attachments}
           onRemove={props.onRemove}
           onOpen={setOpened}
+          load={props.onPreview}
         />
       )}
       {opened !== null && (

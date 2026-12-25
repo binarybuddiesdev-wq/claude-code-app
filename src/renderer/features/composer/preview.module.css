@@ -101,3 +101,63 @@
   width: 16px;
   height: 16px;
 }
+
+/* A document takes most of the window, as the desktop app's does. */
+.dialog.wide {
+  width: min(1152px, 100%);
+  height: min(calc(100vh - 100px), 100%);
+}
+
+.wide header h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.pages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: safe center;
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+  /* So the width that was fitted stays when the scrollbar appears. */
+  scrollbar-gutter: stable;
+  padding: 16px 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-code);
+}
+
+.page {
+  flex: none;
+  background: #fff;
+}
+
+.frame {
+  flex: none;
+  border: 0;
+  pointer-events: none;
+}
+
+.slide {
+  width: min(720px, calc(100% - 32px));
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  overflow-wrap: anywhere;
+}
+
+.slide h3 {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.slide p {
+  margin: 4px 0;
+}
+
+.pages::-webkit-scrollbar-corner {
+  background: transparent;
+}

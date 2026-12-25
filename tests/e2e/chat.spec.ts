@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "@playwright/test";
+import { docxFile, pdfFile } from "../support/documents";
 import { expect, test } from "./fixtures";
 
 // One app for all tests here: each step builds on the one before.
@@ -296,4 +297,70 @@ test("a chosen text file opens as a preview inside the window (F7, S34)", async 
 
   await page.getByRole("button", { name: "Remove long.txt" }).click();
   await pickInstead(sandbox.project);
+});
+
+test("a PDF shows its first page and count, and PDF and Word files open as pages (F7, S47)", async ({
+  appPage: page,
+  electronApp: app,
+  sandbox,
+}) => {
+  const paths = ["two.pdf", "note.docx"].map((name) =>
+    join(sandbox.project, name),
+  );
+  writeFileSync(paths[0] ?? "", pdfFile(2));
+  writeFileSync(paths[1] ?? "", await docxFile("Hello from Word"));
+  const pickInstead = (filePaths: readonly string[]) =>
+    app.evaluate(({ dialog }, chosen) => {
+      dialog.showOpenDialog = () =>
+        Promise.resolve({ canceled: false, filePaths: [...chosen] });
+    }, filePaths);
+  const problems: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") problems.push(message.text());
+  });
+  await pickInstead(paths);
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "Add files or folder" }).click();
+  await page.getByRole("menuitem", { name: /^Upload/ }).click();
+  const tiles = page.getByRole("list", { name: "Attachments" });
+  await expect(tiles).toContainText("2 pages");
+
+  await page.getByRole("button", { name: "Open two.pdf" }).click();
+  const pdf = page.getByRole("dialog", { name: "two.pdf" });
+  await expect(pdf).toContainText("PDF · 2 pages ·");
+  await expect(pdf).toBeInViewport({ ratio: 1 });
+  const first = pdf.getByRole("img", { name: "Page 1 of 2" });
+  // Drawn, not only held open: some pixel of the white page is dark.
+  await expect
+    .poll(() =>
+      first.evaluate((canvas: HTMLCanvasElement) => {
+        const data = canvas
+          .getContext("2d")
+          ?.getImageData(0, 0, canvas.width, canvas.height).data;
+        return data?.some((value, at) => at % 4 === 0 && value < 100) ?? false;
+      }),
+    )
+    .toBe(true);
+  const fitted = (await first.boundingBox())?.width ?? 0;
+  await pdf.getByRole("button", { name: /%/ }).click();
+  await page.getByRole("menuitemradio", { name: "50%", exact: true }).click();
+  await expect
+    .poll(async () => (await first.boundingBox())?.width ?? fitted)
+    .toBeLessThan(fitted);
+  await page.keyboard.press("Escape");
+  await expect(pdf).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Open note.docx" }).click();
+  const docx = page.getByRole("dialog", { name: "note.docx" });
+  await expect(
+    docx.frameLocator("iframe").getByText("Hello from Word"),
+  ).toBeVisible();
+  await expect(docx).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(docx).toHaveCount(0);
+  expect(problems).toEqual([]);
+
+  await page.getByRole("button", { name: "Remove two.pdf" }).click();
+  await page.getByRole("button", { name: "Remove note.docx" }).click();
+  await pickInstead([sandbox.project]);
 });

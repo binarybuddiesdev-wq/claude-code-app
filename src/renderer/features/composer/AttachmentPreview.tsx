@@ -8,6 +8,7 @@ import { keepFocusInside } from "../../ui/Dialog";
 import { Icon } from "../../ui/icons";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import { linesOf, sizeOf } from "./attachment-detail";
+import { DocumentPreview } from "./DocumentPreview";
 import styles from "./preview.module.css";
 
 /** A click on a tile: an image over the window, or a file's text in a dialog (05 §5). */
@@ -74,31 +75,47 @@ export function AttachmentPreview(props: {
         </figure>
       ) : (
         <div
-          className={styles["dialog"]}
+          className={[
+            styles["dialog"],
+            shown?.kind === "document" && styles["wide"],
+          ]
+            .filter(Boolean)
+            .join(" ")}
           role="dialog"
           aria-modal="true"
           aria-label={item.name}
         >
-          <header>
-            <h2>{item.name}</h2>
-            {close}
-          </header>
-          <p className={styles["about"]}>
-            {[
-              sizeOf(item.size),
-              linesOf(item),
-              "Formatting may be inconsistent from source",
-            ]
-              .filter((part) => part !== undefined)
-              .join(" • ")}
-          </p>
-          {failure}
-          {shown?.kind === "text" && (
+          {shown?.kind === "document" ? (
+            <DocumentPreview
+              item={item}
+              type={shown.type}
+              bytes={shown.bytes}
+              close={close}
+            />
+          ) : (
             <>
-              {/* Text only, whatever the file holds (S10). Focusable, to scroll by keys. */}
-              <pre tabIndex={0}>{shown.text}</pre>
-              {shown.isCut && (
-                <p className={styles["about"]}>Only the start is shown.</p>
+              <header>
+                <h2>{item.name}</h2>
+                {close}
+              </header>
+              <p className={styles["about"]}>
+                {[
+                  sizeOf(item.size),
+                  linesOf(item),
+                  "Formatting may be inconsistent from source",
+                ]
+                  .filter((part) => part !== undefined)
+                  .join(" • ")}
+              </p>
+              {failure}
+              {shown?.kind === "text" && (
+                <>
+                  {/* Text only, whatever the file holds (S10). Focusable, to scroll by keys. */}
+                  <pre tabIndex={0}>{shown.text}</pre>
+                  {shown.isCut && (
+                    <p className={styles["about"]}>Only the start is shown.</p>
+                  )}
+                </>
               )}
             </>
           )}

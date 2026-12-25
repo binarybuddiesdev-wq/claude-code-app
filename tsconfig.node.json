@@ -20,6 +20,7 @@
     "tests/unit/**/*.ts",
     "tests/contract/**/*.ts",
     "tests/fakes/**/*.ts",
+    "tests/support/**/*.ts",
     "scripts/**/*.mjs",
     "electron.vite.config.ts",
     "vitest.config.ts",

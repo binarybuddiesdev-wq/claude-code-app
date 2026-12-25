@@ -13,6 +13,7 @@
     "src/renderer/**/*.tsx",
     "tests/component/**/*.tsx",
     "tests/unit/renderer/**/*.ts",
-    "tests/fakes/fake-api.ts"
+    "tests/fakes/fake-api.ts",
+    "tests/support/**/*.ts"
   ]
 }

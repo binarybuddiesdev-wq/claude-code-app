@@ -6,5 +6,9 @@
     "tsBuildInfoFile": "node_modules/.tsbuild/e2e.tsbuildinfo",
     "types": ["node"]
   },
-  "include": ["tests/e2e/**/*.ts", "playwright.config.ts"]
+  "include": [
+    "tests/e2e/**/*.ts",
+    "tests/support/**/*.ts",
+    "playwright.config.ts"
+  ]
 }
