@@ -401,3 +401,22 @@ test("PowerPoint opens as slides, and + lists the plugin pages (F7, S47)", async
   await page.getByRole("button", { name: "Remove deck.pptx" }).click();
   await pickInstead([sandbox.project]);
 });
+
+test("the + menu lights no row by itself when the pointer leaves it (05 §6)", async ({
+  appPage: page,
+}) => {
+  await page.getByRole("button", { name: "Add files or folder" }).click();
+  const upload = page.getByRole("menuitem", { name: /^Upload/ });
+  const colour = () =>
+    upload.evaluate((row) => getComputedStyle(row).backgroundColor);
+  await page.getByRole("menuitemradio", { name: "Memory" }).hover();
+  await page.mouse.move(5, 300);
+
+  await expect.poll(colour).toBe("rgba(0, 0, 0, 0)");
+
+  // The keyboard still shows where it is.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(colour).not.toBe("rgba(0, 0, 0, 0)");
+  await page.keyboard.press("Escape");
+});

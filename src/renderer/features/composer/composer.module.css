@@ -227,7 +227,7 @@
 }
 
 .attach [role="menu"] button:hover,
-.attach [role="menu"]:not(:hover, :has(~ [role="menu"])) button:focus,
+.attach [role="menu"] button:focus-visible,
 .attach [role="menu"] button[aria-expanded="true"] {
   background: var(--bg-menu-hover);
 }
