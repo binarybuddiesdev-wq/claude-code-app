@@ -14,6 +14,7 @@ import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
 import { err, ok } from "../../src/shared/errors";
 import { CHAT_ID, FakeApi, FOLDER } from "../fakes/fake-api";
+import JSZip from "jszip";
 import { docxFile, pptxFile } from "../support/documents";
 
 // jsdom computes no layout, so nothing ever changes size; e2e checks the following.
@@ -2570,6 +2571,21 @@ describe("previewing a Word or PowerPoint file (F7, S47)", () => {
     expect(dialog.textContent).toMatch(
       /Slide 1 \/ 2First slide.*Slide 2 \/ 2Second slide/,
     );
+  });
+
+  it("reads a slide listed many times only once", async () => {
+    const zip = await JSZip.loadAsync(await pptxFile(["Only once"]));
+    const list = await zip.file("ppt/presentation.xml")?.async("string");
+    zip.file(
+      "ppt/presentation.xml",
+      (list ?? "").replace(/<p:sldId [^>]*\/>/, (id) => id.repeat(300)),
+    );
+    const bytes = await zip.generateAsync({ type: "uint8array" });
+
+    const dialog = await open("kt.pptx", "pptx", bytes);
+
+    await within(dialog).findByText("Only once");
+    expect(dialog.textContent).toContain("Slide 1 / 1");
   });
 
   it("says so when the file cannot be read", async () => {

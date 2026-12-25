@@ -161,8 +161,10 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   not yet sent: an image as an image, a document as S47 says, anything else as plain text.
   The window names it by its id.
 - **S47 MUST** A PDF, Word or PowerPoint file is parsed in the window as untrusted content:
-  only when its first bytes agree with its ending, and, for a zip, only when it says it
-  unpacks to at most 200 MB. Nothing in it runs or is fetched and no link can be followed:
+  only when its first bytes agree with its ending, and, for a zip, only when main has
+  unpacked it, not trusting the sizes it states, to at most 200 MB from a plainly laid out
+  list of entries. A slide is read once however often it is listed, and at most 200,000
+  characters of slide text are shown. Nothing in it runs or is fetched and no link can be followed:
   PDF pages are drawn on a canvas without WebAssembly or a link layer, Word pages in a
   frame that runs no script, with embedded HTML off and link targets removed, PowerPoint
   as text only. The content policy (S3) is not loosened for them.

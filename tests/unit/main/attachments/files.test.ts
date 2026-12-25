@@ -350,14 +350,6 @@ describe("previews (F7, S34)", () => {
 });
 
 describe("document previews (F7, S47)", () => {
-  /** A zip whose list claims this many unpacked bytes. */
-  const claiming = async (size: number) => {
-    const bytes = Buffer.from(await docxFile("x"));
-    const entry = bytes.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
-    bytes.writeUInt32LE(size, entry + 24);
-    return bytes;
-  };
-
   it.each([
     ["a.pdf", "pdf", () => Promise.resolve(pdfFile(1))],
     ["a.DOCX", "docx", () => docxFile("x")],
@@ -377,14 +369,49 @@ describe("document previews (F7, S47)", () => {
     });
   });
 
-  it("refuses a lying ending and a zip that would unpack to too much", async () => {
-    expect(documentType("a.pdf", Buffer.from("plain text"))).toBeUndefined();
-    expect(documentType("a.docx", Buffer.from("plain text"))).toBeUndefined();
-    expect(documentType("a.docx", await claiming(1_000))).toBe("docx");
-    expect(documentType("a.docx", await claiming(300 * MB))).toBeUndefined();
-    // A list that points outside the file.
-    const cut = Buffer.from(await docxFile("x"));
-    cut.writeUInt32LE(cut.length, cut.length - 6);
-    expect(documentType("a.docx", cut)).toBeUndefined();
+  it("refuses an ending its bytes do not bear out", async () => {
+    const text = Buffer.from("plain text");
+
+    expect(await documentType("a.pdf", text)).toBeUndefined();
+    expect(await documentType("a.docx", text)).toBeUndefined();
+  });
+
+  it("measures what a zip really unpacks to, whatever it states", async () => {
+    const zip = Buffer.from(await docxFile("x".repeat(50_000)));
+    const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+    // Every stated size says ten bytes.
+    for (let at = zip.readUInt32LE(end + 16); at < end; at += 1) {
+      if (zip.readUInt32LE(at) === 0x02014b50) zip.writeUInt32LE(10, at + 24);
+    }
+
+    expect(await documentType("a.docx", zip, 100_000)).toBe("docx");
+    expect(await documentType("a.docx", zip, 40_000)).toBeUndefined();
+  });
+
+  it.each([
+    [
+      "counts fewer entries than it lists",
+      (zip: Buffer, end: number) => zip.writeUInt16LE(1, end + 10),
+    ],
+    [
+      "points its list elsewhere",
+      (zip: Buffer, end: number) => zip.writeUInt32LE(0, end + 16),
+    ],
+    [
+      "packs an entry another way",
+      (zip: Buffer, end: number) =>
+        zip.writeUInt16LE(12, zip.readUInt32LE(end + 16) + 10),
+    ],
+  ])("refuses a zip that %s", async (_what, spoil) => {
+    const zip = Buffer.from(await docxFile("x"));
+    spoil(zip, zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])));
+
+    expect(await documentType("a.docx", zip)).toBeUndefined();
+  });
+
+  it("refuses a zip with bytes in front of it", async () => {
+    const zip = Buffer.concat([Buffer.from("junk"), await docxFile("x")]);
+
+    expect(await documentType("a.docx", zip)).toBeUndefined();
   });
 });

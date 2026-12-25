@@ -9,7 +9,11 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { z } from "zod";
-import type { Attachment, AttachmentPreview } from "../../shared/chat";
+import type {
+  Attachment,
+  AttachmentPreview,
+  DocumentType,
+} from "../../shared/chat";
 import { err, ok, type Result } from "../../shared/errors";
 import type {
   Attachments,
@@ -34,6 +38,7 @@ interface Staged {
   readonly info: Attachment;
   readonly bytes: Uint8Array;
   readonly mediaType: ImageType | undefined;
+  readonly documentType: DocumentType | undefined;
 }
 
 const tooLarge = () =>
@@ -49,11 +54,6 @@ const NOT_IN_LINES = /\.(?:csv|tsv|pdf)$/i;
 
 // Enough to read; more would only slow the window down.
 const MAX_PREVIEW_CHARACTERS = 200_000;
-
-/** A document the window draws, or bytes that read as text. */
-const canPreview = (name: string, bytes: Uint8Array) =>
-  documentType(name, bytes) !== undefined ||
-  (!/\.(?:pdf|docx|pptx)$/i.test(name) && !bytes.includes(0));
 
 function countedLines(name: string, bytes: Uint8Array): { lines?: number } {
   if (NOT_IN_LINES.test(name) || bytes.includes(0)) return {};
@@ -94,6 +94,11 @@ export class FileAttachments implements Attachments {
       if (pixels === undefined) return badType();
       if (pixels > MAX_PIXELS) return tooLarge();
     }
+    const type = await documentType(name, bytes);
+    // A document the window draws, or bytes that read as text.
+    const canPreview =
+      type !== undefined ||
+      (!/\.(?:pdf|docx|pptx)$/i.test(name) && !bytes.includes(0));
     const info: Attachment = {
       attachmentId: crypto.randomUUID(),
       name,
@@ -102,7 +107,7 @@ export class FileAttachments implements Attachments {
         ? {
             kind: "file",
             ...countedLines(name, bytes),
-            ...(canPreview(name, bytes) ? { isPreviewable: true } : {}),
+            ...(canPreview ? { isPreviewable: true } : {}),
           }
         : {
             kind: "image",
@@ -110,7 +115,12 @@ export class FileAttachments implements Attachments {
             isPreviewable: true,
           }),
     };
-    this.staged.set(info.attachmentId, { info, bytes, mediaType });
+    this.staged.set(info.attachmentId, {
+      info,
+      bytes,
+      mediaType,
+      documentType: type,
+    });
     return ok(info);
   }
 
@@ -119,12 +129,11 @@ export class FileAttachments implements Attachments {
     if (found?.info.isPreviewable !== true) {
       return err("NOT_FOUND", "There is no preview of this file");
     }
-    const { bytes, mediaType } = found;
+    const { bytes, mediaType, documentType: type } = found;
     if (mediaType !== undefined) {
       const data = Buffer.from(bytes).toString("base64");
       return ok({ kind: "image", url: `data:${mediaType};base64,${data}` });
     }
-    const type = documentType(found.info.name, bytes);
     if (type !== undefined) return ok({ kind: "document", type, bytes });
     const text = new TextDecoder().decode(bytes);
     return ok({

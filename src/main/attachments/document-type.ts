@@ -1,47 +1,84 @@
+import { promisify } from "node:util";
+import { inflateRaw } from "node:zlib";
 import type { DocumentType } from "../../shared/chat";
 
 // A small zip can unpack to gigabytes, which the window would then have to hold.
 const MAX_UNPACKED_BYTES = 200 * 1024 * 1024;
-const END_RECORD = 0x06054b50;
+const MAX_ENTRIES = 10_000;
+const END_RECORD = Buffer.from([0x50, 0x4b, 0x05, 0x06]);
 const ENTRY = 0x02014b50;
+const STORED = 0;
+const DEFLATED = 8;
 
-/** What the zip's own list says it unpacks to; undefined for anything else. */
-function unpackedSize(bytes: Uint8Array): number | undefined {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  // The end record is 22 bytes, followed by a comment of at most 65535.
-  const first = Math.max(0, bytes.length - 22 - 0xffff);
-  let end = bytes.length - 22;
-  while (end >= first && view.getUint32(end, true) !== END_RECORD) end -= 1;
-  if (end < first) return undefined;
-  const count = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
-  let total = 0;
-  for (let index = 0; index < count; index += 1) {
-    if (at + 46 > bytes.length || view.getUint32(at, true) !== ENTRY) {
-      return undefined;
-    }
-    total += view.getUint32(at + 24, true);
+const inflate = promisify(inflateRaw);
+
+/** Where each entry's packed bytes are, or undefined for any zip not laid out plainly. */
+function entriesOf(zip: Buffer) {
+  const end = zip.lastIndexOf(END_RECORD);
+  if (end < 0 || end + 22 > zip.length) return undefined;
+  const count = zip.readUInt16LE(end + 10);
+  const size = zip.readUInt32LE(end + 12);
+  let at = zip.readUInt32LE(end + 16);
+  // Bytes in front, or a zip64 marker, and the library would read another list.
+  if (count > MAX_ENTRIES || at + size !== end) return undefined;
+  const entries: { method: number; packed: Buffer }[] = [];
+  // To the end of the list, as the library reads it, whatever the count claims.
+  while (at < end) {
+    if (at + 46 > end || zip.readUInt32LE(at) !== ENTRY) return undefined;
+    const packedSize = zip.readUInt32LE(at + 20);
+    const local = zip.readUInt32LE(at + 42);
+    if (local + 30 > zip.length) return undefined;
+    const start =
+      local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+    if (start + packedSize > zip.length) return undefined;
+    entries.push({
+      method: zip.readUInt16LE(at + 10),
+      packed: zip.subarray(start, start + packedSize),
+    });
     at +=
       46 +
-      view.getUint16(at + 28, true) +
-      view.getUint16(at + 30, true) +
-      view.getUint16(at + 32, true);
+      zip.readUInt16LE(at + 28) +
+      zip.readUInt16LE(at + 30) +
+      zip.readUInt16LE(at + 32);
   }
-  return total;
+  return entries.length === count ? entries : undefined;
 }
 
-/** A document the window can draw: its ending and its first bytes must agree (S47). */
-export function documentType(
+/** Unpacks and throws away, since the sizes a zip states need not be true. */
+async function unpacksWithin(zip: Buffer, limit: number): Promise<boolean> {
+  const entries = entriesOf(zip);
+  if (entries === undefined) return false;
+  let left = limit;
+  for (const { method, packed } of entries) {
+    if (method === STORED) left -= packed.length;
+    else if (method !== DEFLATED) return false;
+    else {
+      try {
+        // It stops at the budget instead of filling memory first.
+        const whole = await inflate(packed, {
+          maxOutputLength: Math.max(left, 1),
+        });
+        left -= whole.length;
+      } catch {
+        return false;
+      }
+    }
+    if (left < 0) return false;
+  }
+  return true;
+}
+
+/** A document the window can draw: its ending and its bytes must agree (S47). */
+export async function documentType(
   name: string,
   bytes: Uint8Array,
-): DocumentType | undefined {
+  limit = MAX_UNPACKED_BYTES,
+): Promise<DocumentType | undefined> {
   const type = /\.(pdf|docx|pptx)$/i.exec(name)?.[1]?.toLowerCase();
+  const file = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (type === "pdf") {
-    return Buffer.from(bytes.subarray(0, 5)).toString() === "%PDF-"
-      ? "pdf"
-      : undefined;
+    return file.subarray(0, 5).toString() === "%PDF-" ? "pdf" : undefined;
   }
   if (type !== "docx" && type !== "pptx") return undefined;
-  const size = unpackedSize(bytes);
-  return size !== undefined && size <= MAX_UNPACKED_BYTES ? type : undefined;
+  return (await unpacksWithin(file, limit)) ? type : undefined;
 }
