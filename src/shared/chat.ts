@@ -74,10 +74,15 @@ export const AttachmentSchema = z.object({
   name: z.string(),
   kind: z.enum(["image", "file"]),
   size: z.number(),
+  /** For a text file, shown on its tile. */
+  lines: z.number().optional(),
   /** A data URL, for images. */
   thumbnail: z.string().optional(),
 });
 export type Attachment = z.infer<typeof AttachmentSchema>;
+
+const RetrySchema = z.object({ attempt: z.number(), of: z.number() });
+export type Retry = z.infer<typeof RetrySchema>;
 
 const ScriptsSchema = z
   .object({ done: z.number(), total: z.number() })
@@ -153,6 +158,8 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
     ]),
     /** While starting: how far the start-up scripts of the user's plugins are. */
     scripts: ScriptsSchema.optional(),
+    /** Claude could not be reached and Claude Code is trying again. */
+    retry: RetrySchema.optional(),
   }),
   z.object({
     kind: z.literal("notice"),

@@ -1,14 +1,66 @@
 import type { Attachment } from "../../../shared/chat";
 import styles from "./attachments.module.css";
 
+/** As the desktop app writes it: "30 bytes", "21.9 kB", "5.6 MB". */
 const size = (bytes: number) =>
-  bytes < 1024
-    ? `${String(bytes)} B`
-    : bytes < 1024 * 1024
-      ? `${String(Math.round(bytes / 1024))} KB`
-      : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  bytes < 1000
+    ? `${String(bytes)} ${bytes === 1 ? "byte" : "bytes"}`
+    : bytes < 1_000_000
+      ? `${(bytes / 1000).toFixed(1)} kB`
+      : `${(bytes / 1_000_000).toFixed(1)} MB`;
 
-/** Attached files: thumbnails for images, chips for the rest (05 §5). */
+const detail = ({ lines, size: bytes }: Attachment) =>
+  lines === undefined
+    ? size(bytes)
+    : `${String(lines)} ${lines === 1 ? "line" : "lines"}`;
+
+/** The drawing on a file's page, by its ending. */
+const GLYPHS = {
+  text: "M2 2h20M2 7h20M2 12h20M2 17h12",
+  code: "M2 2h8M7 7h13M7 12h10M2 17h8",
+  table: "M2 2h20v16H2zM2 7h20M2 12h20M9 2v16M16 2v16",
+  slides: "M2 2h20v13H2zM6 7h12M6 11h8",
+};
+const GLYPH_OF: Readonly<Record<string, keyof typeof GLYPHS>> = {
+  csv: "table",
+  tsv: "table",
+  xls: "table",
+  xlsx: "table",
+  ppt: "slides",
+  pptx: "slides",
+  html: "code",
+  css: "code",
+  js: "code",
+  jsx: "code",
+  ts: "code",
+  tsx: "code",
+  json: "code",
+  py: "code",
+  cs: "code",
+  java: "code",
+  sql: "code",
+  xml: "code",
+  yaml: "code",
+  yml: "code",
+};
+
+/** The end of a long name that stays in sight when its tile cuts the middle. */
+const TAIL = 7;
+
+function parts(name: string) {
+  const dot = name.lastIndexOf(".");
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const ending = dot > 0 ? name.slice(dot + 1) : "";
+  const at = stem.length > TAIL * 2 ? stem.length - TAIL : stem.length;
+  return {
+    head: stem.slice(0, at),
+    tail: stem.slice(at),
+    kind: ending === "" ? "FILE" : ending.slice(0, 4).toUpperCase(),
+    glyph: GLYPHS[GLYPH_OF[ending.toLowerCase()] ?? "text"],
+  };
+}
+
+/** Attached files as tiles: a picture for images, a page for the rest (05 §5). */
 export function Attachments(props: {
   readonly items: readonly Attachment[];
   /** Absent in a sent message. */
@@ -17,29 +69,48 @@ export function Attachments(props: {
   const { items, onRemove } = props;
   return (
     <ul className={styles["list"]} aria-label="Attachments">
-      {items.map((item) => (
-        <li key={item.attachmentId} className={styles["chip"]}>
-          {item.thumbnail === undefined ? (
-            <>
-              <span className={styles["name"]}>{item.name}</span>
-              <span className={styles["size"]}>{size(item.size)}</span>
-            </>
-          ) : (
-            <img src={item.thumbnail} alt={item.name} title={item.name} />
-          )}
-          {onRemove !== undefined && (
-            <button
-              type="button"
-              aria-label={`Remove ${item.name}`}
-              onClick={() => {
-                onRemove(item.attachmentId);
-              }}
-            >
-              ×
-            </button>
-          )}
-        </li>
-      ))}
+      {items.map((item) => {
+        const { head, tail, kind, glyph } = parts(item.name);
+        return (
+          <li
+            key={item.attachmentId}
+            className={styles["tile"]}
+            title={item.name}
+          >
+            {item.thumbnail === undefined ? (
+              <span className={styles["file"]}>
+                <span className={styles["page"]}>
+                  <svg viewBox="0 0 24 20" aria-hidden="true">
+                    <path d={glyph} />
+                  </svg>
+                  {kind}
+                </span>
+                <span className={styles["text"]}>
+                  <span className={styles["name"]}>
+                    <span className={styles["head"]}>{head}</span>
+                    <span>{tail}</span>
+                  </span>
+                  <span className={styles["detail"]}>{detail(item)}</span>
+                </span>
+              </span>
+            ) : (
+              <img src={item.thumbnail} alt={item.name} />
+            )}
+            {onRemove !== undefined && (
+              <button
+                type="button"
+                className={styles["remove"]}
+                aria-label={`Remove ${item.name}`}
+                onClick={() => {
+                  onRemove(item.attachmentId);
+                }}
+              >
+                ×
+              </button>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

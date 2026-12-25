@@ -30,6 +30,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const items = useSelector(store, (state) => state.chat.items);
   const status = useSelector(store, (state) => state.chat.status);
   const scripts = useSelector(store, (state) => state.chat.scripts);
+  const retry = useSelector(store, (state) => state.chat.retry);
   const folder = useSelector(store, (state) => state.folder);
   const recent = useSelector(store, (state) => state.recent);
   const folderError = useSelector(store, (state) => state.folderError);
@@ -163,6 +164,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         items={items}
         status={status}
         scripts={scripts}
+        retry={retry}
         onOpenLink={store.openLink}
         onRetry={store.retry}
         onEdit={store.editMessage}

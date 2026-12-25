@@ -1,5 +1,11 @@
 import type { ApprovalDecision } from "../../../shared/chat";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { Item } from "../../stores/apply-event";
 import styles from "./approvals.module.css";
 import { FileChange, type ReadFile } from "./FileChange";
@@ -51,6 +57,8 @@ export function ApprovalCard(props: {
   readonly isActive: boolean;
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
   readonly readFile: ReadFile;
+  /** A plan is prose, so the chat formats it as it formats a reply. */
+  readonly renderMarkdown: (text: string) => ReactNode;
 }) {
   const { requestId, toolName, input, decision } = props.item;
   const { isActive } = props;
@@ -122,7 +130,11 @@ export function ApprovalCard(props: {
     >
       <strong>{title}</strong>
       {/* S25: whole and unshortened. */}
-      {fileTool === undefined ? (
+      {toolName === "ExitPlanMode" && typeof input["plan"] === "string" ? (
+        <div className={styles["plan"]}>
+          {props.renderMarkdown(visible(input["plan"]))}
+        </div>
+      ) : fileTool === undefined ? (
         main.map(
           (key) =>
             key in input && (

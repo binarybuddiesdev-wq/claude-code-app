@@ -2,6 +2,7 @@ import type {
   Attachment,
   ChatEvent,
   ChatStatus,
+  Retry,
   Scripts,
 } from "../../shared/chat";
 import type { AppErrorCode } from "../../shared/errors";
@@ -57,6 +58,8 @@ export interface ChatView {
   readonly status: ChatStatus;
   /** The start-up scripts being waited for (F3). */
   readonly scripts?: Scripts | undefined;
+  /** Claude could not be reached; the try under way (F3). */
+  readonly retry?: Retry | undefined;
   readonly lastUserText: string;
 }
 
@@ -152,7 +155,12 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
     case "assistant_text":
       return write(view, event.messageId, () => event.text, false, event.at);
     case "status":
-      return { ...view, status: event.status, scripts: event.scripts };
+      return {
+        ...view,
+        status: event.status,
+        scripts: event.scripts,
+        retry: event.retry,
+      };
     case "turn_end":
       return endTurn(view, event);
     case "notice":

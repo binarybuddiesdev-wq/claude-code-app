@@ -174,6 +174,7 @@ Seen in testing. Ignore every field not listed.
 | `system` / `init` | Start of every turn (not only the first) | `session_id`, `model`, `permissionMode`, `cwd`, `claude_code_version`, `slash_commands` |
 | `system` / `status` | State changes | `status` (e.g. `requesting`) |
 | `system` / `hook_started`, `hook_response` | A start-up script (hook) of a plugin or the user began, or ended | `hook_event`; only `SessionStart` was seen without `--include-hook-events` |
+| `system` / `api_retry` | A request to the API failed and will be sent again (**2.1.358**, seen with no connection: 10 tries over about 3 minutes) | `attempt`, `max_retries`; `error_status` is null without a connection |
 | `system` / `thinking_tokens` | While thinking | `estimated_tokens` |
 | `stream_event` | Partial output | `event` (see §6), `parent_tool_use_id` |
 | `assistant` | A complete assistant message | `message.id`, `message.model`, `message.content[]` (blocks: `text`, `thinking`, `tool_use` with `id`, `name`, `input`), `parent_tool_use_id` |

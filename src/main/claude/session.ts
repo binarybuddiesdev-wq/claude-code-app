@@ -56,6 +56,7 @@ export class Session implements ChatSession {
   private readonly pending = new Map<string, Ask>();
   private readonly deniedCalls = new Set<string>();
   private status: ChatStatus = "idle";
+  private isRetrying = false;
   private messageId = "";
   private stderr = "";
   private hasSeenInit = false;
@@ -234,6 +235,16 @@ export class Session implements ChatSession {
           : { ...this.scripts, total: this.scripts.total + 1 };
         this.reportScripts();
         break;
+      case "retry": {
+        const { attempt, of } = message;
+        this.isRetrying = true;
+        this.emit({
+          kind: "status",
+          status: this.status,
+          retry: { attempt, of },
+        });
+        break;
+      }
       case "answer_complete":
         this.setStatus("finishing");
         break;
@@ -443,7 +454,9 @@ export class Session implements ChatSession {
   }
 
   private setStatus(status: ChatStatus): void {
-    if (status === this.status) return;
+    // The same status again takes the retry line away.
+    if (status === this.status && !this.isRetrying) return;
+    this.isRetrying = false;
     this.status = status;
     this.emit({ kind: "status", status });
   }

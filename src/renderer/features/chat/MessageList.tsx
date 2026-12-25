@@ -5,7 +5,7 @@ import type { Preferences } from "../../../shared/preferences";
 import type { ReadFile } from "../approvals/FileChange";
 import type { ApprovalDecision } from "../../../shared/chat";
 import { useEffect, useRef, useState } from "react";
-import type { ChatStatus, Scripts } from "../../../shared/chat";
+import type { ChatStatus, Retry, Scripts } from "../../../shared/chat";
 import type { Item } from "../../stores/apply-event";
 import type { Copy } from "../../ui/CopyButton";
 import { Icon } from "../../ui/icons";
@@ -20,6 +20,7 @@ export function MessageList(props: {
   readonly items: readonly Item[];
   readonly status: ChatStatus;
   readonly scripts?: Scripts | undefined;
+  readonly retry?: Retry | undefined;
   readonly onOpenLink: (url: string) => void;
   readonly onRetry: () => void;
   readonly onEdit: (text: string) => void;
@@ -143,6 +144,7 @@ export function MessageList(props: {
           status={props.status}
           last={shown.at(-1)}
           scripts={props.scripts}
+          retry={props.retry}
         />
       </div>
       <Announcer items={props.items} />

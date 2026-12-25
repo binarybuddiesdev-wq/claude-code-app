@@ -211,6 +211,36 @@ describe("Session events", () => {
     });
   });
 
+  it("says which try it is on when Claude cannot be reached, until it answers (F3)", () => {
+    const { session, cli, events } = setup();
+    session.send(hello);
+    cli().say(INIT);
+    const fail = (attempt: number) => {
+      cli().say({
+        type: "system",
+        subtype: "api_retry",
+        attempt,
+        max_retries: 10,
+        retry_delay_ms: 583,
+        error_status: null,
+        error: "unknown",
+      });
+    };
+    fail(1);
+    fail(2);
+    cli().say({ type: "system", subtype: "thinking_tokens" });
+
+    const tries = events.flatMap((event) =>
+      event.kind === "status" ? [[event.status, event.retry?.attempt]] : [],
+    );
+    expect(tries).toEqual([
+      ["starting", undefined],
+      ["starting", 1],
+      ["starting", 2],
+      ["thinking", undefined],
+    ]);
+  });
+
   it("says how far the start-up scripts are, also those before the message (F3)", () => {
     const { session, cli, events } = setup();
     const script = (subtype: string, event = "SessionStart") => {

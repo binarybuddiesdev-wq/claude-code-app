@@ -6,10 +6,10 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 
 ## 1. Chat, first
 
-1. **Finish trying it out.** Not tried yet with the real Claude Code: continuing a chat after
-   the app is closed and opened, images and files, plan mode from start to end, Accept edits,
-   two chats working at once, a lost internet connection, the usage limit being reached, a
-   very long chat, sub-agents.
+1. **Attached files, the rest of the desktop app's behaviour.** A click on a tile opens a
+   preview there (image full window; text and code with size and line count; PDF, DOCX and
+   PPTX as pages). A PDF tile shows its first page and "2 pages". Not built here and not in
+   the spec: the owner decides first. Also not looked at: how a sent message shows its files.
 2. **Waiting before and after each message.** What is left of the wait is the user's plugins:
    about 11 of 14 s at the start, and 3 to 6 s after each reply. Find which plugins take the
    time and show it, so the user can decide to turn one off. The app must not skip them.
@@ -35,6 +35,10 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 
 ## 3. Known faults and rough edges
 
+- The usage limit being reached has not been seen with the real Claude Code; it cannot be
+  caused on purpose.
+- With Accept edits, `node --version` ran without a card. Find out which read-only commands
+  Claude Code allows by itself.
 - The file and folder dialogs belong to no window, so they can open behind the app.
 - Every window is titled "Claude Code App", also a chat's own window.
 - At 200% zoom with the sidebar opened again, the main page scrolls sideways.

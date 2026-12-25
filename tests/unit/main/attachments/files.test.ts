@@ -118,6 +118,22 @@ describe("attachments (F7, S31 to S33)", () => {
   });
 
   it.each([
+    ["n.txt", "one\n", 1],
+    ["n.md", "a\nb\nc", 3],
+    ["empty.txt", "", 0],
+    ["n.csv", "a,b\n", undefined],
+    ["n.pdf", "%PDF-1.4\n", undefined],
+    ["n.bin", "a\0b", undefined],
+  ])(
+    "counts the lines of %s, only if it is text",
+    async (name, text, lines) => {
+      const added = await attachments().add(file(name, text));
+
+      expect(added.ok && added.value.lines).toBe(lines);
+    },
+  );
+
+  it.each([
     ["a text file renamed to .png", "a.png", "text", "ATTACHMENT_BAD_TYPE"],
     [
       "an image over 5 MB",

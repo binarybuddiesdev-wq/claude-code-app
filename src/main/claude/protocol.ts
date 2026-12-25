@@ -22,6 +22,8 @@ export type CliMessage =
   /** A start-up script of a plugin or the user began, or ended. */
   | { readonly kind: "startup_script"; readonly isDone: boolean }
   | { readonly kind: "answer_complete" }
+  /** A request failed and is being sent again. */
+  | { readonly kind: "retry"; readonly attempt: number; readonly of: number }
   | { readonly kind: "mode"; readonly mode: PermissionMode }
   | { readonly kind: "thinking" }
   | { readonly kind: "message_start"; readonly messageId: string }
@@ -104,6 +106,7 @@ const User = z.object({
   }),
 });
 const Hook = z.object({ hook_event: z.literal("SessionStart") });
+const ApiRetry = z.object({ attempt: z.number(), max_retries: z.number() });
 const StreamEvent = z.object({
   event: z.discriminatedUnion("type", [
     z.object({
@@ -238,6 +241,13 @@ function parseSystem(subtype: string | undefined, json: unknown): CliMessage {
     return { kind: "startup_script", isDone: subtype === "hook_response" };
   }
   if (subtype === "thinking_tokens") return { kind: "thinking" };
+  if (subtype === "api_retry") {
+    const retry = ApiRetry.safeParse(json);
+    if (retry.success) {
+      const { attempt, max_retries: of } = retry.data;
+      return { kind: "retry", attempt, of };
+    }
+  }
   return ignored(`system/${subtype ?? ""}`);
 }
 

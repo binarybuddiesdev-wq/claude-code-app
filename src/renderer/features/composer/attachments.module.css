@@ -1,38 +1,164 @@
+/* One row that scrolls, as the desktop app's. The top padding holds the remove button. */
 .list {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
-  align-items: flex-end;
   width: 100%;
-  margin: 0;
-  padding: 0;
+  padding: 6px 6px 12px 0;
+  /* Sits nearer the box's edge than the text, as the desktop app's does. */
+  margin: -12px 0 0 -4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
   list-style: none;
 }
 
-.chip {
+.tile {
+  position: relative;
+  flex: none;
+  height: 64px;
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+}
+
+.tile img {
+  display: block;
+  min-width: 64px;
+  max-width: 96px;
+  height: 64px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.file {
   display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  padding: 4px 8px;
+  gap: 10px;
+  max-width: 240px;
+  height: 100%;
+  padding: 8px 16px 8px 8px;
+}
+
+.page {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 38px;
+  height: 48px;
+  padding: 6px 6px 3px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: 13px;
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 600;
 }
 
-.chip img {
-  display: block;
-  max-width: 240px;
-  max-height: 120px;
-  border-radius: var(--radius-sm);
+.page svg {
+  width: 24px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  opacity: 0.5;
 }
 
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* The middle of a long name is cut: the head gives way, the tail stays. */
 .name {
+  display: flex;
+  font-size: 14px;
+  white-space: pre;
+}
+
+.head {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.size {
+.detail {
   color: var(--text-muted);
+  font-size: 12px;
+}
+
+.remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  background: var(--bg-input);
+  opacity: 0;
+}
+
+.tile:hover .remove,
+.tile:focus-within .remove {
+  opacity: 1;
+}
+
+/* It is not clipped when the list scrolls, and stays readable on the accent ring. */
+.tile .remove:hover {
+  background: var(--bg-active);
+}
+
+/* An edge fades while files are hidden past it. Without overflow the scroll timeline is
+   inactive, so nothing fades. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0;
+}
+
+.list {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black var(--fade-start),
+    black calc(100% - var(--fade-end)),
+    transparent
+  );
+  animation:
+    fade-start linear,
+    fade-end linear;
+  /* Any length will do: the scroll position drives it. At 0s it jumps to the end. */
+  animation-duration: 1ms;
+  animation-timeline: scroll(self inline);
+}
+
+@keyframes fade-start {
+  from {
+    --fade-start: 0;
+  }
+
+  10%,
+  to {
+    --fade-start: 32px;
+  }
+}
+
+@keyframes fade-end {
+  from,
+  90% {
+    --fade-end: 32px;
+  }
+
+  to {
+    --fade-end: 0;
+  }
 }

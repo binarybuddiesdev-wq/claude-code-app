@@ -1,4 +1,4 @@
-import type { ChatStatus, Scripts } from "../../../shared/chat";
+import type { ChatStatus, Retry, Scripts } from "../../../shared/chat";
 import type { Item } from "../../stores/apply-event";
 import styles from "./chat.module.css";
 
@@ -6,9 +6,13 @@ function label(
   status: ChatStatus,
   last: Item | undefined,
   scripts: Scripts | undefined,
+  retry: Retry | undefined,
 ): string {
   if (status === "idle") return "";
   if (status === "waiting_approval") return "Waiting for your approval";
+  if (retry !== undefined) {
+    return `Can’t get an answer from Claude. Retrying, attempt ${String(retry.attempt)} of ${String(retry.of)}…`;
+  }
   // Text arriving is its own sign of life.
   if (last?.kind === "assistant" && last.isStreaming) return "";
   if (status === "finishing") return "Finishing…";
@@ -26,7 +30,8 @@ export function Working(props: {
   readonly status: ChatStatus;
   readonly last: Item | undefined;
   readonly scripts?: Scripts | undefined;
+  readonly retry?: Retry | undefined;
 }) {
-  const text = label(props.status, props.last, props.scripts);
+  const text = label(props.status, props.last, props.scripts, props.retry);
   return text === "" ? null : <div className={styles["working"]}>{text}</div>;
 }

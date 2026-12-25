@@ -16,17 +16,19 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 
 - Phases 0 to 8 are built, and of Phase 8b the sections (F32). Only phases 0 and 1 are known
   to be accepted by the reviewer. No release yet.
-- The last work was the chat, tried with the real Claude Code 2.1.358: quicker start, steps in
-  plain words with diffs, messages written ahead (F35), Stop while starting, a reason given
-  with Deny.
+- The chat has been tried with the real Claude Code 2.1.358: resume after a restart, an
+  image and a text file, plan mode, Accept edits, two chats, a sub-agent, no connection, and
+  a synthetic chat of 2,000 messages. It led to the retry line and the formatted plan card.
+- Attachment tiles match the desktop app's (captures in
+  `docs/reference/screenshots/attachments/`), without its click previews and PDF page image.
 - Git hooks in `.githooks/` now refuse commits and pushes that leave documents behind
   (`CLAUDE.md` rule 15). On a clone that has not run `pnpm install` since, run it once.
 - Nothing is half done.
 
 ## Next
 
-The first item of `docs/NEXT.md`: finish trying the chat with the real Claude Code. The owner
-wants the chat right before anything else.
+The first item of `docs/NEXT.md`: ask the owner whether attachments get previews. The
+owner wants the chat right before anything else.
 
 ## How the owner wants it done
 

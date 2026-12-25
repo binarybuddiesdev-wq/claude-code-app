@@ -105,6 +105,7 @@ Each feature has an ID used by the plan and the checks.
   can take many seconds. "Starting…" says so, with how many of them are done.
 - Once the answer is complete and only the plugins' closing scripts still run, the chat says
   "Finishing…".
+- When Claude cannot be reached the chat says so and which try Claude Code is on.
 
 ### F4 · Approvals
 - When Claude Code asks for permission, the conversation shows an approval card and the
@@ -146,7 +147,7 @@ stays visible, marked as stopped.
   path is given to Claude, which reads it with its own tools.
 - Up to 10 attachments per message. Over-limit or unreadable files are rejected with a
   clear message before sending.
-- Attachments appear as removable chips above the input before sending.
+- Attachments appear as removable tiles at the top of the input before sending (05 §5).
 
 ### F8 · Chat history
 - The left sidebar lists the app's chats, newest first: pinned ones under "Pinned",

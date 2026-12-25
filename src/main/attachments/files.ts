@@ -43,6 +43,17 @@ const badType = () => err("ATTACHMENT_BAD_TYPE", "The file cannot be attached");
 const isSecret = (name: string) =>
   name.toLowerCase().startsWith(".credentials.json");
 
+/** Shown with their size instead: tables, and documents that are not read as lines. */
+const NOT_IN_LINES = /\.(?:csv|tsv|pdf)$/i;
+
+function countedLines(name: string, bytes: Uint8Array): { lines?: number } {
+  if (NOT_IN_LINES.test(name) || bytes.includes(0)) return {};
+  let lines = 0;
+  for (const byte of bytes) if (byte === 10) lines += 1;
+  const isOpenEnded = bytes.length > 0 && bytes.at(-1) !== 10;
+  return { lines: isOpenEnded ? lines + 1 : lines };
+}
+
 /**
  * shortcut: chosen files wait in memory (at most ten, 20 MB each) until sent;
  * stage them on disk if that weighs too much.
@@ -79,7 +90,7 @@ export class FileAttachments implements Attachments {
       name,
       size: bytes.length,
       ...(mediaType === undefined
-        ? { kind: "file" }
+        ? { kind: "file", ...countedLines(name, bytes) }
         : { kind: "image", thumbnail: this.thumbnail(bytes, mediaType) }),
     };
     this.staged.set(info.attachmentId, { info, bytes, mediaType });

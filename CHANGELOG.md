@@ -21,10 +21,14 @@ released yet.
 
 ### Fixed
 
+- With no connection the chat says so and which try it is on, instead of "Starting…".
+- A plan to approve is shown formatted, not as raw Markdown.
 - Showing Claude Code's settings opens the file under `CLAUDE_CONFIG_DIR` when that is set.
 
 ### Changed
 
+- Attached files are tiles as in the desktop app: a drawing per file type, the line count or
+  size, and one row that scrolls.
 - The first reply comes much sooner: the app starts no other Claude Code process while a
   chat is starting, and "New" finds one ready after a reply.
 - Steps read in plain words, an edit opens as a diff, and a finished run of steps folds

@@ -20,11 +20,11 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | F1 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | F2 | ui, chat, reducer, `reveal` (typing effect), `renderer/drafts` and e2e `drafts` (unsent text) |
 | F4 | ui, chat, reducer, svc, `diff-rows`, `claude/session` (`always-allow`) |
-| F3 | component (rows, diff, long output, folding, start-up and closing scripts), reducer, `claude/session` (script counts, finishing) |
+| F3 | component (rows, diff, long output, folding, start-up and closing scripts), reducer, `claude/session` (script counts, finishing, retries), component (retry line, plan as Markdown) |
 | F5 | ui, svc, `store/settings-store`, channels, args, session |
 | F10 | ui, svc, `store/settings-store`, channels, args |
 | F6 | ui, chat, reducer, bridge `session`, contract |
-| F7 | `attachments/files`, `claude/session`, svc, channels, ui |
+| F7 | component `attachments` (tiles), `attachments/files`, `claude/session`, svc, channels, ui |
 | F8, F9 | `store/chat-store`, svc (`ChatService`, `ChatHistory`), channels, ui, `renderer/chat-groups` |
 | F11 | `store/settings-store`, channels, ui |
 | F12 | ui, chat (missing install), svc |

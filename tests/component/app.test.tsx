@@ -1172,7 +1172,7 @@ describe("plan mode (F5)", () => {
     expect(button("Plan")).toBeDefined();
   });
 
-  it("shows the plan to approve as text, and what approving does", async () => {
+  it("shows the plan to approve as Markdown, and what approving does", async () => {
     const { emit } = await chatting();
 
     emit({
@@ -1180,13 +1180,37 @@ describe("plan mode (F5)", () => {
       requestId: "r1",
       toolUseId: "t1",
       toolName: "ExitPlanMode",
-      input: { plan: "1. Create hello.txt", planFilePath: "C:\\p.md" },
+      input: {
+        plan: "1. **Create** `hello.txt` <b>now</b>\u202E",
+        planFilePath: "C:\\p.md",
+      },
       canAlwaysAllow: false,
     });
 
     const card = screen.getByRole("group", { name: /carry out this plan/ });
-    expect(card.textContent).toContain("1. Create hello.txt");
+    // Formatted; HTML stays text (S10) and a direction override shows (S25).
+    expect(card.textContent).toContain("Create hello.txt <b>now</b>\\u{202E}");
+    expect(card.querySelector("strong + ol, ol strong")).not.toBeNull();
+    expect(card.querySelector("b")).toBeNull();
     expect(card.textContent).toContain("Manual");
+  });
+});
+
+describe("no connection (F3)", () => {
+  it("says that it is retrying, and which try it is", async () => {
+    const { emit } = await chatting();
+
+    emit({
+      kind: "status",
+      status: "starting",
+      retry: { attempt: 3, of: 10 },
+    });
+
+    expect(
+      screen.getByText(
+        "Can’t get an answer from Claude. Retrying, attempt 3 of 10…",
+      ),
+    ).toBeDefined();
   });
 });
 
@@ -1363,14 +1387,14 @@ describe("attachments (F7)", () => {
   };
   const ID = "33333333-3333-4333-8333-333333333333";
 
-  it("shows a chosen file as a chip that can be removed", async () => {
+  it("shows a chosen file as a tile that can be removed", async () => {
     const { user, api } = await open();
 
     await attach();
 
-    expect(screen.getByText("notes.txt")).toBeDefined();
+    expect(screen.getByText("notes")).toBeDefined();
     await user.click(button("Remove notes.txt"));
-    expect(screen.queryByText("notes.txt")).toBeNull();
+    expect(screen.queryByText("notes")).toBeNull();
     expect(api.calls).toContain(`attachments.remove ${ID}`);
   });
 
@@ -1438,7 +1462,7 @@ describe("attachments (F7)", () => {
 
     const log = screen.getByRole("log");
     expect(screen.getByRole("img", { name: "cat.png" })).toBeDefined();
-    expect(log.textContent).toContain("log.txt2 KB");
+    expect(log.textContent).toContain("TXTlog2.0 kB");
   });
 });
 
