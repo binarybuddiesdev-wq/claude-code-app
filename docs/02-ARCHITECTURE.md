@@ -31,6 +31,7 @@ Revisit when it does.
 | Styling | Plain CSS with CSS variables for design tokens, CSS modules per component |
 | Markdown | react-markdown + remark-gfm (no `rehype-raw`) |
 | Code highlighting | highlight.js, languages loaded on demand |
+| File previews | pdfjs-dist (PDF), docx-preview (Word), jszip (slide text), each loaded on first use; bundled, so dev dependencies |
 | Diff | `diff` package for line diffs, rendered by an own component |
 | Validation | zod |
 | Tests | Vitest (unit, contract), Playwright for Electron (end to end) |
