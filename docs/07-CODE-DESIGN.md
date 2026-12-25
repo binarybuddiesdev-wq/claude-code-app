@@ -123,71 +123,19 @@ neither may leak into the other projects.
 
 ## 4. Ports (interfaces in `main/ports.ts`)
 
-Signatures show intent; exact parameter types come from `shared/`. All async functions
-that can fail in an expected way return `Promise<Result<T>>` (§6).
+`src/main/ports.ts` holds the signatures and each method's contract; they are not repeated
+here. All async functions that can fail in an expected way return `Promise<Result<T>>` (§6).
 
-```ts
-interface ClaudeLocator {
-  locate(): Promise<Result<{ path: string; version: string }>>;
-}
-
-/** One running claude.exe. Knows bytes and lines, nothing about meaning. */
-interface ProcessTransport {
-  write(line: string): void;
-  onLine(listener: (line: string) => void): void;
-  onStderr(listener: (text: string) => void): void;
-  onExit(listener: (info: { code: number | null; signal: string | null }) => void): void;
-  kill(): Promise<void>;
-}
-type TransportFactory = (start: SessionStart) => ProcessTransport;
-
-/** One chat's live conversation with Claude Code. */
-interface ChatSession {
-  readonly state: SessionState;                 // 02-ARCHITECTURE §7
-  send(message: OutgoingMessage): Result<void>;
-  stop(): void;
-  setMode(mode: PermissionMode): void;
-  setModel(model: ModelChoice): void;
-  answerApproval(requestId: string, decision: ApprovalDecision): Result<void>;
-  onEvent(listener: (event: ChatEvent) => void): void;
-  dispose(): Promise<void>;                     // denies open approvals, kills the process
-}
-
-interface SessionManager {
-  acquire(chat: Chat): ChatSession;             // existing or new; applies the limit rule
-  find(chatId: string): ChatSession | undefined;
-  release(chatId: string): Promise<void>;
-  disposeAll(): Promise<void>;
-}
-
-interface ChatStore {
-  list(): Promise<Chat[]>;
-  get(chatId: string): Promise<Result<Chat>>;
-  create(input: NewChat): Promise<Chat>;
-  update(chatId: string, patch: ChatPatch): Promise<Result<Chat>>;
-  delete(chatId: string): Promise<Result<void>>;
-  appendEvent(chatId: string, event: StoredChatEvent): Promise<void>;
-  readEvents(chatId: string): Promise<Result<StoredChatEvent[]>>;
-  search(query: string): Promise<ChatSearchHit[]>;
-}
-
-interface FolderStore   { list; get; upsert; setTrusted }          // same style
-interface SettingsStore { get(): Promise<Settings>; set(patch): Promise<Settings> }
-
-interface AttachmentService {
-  add(chatId: string, source: AttachmentSource): Promise<Result<Attachment>>;
-  remove(chatId: string, attachmentId: string): Promise<Result<void>>;
-  resolveForSend(chatId: string, ids: string[]): Promise<Result<ResolvedAttachment[]>>;
-  folderFor(chatId: string): string;
-}
-
-interface Dialogs  { pickFolder(): Promise<string | null>; pickFiles(): Promise<string[]> }
-interface Workspace { ensure(): Promise<Result<string>> }          // the folder for chats with none
-interface Shell    { openExternal(url: URL): Promise<void>; openDataFolder(): Promise<void> }
-interface Clock    { now(): Date; setTimer(ms: number, fn: () => void): Cancel }
-interface Logger   { debug; info; warn; error }    // structured, no chat content (S39)
-interface EventSink { emit(chatId: string, event: ChatEvent): void }   // to the renderer
-```
+| Port | What it stands for |
+|---|---|
+| `ClaudeLocator` | Finding a `claude.exe` that is safe to run |
+| `ProcessTransport`, `TransportFactory` | One running process: bytes and lines, nothing about meaning |
+| `ChatSession`, `SessionManager` | A chat's live conversation, and the limit on processes |
+| `InventoryReader`, `PluginCache` | Plugins, connectors, account and usage, and the last answers |
+| `ChatStore`, `FolderStore`, `SettingsStore`, `ProjectStore`, `SectionStore`, `ScheduleStore` | What is kept on disk |
+| `Attachments`, `PluginIcon`, `Thumbnail` | The files of a message, and small pictures |
+| `Dialogs`, `Shell`, `Workspace`, `DataFiles`, `TextFiles` | The operating system |
+| `Clock`, `Timers`, `Logger`, `EventSink` | Time, logging and events to the window |
 
 Rules for ports:
 
@@ -195,7 +143,7 @@ Rules for ports:
   implementation.
 - `main/index.ts` is the only place that calls `new` on implementations.
 - Adding a method to a port needs a real caller. Do not widen ports "for later".
-- `session.ts` depends on `ProcessTransport`, `Clock` and `Logger` only. This is the
+- `session.ts` depends on `TransportFactory` and `Logger` only. This is the
   seam that lets the whole protocol state machine be unit tested with a fake transport.
 
 ## 5. Data flow for the main cases
@@ -244,18 +192,19 @@ screen and what is on disk cannot drift.
 
 ## 7. Renderer state
 
-No state library. One small helper and three stores.
+No state library. One small helper and the stores built on it.
 
 - `stores/create-store.ts`: about 20 lines. Holds a value, `getState`, `setState`,
   `subscribe`. Components read with React's `useSyncExternalStore` through selector
   hooks, so a component re-renders only when the slice it selects changes.
-- `chat-list-store`: the sidebar's chats and search state.
-- `chat-store`: one instance per open chat, created on open and dropped on close. Its
-  state is built by a **pure reducer** `applyEvent(state, ChatEvent) → state`. The same
-  reducer builds the view from stored events on open and from live events while
-  running. This is the only place that knows how events become messages, steps and
-  cards.
-- `settings-store`: settings and theme.
+- `stores/app-store.ts`: the open chat, the chat list, search, settings and every action
+  on them.
+- `stores/plugin-store.ts`: the plugins page.
+- `stores/apply-event.ts`: the **pure reducer** `applyEvent(state, ChatEvent) → state`. The
+  same reducer builds the view from stored events on open and from live events while
+  running. This is the only place that knows how events become messages, steps and cards.
+- `drafts.ts`, `queue.ts`, `navigation.ts`, `app-commands.ts`, `catalog-cache.ts`: pure
+  logic the stores use.
 - Streaming text deltas update only the streaming message's text. The message list is
   keyed by message id so finished messages do not re-render. Deltas are batched per
   animation frame.

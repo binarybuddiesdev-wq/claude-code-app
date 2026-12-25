@@ -1,7 +1,7 @@
 # Test map
 
 Which test covers each requirement (`07-CODE-DESIGN.md` §8.1). A row with no test says why.
-Update it in the same commit as the code. State: end of Phase 2.
+Update it in the same commit as the code. Each control's evidence and status are in `SECURITY-CHECK.md`.
 
 Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ipc/register.test.ts` ·
 **e2e** `tests/e2e/security-baseline.spec.ts` · **pkg** `tests/unit/tooling/package-json.test.ts` ·
@@ -19,16 +19,16 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 |---|---|
 | F1 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
 | F2 | ui, chat, reducer, `reveal` (typing effect), `renderer/drafts` and e2e `drafts` (unsent text) |
-| F4 | ui, chat, reducer, svc (Allow once and Deny; diff view and Always allow: Phase 3) |
+| F4 | ui, chat, reducer, svc, `diff-rows`, `claude/session` (`always-allow`) |
 | F3 | component (rows, diff, long output, folding, start-up and closing scripts), reducer, `claude/session` (script counts, finishing) |
 | F5 | ui, svc, `store/settings-store`, channels, args, session |
 | F10 | ui, svc, `store/settings-store`, channels, args |
 | F6 | ui, chat, reducer, bridge `session`, contract |
-| F7 | none yet: Phase 5 |
-| F8, F9 | none yet: Phase 4 |
-| F11 | none yet: Phase 6 |
+| F7 | `attachments/files`, `claude/session`, svc, channels, ui |
+| F8, F9 | `store/chat-store`, svc (`ChatService`, `ChatHistory`), channels, ui, `renderer/chat-groups` |
+| F11 | `store/settings-store`, channels, ui |
 | F12 | ui, chat (missing install), svc |
-| F13 | none yet: Phase 6 |
+| F13 | `store/settings-store`, channels, ui |
 
 ## Acceptance criteria
 
@@ -36,18 +36,13 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 |---|---|
 | A1 | manual: the owner checks that no console window appears. Installer part: Phase 7 |
 | A2, A5 | chat (scripted), contract; checked by hand once against the real CLI in Phase 2 |
-| A3, A4 | none yet: Phase 3 |
-| A6 | none yet: Phase 5 |
-| F8, S38, S40 (store) | `store/chat-store` |
+| A3, A4 | ui (approval card), chat (answered only by a click), contract (Deny leaves no file) |
+| A6 | `attachments/files`, `claude/session`, contract (image input); checked by hand with the real CLI in Phase 5 |
 | 02 §3 process limits | `claude/manager` |
 | 02 §3 waiting chat | `services` (used again only while it fits, dropped when a plugin changes), component (started when a reply ends, held by New), `claude/inventory` (asks ahead only for what was never kept) |
-| F9 history, resume, delete | svc (`ChatService`, `ChatHistory`), channels |
-| F8 sidebar, F9 read-only view | ui, `renderer/chat-groups` |
-| F7, S31 to S33 | `attachments/files`, session, svc, channels, ui |
-| F11, F13 | `store/settings-store`, channels, ui |
 | 05 §7 contrast | `main/contrast` (tokens) |
-| A7, A8 | none yet: Phase 4 |
-| A9 | none yet: Phase 7 |
+| A7, A8 | A7: `store/chat-store`, svc (reopen and resume), checked by hand in Phase 4. A8: not checked, the owner looks in the desktop app's chat list |
+| A9 | `SECURITY-CHECK.md`: some rows are still partial or pending |
 | A10 | manual comparison with screenshots: started in Phase 2, completed in Phase 6 |
 
 ## Security controls
@@ -59,34 +54,34 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | S3 | sec (policy text), e2e (exact header) |
 | S4 | e2e (`window.open`, navigation). `will-redirect` has no test: no remote URL can be loaded to redirect |
 | S5 | e2e (geolocation, notification) |
-| S6 | none yet: Phase 7 packaging |
-| S7 | sec (`devTools` off when packaged). Packaged-build check: Phase 7 |
-| S8 | manual: the code registers no OS scheme or file association and reads no arguments. Installer check: Phase 7 |
+| S6 | manual on the unpacked build |
+| S7 | sec, `tests/unit/main/security-debugging.test.ts`, manual on the unpacked build. DevTools keys: by hand, not done |
+| S8 | manual after install: not done |
 | S9 | e2e (second launch exits, one window) |
 | S10, S11 | ui, chat |
 | S12 | ui, chat, chan |
-| S13 | none yet: tool results are not shown until Phase 3 |
+| S13 | chan (`shell:open-data-folder` takes no path), manual search of `src/` |
 | S14 | e2e (only the typed api, no `ipcRenderer`) |
 | S15 | reg (sender and payload), sec (`isTrustedSender`), chan (each channel) |
 | S16 | chan (ids only; the renderer sends no path) |
-| S17 | none yet: no attachments before Phase 5 |
+| S17 | chan, `store/settings-store` |
 | S18 | bridge `transport` (argument array, real process), `protocol` (user text stays inside one JSON line) |
 | S19 | bridge `locate` |
 | S20 | bridge `args` |
 | S21 | bridge `env` |
 | S22 | bridge `transport` (process tree), contract (none left running). App quit: manual |
-| S23, S24 | bridge `session`; contract (Deny leaves no file). Card side: Phase 3 |
+| S23, S24 | bridge `session`, svc, ui, chat; contract (Deny leaves no file) |
 | S25, S26 | ui, chat, `platform/text-files`, `diff-rows`, channels |
 | S28 | ui |
 | S27 | protocol session (`always-allow`), ui |
 | S29, S30 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
-| S31 to S34 | none yet: Phase 5 |
-| S35 to S37 | none yet: network and credential checks, Phase 7 |
-| S38, S40 | none yet: Phase 4 |
+| S31 to S34 | `attachments/files` (S31 to S33); S34: manual |
+| S35 to S37 | S35: `attachments/files`, `platform/text-files`. S36, S37: manual on the unpacked build |
+| S38, S40 | `store/chat-store`, svc (S40). S38: manual on the installed app, not done |
 | S39 | reg (logs error names only), `tests/unit/main/platform/logger.test.ts` |
 | S41 | pkg (exact versions). Committed lockfile and `--frozen-lockfile` installs: manual |
 | S42 | pkg (allow-list and `strictDepBuilds`) |
-| S43, S44 | manual at release: Phase 7 |
+| S43, S44 | manual, repeated at release |
 | S45 | manual: justified in each hand-off note |
 
 ## Error codes
@@ -99,9 +94,9 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | `SESSION_LOST` | bridge `session`, contract |
 | `SESSION_BUSY` | bridge `session` |
 | `NOT_FOUND` | bridge `session` |
-| `IO_ERROR` | `tests/unit/shared/errors.test.ts` (constructor only; no producer yet) |
+| `IO_ERROR` | `store/folder-store`, `store/workspace`, `services/section-service` |
 | `FOLDER_NOT_TRUSTED` | svc, bridge `locate`, ui |
-| All other codes | none yet: no producer; arrives with the phase that returns them |
+| All other codes | `ATTACHMENT_*`: `attachments/files`. `CHANGE_FAILED`: ui (the producer in `claude/inventory` has no test) |
 
 ## Event kinds and IPC channels
 
