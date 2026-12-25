@@ -41,6 +41,9 @@ real Claude Code. If they fail oddly, `grep -c "Fable 9" out/main/index.js` must
 No connection: start the app with `HTTPS_PROXY` on a dead port; the system's network stays
 as it is. A very long chat: repeat messages into a saved chat's `events.ndjson`.
 
+A document for a preview: build it in code (`tests/support/documents.ts`). After changing a
+`tsconfig` include, delete `.eslintcache` if lint says a file is in no project.
+
 ## Flaky tests
 
 A test that fails sometimes is a bug. Do not rerun it until green or raise a timeout.

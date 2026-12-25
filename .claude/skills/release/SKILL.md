@@ -14,6 +14,9 @@ description: Use in Claude Code App when building the Windows installer, prepari
 4. Check the fake is gone: `grep -rl "sample-plugin" out/` must print nothing.
 5. The installer is `dist/Claude Code App Setup <version>.exe`. It is not signed.
 
+Audit: `pnpm audit --prod` leaves out libraries bundled from `devDependencies` (the file
+preview ones among them), so read the full `pnpm audit` too and look for their names.
+
 ## Before a push
 
 Push only when the owner asks. The repository is public.
