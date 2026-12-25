@@ -1,5 +1,6 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildEnv } from "../../../../src/main/claude/env";
+import { buildEnv, claudeSettingsFile } from "../../../../src/main/claude/env";
 
 describe("buildEnv", () => {
   it("removes the four variables and keeps the rest (S21)", () => {
@@ -24,5 +25,20 @@ describe("buildEnv", () => {
     buildEnv(parent);
 
     expect(parent).toEqual({ NODE_OPTIONS: "x" });
+  });
+});
+
+describe("claudeSettingsFile", () => {
+  const usual = join("home", ".claude", "settings.json");
+
+  it("is under the home folder by default", () => {
+    expect(claudeSettingsFile({}, "home")).toBe(usual);
+    expect(claudeSettingsFile({ CLAUDE_CONFIG_DIR: "" }, "home")).toBe(usual);
+  });
+
+  it("follows CLAUDE_CONFIG_DIR, which claude.exe is given too", () => {
+    expect(claudeSettingsFile({ CLAUDE_CONFIG_DIR: "other" }, "home")).toBe(
+      join("other", "settings.json"),
+    );
   });
 });

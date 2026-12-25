@@ -20,6 +20,7 @@ import type { Theme } from "../shared/chat";
 import { DEFAULT_PREFERENCES, type Preferences } from "../shared/preferences";
 import { CHANNELS } from "../shared/ipc";
 import { ChatWindows } from "./platform/chat-windows";
+import { claudeSettingsFile } from "./claude/env";
 import { createClaudeLocator } from "./claude/locate";
 import { DefaultSessionManager } from "./claude/manager";
 import { createTransportFactory } from "./claude/transport";
@@ -308,7 +309,7 @@ function main(): void {
     handle,
     createShell(shell, clipboard),
     app.getPath("userData"),
-    join(app.getPath("home"), ".claude", "settings.json"),
+    claudeSettingsFile(process.env, app.getPath("home")),
   );
 
   const showWindow = () => {

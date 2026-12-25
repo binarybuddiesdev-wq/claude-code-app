@@ -19,6 +19,10 @@ released yet.
 - One window per chat ("Open in new window") and chat links ("Copy link").
 - Per-user Windows installer.
 
+### Fixed
+
+- Showing Claude Code's settings opens the file under `CLAUDE_CONFIG_DIR` when that is set.
+
 ### Changed
 
 - The first reply comes much sooner: the app starts no other Claude Code process while a
