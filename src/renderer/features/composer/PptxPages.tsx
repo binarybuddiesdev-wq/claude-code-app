@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./preview.module.css";
 import type { Zoom } from "./zoom";
 
+// A short file can list one slide endlessly, and each listing is laid out.
+const MAX_SLIDES = 500;
+
 /**
  * A PowerPoint file drawn as its slides. The library builds them from DOM and SVG; they
  * take no pointer, and nothing outside the file is loaded or followed (S47).
@@ -41,17 +44,21 @@ export function PptxPages(props: {
         viewer = new library.PptxViewer(container, {
           fitMode: "contain",
           scrollContainer: scroller,
-          zipLimits: library.RECOMMENDED_ZIP_LIMITS,
           externalMedia: "block",
           lazyMedia: true,
           lazySlides: true,
         });
-        await viewer.open(Uint8Array.from(bytes), {
-          renderMode: "list",
-          listOptions: { windowed: true },
-          signal: abort.signal,
-        });
-        if (viewer.slideCount === 0) throw new Error("no slides");
+        // Counted by the library's own reader, before anything is laid out.
+        const files = await library.parseZipLazyMedia(
+          Uint8Array.from(bytes).buffer,
+          library.RECOMMENDED_ZIP_LIMITS,
+        );
+        const deckFile = library.buildPresentation(files, { lazySlides: true });
+        const count = deckFile.slides.length;
+        if (count === 0 || count > MAX_SLIDES) throw new Error("slide count");
+        if (abort.signal.aborted) return;
+        viewer.load(deckFile);
+        await viewer.renderList({ windowed: true });
         const fit = container.clientWidth / viewer.slideWidth || 1;
         onFit(fit);
         setDrawn({ viewer, fit });

@@ -14,3 +14,14 @@ export function safeName(name: string): string {
   const extension = dot > 0 ? named.slice(dot).slice(0, 10) : "";
   return named.slice(0, MAX - extension.length) + extension;
 }
+
+// Not allowed in a Windows name, unseen, or able to reverse how a name reads.
+const UNSAFE = /[<>:"|?*\p{Cc}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+
+/** The name to offer in a save dialog: the file's own, without what could mislead. */
+export function suggestedName(name: string): string {
+  const base = name.split(/[\\/]/).at(-1) ?? "";
+  const clean = base.replaceAll(UNSAFE, "_").replace(/[. ]+$/, "");
+  if (clean === "") return "file";
+  return RESERVED.test(clean) ? `_${clean}` : clean;
+}

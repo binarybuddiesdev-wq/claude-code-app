@@ -14,6 +14,7 @@ import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
 import { err, ok } from "../../src/shared/errors";
 import { CHAT_ID, FakeApi, FOLDER } from "../fakes/fake-api";
+import JSZip from "jszip";
 import { docxFile, pptxFile } from "../support/documents";
 
 // jsdom computes no layout, so nothing ever changes size; e2e checks the following.
@@ -2608,6 +2609,26 @@ describe("previewing a Word or PowerPoint file (F7, S47)", () => {
 
     await within(dialog).findByText("Second slide");
     expect(dialog.textContent).toMatch(/First slide.*Second slide/);
+  });
+
+  it("refuses a deck that lists a slide over and over", async () => {
+    const zip = await JSZip.loadAsync(await pptxFile(["Again"]));
+    const list = await zip.file("ppt/presentation.xml")?.async("string");
+    zip.file(
+      "ppt/presentation.xml",
+      (list ?? "").replace(/<p:sldId [^>]*\/>/, (id) => id.repeat(501)),
+    );
+
+    const dialog = await open(
+      "kt.pptx",
+      "pptx",
+      await zip.generateAsync({ type: "uint8array" }),
+    );
+
+    expect((await within(dialog).findByRole("alert")).textContent).toBe(
+      "This file could not be shown.",
+    );
+    expect(within(dialog).queryByText("Again")).toBeNull();
   });
 
   it("saves a copy when asked", async () => {

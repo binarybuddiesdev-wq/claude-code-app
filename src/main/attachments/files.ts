@@ -25,7 +25,7 @@ import type {
 } from "../ports";
 import { documentType } from "./document-type";
 import { imageType, pixelCount } from "./image-type";
-import { safeName } from "./safe-name";
+import { safeName, suggestedName } from "./safe-name";
 
 // S31. main enforces these; the window only repeats them in words.
 const MAX_COUNT = 10;
@@ -156,7 +156,7 @@ export class FileAttachments implements Attachments {
   ): Promise<Result<void>> {
     const found = this.staged.get(attachmentId);
     if (found === undefined) return err("NOT_FOUND", "No such file");
-    const target = await choose(found.info.name);
+    const target = await choose(suggestedName(found.info.name));
     if (target === null) return ok(undefined);
     try {
       await writeFile(target, found.bytes);

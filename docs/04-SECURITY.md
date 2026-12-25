@@ -168,7 +168,7 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   PDF pages are drawn on a canvas without WebAssembly or a link layer, Word pages in a
   frame that runs no script, with embedded HTML off and link targets removed, PowerPoint
   slides as DOM that takes no pointer, with outside pictures and media blocked and the
-  library's own unpacking limits on. A download writes the unchanged bytes where the user
+  library's own unpacking limits on and more than 500 slides refused before any is drawn. A download writes the unchanged bytes where the user
   picks in a Windows dialog. The content policy (S3) is not loosened for them.
 
 ### 3.8 Credentials and network

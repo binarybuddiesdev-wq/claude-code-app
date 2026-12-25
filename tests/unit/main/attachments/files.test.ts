@@ -14,7 +14,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pixelCount } from "../../../../src/main/attachments/image-type";
-import { safeName } from "../../../../src/main/attachments/safe-name";
+import {
+  safeName,
+  suggestedName,
+} from "../../../../src/main/attachments/safe-name";
 import { FileAttachments } from "../../../../src/main/attachments/files";
 import { documentType } from "../../../../src/main/attachments/document-type";
 import { docxFile, pdfFile, pptxFile } from "../../../support/documents";
@@ -481,5 +484,18 @@ describe("saving a copy (F7)", () => {
 
     expect(unknown.ok).toBe(false);
     expect(!unwritable.ok && unwritable.error.code).toBe("IO_ERROR");
+  });
+});
+
+describe("the name offered when saving (F7)", () => {
+  it.each([
+    ["my cv 1.pdf", "my cv 1.pdf"],
+    ["..\\..\\Startup\\x.bat", "x.bat"],
+    ["C:evil.txt", "C_evil.txt"],
+    ["gpj\u202eexe.jpg", "gpj_exe.jpg"],
+    ["CON.txt", "_CON.txt"],
+    ["...", "file"],
+  ])("offers %j as %j", (name, offered) => {
+    expect(suggestedName(name)).toBe(offered);
   });
 });
