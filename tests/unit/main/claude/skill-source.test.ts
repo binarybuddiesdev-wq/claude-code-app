@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest";
+import { createSkillSource } from "../../../../src/main/claude/skill-source";
+import { FakeLocator, FakeWorkspace } from "../../../fakes/fake-ports";
+
+const MARKET = {
+  name: "anthropic-agent-skills",
+  source: "github",
+  repo: "anthropics/skills",
+  installLocation: process.cwd(),
+};
+const entry = (name: string, extra: Record<string, unknown> = {}) => ({
+  name,
+  description: `About ${name}`,
+  source: "./",
+  strict: false,
+  skills: ["./skills/a"],
+  ...extra,
+});
+
+function setup(
+  options: {
+    markets?: unknown;
+    plugins?: unknown[];
+    installed?: unknown[];
+    update?: string;
+    files?: string[];
+    skill?: string;
+  } = {},
+) {
+  const calls: string[] = [];
+  const source = createSkillSource({
+    locator: new FakeLocator(),
+    workspace: new FakeWorkspace(),
+    command: (_executable, args) => {
+      const line = args.join(" ");
+      calls.push(line);
+      if (line.startsWith("plugin marketplace list")) {
+        return Promise.resolve(JSON.stringify(options.markets ?? [MARKET]));
+      }
+      if (line.startsWith("plugin list")) {
+        return Promise.resolve(JSON.stringify(options.installed ?? []));
+      }
+      return Promise.resolve(options.update ?? "");
+    },
+    readText: (path) =>
+      Promise.resolve(
+        path.endsWith("SKILL.md")
+          ? (options.skill ?? "---\nname: a\n---\nText")
+          : JSON.stringify({ plugins: options.plugins ?? [entry("docs")] }),
+      ),
+    listFolder: (path) =>
+      Promise.resolve(
+        path.endsWith(".claude-plugin")
+          ? ["marketplace.json"]
+          : (options.files ?? [".claude-plugin", "skills", "README.md"]),
+      ),
+  });
+  return { source, calls };
+}
+
+const read = async (options: Parameters<typeof setup>[0]) => {
+  const result = await setup(options).source.read();
+  if (!result.ok) throw new Error(result.error.code);
+  return result.value;
+};
+
+describe("Anthropic's skills source (F40)", () => {
+  it("says it is not added when Claude Code does not list it", async () => {
+    expect(await read({ markets: [] })).toEqual({
+      isAdded: false,
+      groups: [],
+    });
+  });
+
+  it("lists its groups and which are installed for the user", async () => {
+    const { groups } = await read({
+      plugins: [entry("docs"), entry("art")],
+      installed: [
+        {
+          id: "docs@anthropic-agent-skills",
+          version: "1",
+          enabled: true,
+          scope: "user",
+        },
+        {
+          id: "art@anthropic-agent-skills",
+          version: "1",
+          enabled: true,
+          scope: "project",
+        },
+      ],
+    });
+
+    expect(groups).toMatchObject([
+      { name: "docs", isInstalled: true, isPlain: true },
+      { name: "art", isInstalled: false, isPlain: true },
+    ]);
+  });
+
+  it.each([
+    ["hooks", { hooks: {} }],
+    ["servers", { mcpServers: {} }],
+    ["an unknown key", { somethingNew: true }],
+    ["another root", { source: { source: "url", url: "https://x.test" } }],
+  ])("does not take a group with %s as plain (S48)", async (_name, extra) => {
+    const { groups } = await read({ plugins: [entry("docs", extra)] });
+
+    expect(groups[0]?.isPlain).toBe(false);
+  });
+
+  it.each(["hooks", ".mcp.json", ".lsp.json", "commands", "agents", "bin"])(
+    "takes no group as plain while the repository holds %s (S48)",
+    async (file) => {
+      const { groups } = await read({ files: ["skills", file] });
+
+      expect(groups[0]?.isPlain).toBe(false);
+    },
+  );
+
+  it.each([
+    ["hooks in its header", "---\nname: a\nhooks:\n  x: 1\n---\nText"],
+    ["tools in its header", "---\nallowed-tools: Bash\n---\nText"],
+    ["a command in its text", "---\nname: a\n---\nNow: !`whoami`"],
+    ["a command and no header", "# a\n\nNow: !`whoami`"],
+    ["a quoted key", '---\n"allowed-tools": Bash\n---\nText'],
+    ["a header in one line", "---\n{name: a, hooks: {}}\n---\nText"],
+    ["an indented fence", "---\nname: a\n---\n  ```!\nwhoami\n```"],
+  ])("does not take a skill with %s as plain (S48)", async (_name, skill) => {
+    const { groups } = await read({ skill });
+
+    expect(groups[0]?.isPlain).toBe(false);
+  });
+
+  it.each([
+    ["another repository", { ...MARKET, repo: "someone/skills" }],
+    ["another kind of source", { ...MARKET, source: "directory" }],
+  ])("refuses the name from %s", async (_name, market) => {
+    const result = await setup({ markets: [market] }).source.read();
+
+    expect(result.ok).toBe(false);
+  });
+
+  it("refuses a group name that could read as a flag", async () => {
+    const result = await setup({ plugins: [entry("--x")] }).source.read();
+
+    expect(result.ok).toBe(false);
+  });
+
+  it("adds, refreshes and installs with fixed arguments", async () => {
+    const { source, calls } = setup();
+
+    await source.add();
+    await source.refresh();
+    await source.install("docs@anthropic-agent-skills");
+
+    expect(calls).toEqual([
+      "plugin marketplace add anthropics/skills --scope user",
+      "plugin marketplace update anthropic-agent-skills",
+      "plugin install docs@anthropic-agent-skills --scope user",
+    ]);
+  });
+
+  it.each([
+    ["up_to_date", false],
+    ["updated", true],
+  ])("reads the update outcome %s", async (updateOutcome, isChanged) => {
+    const { source } = setup({
+      update: `progress\n${JSON.stringify({ updateOutcome })}\n`,
+    });
+
+    expect(await source.update("docs@anthropic-agent-skills")).toEqual({
+      ok: true,
+      value: isChanged,
+    });
+  });
+});

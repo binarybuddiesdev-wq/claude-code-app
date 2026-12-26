@@ -20,6 +20,7 @@ import type {
   TransportFactory,
   Workspace,
 } from "../ports";
+import { createCliRunner, TIMEOUT_MS } from "./cli-runner";
 import { buildEnv } from "./env";
 import {
   initializeLine,
@@ -31,7 +32,6 @@ import {
 import { killTree } from "./transport";
 
 /** Claude Code can take over twenty seconds to answer on a busy PC. */
-const TIMEOUT_MS = 90_000;
 /** Signing in waits for the person at the browser. */
 const LOGIN_TIMEOUT_MS = 300_000;
 /** Connectors take a few seconds to connect; they are asked about again meanwhile. */
@@ -171,9 +171,8 @@ export interface InventoryDependencies {
 export function createInventoryReader(
   deps: InventoryDependencies,
 ): InventoryReader {
-  const quitting = new AbortController();
-  /** Ends each running process. */
-  const running = new Set<() => Promise<void>>();
+  const cli = createCliRunner(deps);
+  const { claude, run, running } = cli;
   /** Goes up with each change, so nothing asked before it is taken for new. */
   let generation = 0;
   /** A second ask joins the one in progress, unless something changed since. */
@@ -190,42 +189,6 @@ export function createInventoryReader(
       return mine;
     };
   };
-
-  /** The app's own folder, which needs no trust prompt (S29). */
-  async function claude(): Promise<Result<{ cwd: string; path: string }>> {
-    const cwd = await deps.workspace.ensure();
-    if (!cwd.ok) return cwd;
-    const found = await deps.locator.locate(cwd.value);
-    if (!found.ok) return found;
-    return quitting.signal.aborted
-      ? err("IO_ERROR", "The app is closing")
-      : ok({ cwd: cwd.value, path: found.value.path });
-  }
-
-  async function run(
-    args: readonly string[],
-    timeout = TIMEOUT_MS,
-  ): Promise<Result<string>> {
-    const found = await claude();
-    if (!found.ok) return found;
-    const { cwd, path } = found.value;
-    const options = { cwd, timeout, signal: quitting.signal };
-    const ran = deps.command(path, args, options);
-    // So that quitting waits until the process is gone.
-    const gone = () =>
-      ran.then(
-        () => undefined,
-        () => undefined,
-      );
-    running.add(gone);
-    try {
-      return ok(await ran);
-    } catch {
-      return err("CHANGE_FAILED", "Claude Code refused or did not finish");
-    } finally {
-      running.delete(gone);
-    }
-  }
 
   /** One `plugin list` command, read and kept. */
   async function list<T>(
@@ -364,10 +327,7 @@ export function createInventoryReader(
       if (kept.reported === undefined) await askReported();
       if (kept.available === undefined) await askAvailable();
     },
-    async dispose() {
-      quitting.abort();
-      await Promise.all([...running].map((end) => end()));
-    },
+    dispose: () => cli.dispose(),
   };
 }
 

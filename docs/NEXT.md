@@ -18,7 +18,7 @@ is in `docs/RELEASING.md`.
 | Version | Theme | What goes in |
 |---|---|---|
 | 0.9 | Trial with 2 or 3 people | What 1.0 has, as far as it is ready |
-| 1.0 | Safe to hand to others | The list below, changed files and the usage meter |
+| 1.0 | Safe to hand to others | The list below, changed files, the usage meter and Anthropic's skills |
 | 1.1 | Daily coding | `@file`, "Open in editor", file panel, outputs panel, Undo |
 | 1.2 | Better chat | The rest of section 1, suggested next message, pin a message, read aloud, charts |
 | 1.3 | Organising | "Chats, sidebar, search" and "Menus, keys, window" in section 6 |

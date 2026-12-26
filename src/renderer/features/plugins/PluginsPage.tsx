@@ -5,6 +5,8 @@ import type { PluginStore } from "../../stores/plugin-store";
 import { Dialog } from "../../ui/Dialog";
 import { Menu } from "../../ui/Menu";
 import { ERROR_MESSAGES } from "../health/error-messages";
+import type { SkillsStore } from "../../stores/skills-store";
+import { SkillsPanel } from "./SkillsPanel";
 import { AddDialog } from "./AddDialog";
 import { ConnectorRows, DiscoverCards, InstalledRows, SkillRows } from "./rows";
 import styles from "./plugins.module.css";
@@ -29,7 +31,13 @@ function Loading() {
 }
 
 /** F20. */
-export function PluginsPage({ store }: { readonly store: PluginStore }) {
+export function PluginsPage({
+  store,
+  skills,
+}: {
+  readonly store: PluginStore;
+  readonly skills: SkillsStore;
+}) {
   const installed = useSelector(store, (state) => state.installed);
   const discover = useSelector(store, (state) => state.discover);
   const isUpdating = useSelector(store, (state) => state.isUpdating);
@@ -166,6 +174,7 @@ export function PluginsPage({ store }: { readonly store: PluginStore }) {
               onChange={onChange}
             />
           ))}
+        {tab === "skills" && <SkillsPanel store={skills} />}
         {tab === "skills" &&
           (reported === null ? (
             <Loading />

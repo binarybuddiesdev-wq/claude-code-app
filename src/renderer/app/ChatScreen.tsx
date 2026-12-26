@@ -13,6 +13,7 @@ import { ContinueInFolder } from "../features/import/ContinueInFolder";
 import type { ChatStatus } from "../../shared/chat";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
+import { SkillsOffer } from "../features/plugins/SkillsOffer";
 import { UsageMeter } from "../features/chat/UsageMeter";
 import { shownText } from "../stores/drafts";
 import { queuedFor } from "../stores/queue";
@@ -184,6 +185,9 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
             <p role="alert">{ERROR_MESSAGES[folderError]}</p>
           )}
           {statusLine}
+          {!isIncognito && !isChatWindow && (
+            <SkillsOffer store={store.skills} onOpenLink={store.openLink} />
+          )}
           {!hasImported && !isIncognito && !isChatWindow && (
             <button
               type="button"

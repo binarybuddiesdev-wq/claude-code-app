@@ -1,3 +1,4 @@
+import type { SkillsStatus } from "../../src/shared/skills";
 import {
   DEFAULT_PREFERENCES,
   type Preferences,
@@ -181,6 +182,18 @@ export class FakeApi implements Api {
       canChange: true,
     },
   ]);
+  skillsStatus: SkillsStatus = {
+    choice: "declined",
+    hasGit: true,
+    groups: [],
+  };
+  readonly skills: Api["skills"] = {
+    status: (isFresh: boolean) =>
+      this.record(`skills.status ${String(isFresh)}`, ok(this.skillsStatus)),
+    setUp: () => this.record("skills.setUp", ok(this.skillsStatus)),
+    decline: () => this.record("skills.decline", ok(this.skillsStatus)),
+    add: (id: string) => this.record(`skills.add ${id}`, ok(this.skillsStatus)),
+  };
   readonly plugins = {
     add: (addition: PluginAddition) =>
       this.record(`plugins.add ${JSON.stringify(addition)}`, ok(true)),

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   app,
@@ -30,6 +32,12 @@ import { createTransportFactory } from "./claude/transport";
 import { registerChatChannels } from "./ipc/chats";
 import { registerFolderChannels } from "./ipc/folders";
 import { createCommandRunner, createInventoryReader } from "./claude/inventory";
+import { createSkillSource } from "./claude/skill-source";
+import { registerSkillChannels } from "./ipc/skills";
+import { createGitFinder } from "./platform/find-git";
+import { SkillsService } from "./services/skills-service";
+import { FileSkillsStore } from "./store/skills-store";
+import { scriptedSkills } from "../../tests/fakes/scripted-skills";
 import { createPluginCache } from "./store/plugin-cache";
 import { readPluginIcon } from "./attachments/plugin-icon";
 import { registerPluginChannels } from "./ipc/plugins";
@@ -352,6 +360,38 @@ function main(): void {
       : createCommandRunner(process.env),
   });
   registerPluginChannels(handle, inventory, dialogs, () => chats.dropWaiting());
+  // The end-to-end build downloads nothing; nothing at run time can swap this (07 §8).
+  const skillSource = __E2E__
+    ? scriptedSkills()
+    : createSkillSource({
+        locator,
+        workspace,
+        command: createCommandRunner(process.env),
+        readText: (path) => readFile(path, "utf8"),
+        listFolder: (path) => readdir(path),
+      });
+  const skills = new SkillsService({
+    source: skillSource,
+    store: new FileSkillsStore(join(app.getPath("userData"), "skills.json")),
+    dialogs,
+    clock: systemClock,
+    logger,
+    hasGit: __E2E__
+      ? () => Promise.resolve(true)
+      : createGitFinder(process.env, existsSync),
+    onChanged: () => chats.dropWaiting(),
+  });
+  registerSkillChannels(handle, skills);
+  if (!__E2E__) {
+    // Asks every hour; the service fetches at most once a day (F40).
+    const check = () => {
+      skills.update().catch(() => {
+        logger.warn("skills.update_failed");
+      });
+      systemTimers.after(60 * 60 * 1000, check);
+    };
+    systemTimers.after(60_000, check);
+  }
   // Not in the end-to-end build, where the answers are made up.
   if (!__E2E__) {
     // Late, so it does not slow the first chat (02 §3).
@@ -466,7 +506,13 @@ function main(): void {
     // First, so no scheduled run starts a process after they are ended.
     disposing ??= schedules
       .stop()
-      .then(() => Promise.all([manager.disposeAll(), inventory.dispose()]))
+      .then(() =>
+        Promise.all([
+          manager.disposeAll(),
+          inventory.dispose(),
+          skillSource.dispose(),
+        ]),
+      )
       .then(() => chats.close())
       .then(() => chatStore.list())
       .then(() => undefined)

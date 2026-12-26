@@ -529,6 +529,27 @@ The line under the box shows "Context n%", "5-hour n%" and "Week n%" (owner, 202
 - A limit whose reset time has passed is not shown. From 80% a figure is in the warning
   colour. Pointing at one says when it resets.
 
+### F40 · Anthropic's skills
+So that Claude is equipped for a task without the user knowing what a skill is (owner,
+2026-12-26). Claude itself picks an installed skill; with none that fits it works as before.
+
+- The new-chat screen asks once: "Add Anthropic's skills?" with "Add skills" and "Not now".
+  After "Add skills", Claude Code downloads `github.com/anthropics/skills` and a Windows
+  dialog lists its groups; "Install" installs them for the Windows user, so they work in
+  every chat, folder and terminal.
+- Once a day, while the app is open, the installed groups are updated, new skills in them
+  included. A group published later is offered on the new-chat screen, never added by
+  itself. A group the user removed stays removed.
+- Plugins, Skills tab: what is installed, when it was last updated, "Add" for a group not
+  installed, and "Stop updating". "Add skills" there undoes "Not now".
+- "Stop updating" stops the app's updates. Claude Code may still update Anthropic's source
+  itself; `/plugin` in a terminal turns that off.
+- Claude Code needs Git for this. Without it the app says so and where to get it; the app
+  has to be restarted after Git is installed.
+- The five groups of 2026-12-26 take about 2,500 tokens of context in every session.
+  Programs some skills need, such as Python, are not installed by the app: Claude asks.
+  Skills also synced from a claude.ai account are then listed twice.
+
 ## 8. Later features (agreed, not in the first release)
 
 `@file` suggestions in the input; a task-list panel; several chats

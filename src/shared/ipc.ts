@@ -1,4 +1,5 @@
 /** Channel names, payload schemas and the typed Api (02-ARCHITECTURE §5). */
+import type { SkillsStatus } from "./skills";
 import { z } from "zod";
 import {
   ChatEventSchema,
@@ -60,6 +61,10 @@ export const CHANNELS = {
   pluginsReported: "plugins:reported",
   pluginsChange: "plugins:change",
   pluginsAdd: "plugins:add",
+  skillsStatus: "skills:status",
+  skillsSetUp: "skills:set-up",
+  skillsDecline: "skills:decline",
+  skillsAdd: "skills:add",
   schedulesList: "schedules:list",
   schedulesSave: "schedules:save",
   schedulesDelete: "schedules:delete",
@@ -321,6 +326,10 @@ const HttpsUrlSchema = z
   .regex(/^https:\/\/([a-z0-9.-]+|\[[0-9a-f:.]+\])(:\d+)?([/?#]\S*)?$/i)
   // Claude Code fills in `${NAME}` from the environment, which would send it there.
   .refine((url) => !url.includes("${"));
+export const SkillsAddSchema = z.strictObject({
+  id: z.string().min(1).max(200),
+});
+
 export const PluginAddSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("connector"),
@@ -477,6 +486,12 @@ export interface Api {
     save(draft: ScheduleDraft): Promise<Result<void>>;
     delete(taskId: string): Promise<Result<void>>;
     run(taskId: string): Promise<Result<void>>;
+  };
+  readonly skills: {
+    status(isFresh: boolean): Promise<Result<SkillsStatus>>;
+    setUp(): Promise<Result<SkillsStatus>>;
+    decline(): Promise<Result<SkillsStatus>>;
+    add(id: string): Promise<Result<SkillsStatus>>;
   };
   readonly plugins: {
     list(isFresh: boolean): Promise<Result<InstalledList>>;

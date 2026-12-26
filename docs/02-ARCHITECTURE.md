@@ -316,3 +316,13 @@ A chat record gains three fields, all null for a chat made in the app:
   started from the old copy is ended.
 - `chats.chooseFolder` only shows the dialog and returns the folder, untrusted if new;
   `chats.setFolder(chatId, folderId)` takes a trusted one (S29).
+
+## Anthropic's skills (F40)
+
+Channels `skills.status`, `skills.setUp`, `skills.decline`, `skills.add`.
+`src/main/claude/skill-source.ts` owns the commands (03) behind the port `SkillSource`;
+`services/skills-service.ts` asks in the Windows dialog, installs and does the daily update
+(S48); `store/skills-store.ts` keeps the choice in `skills.json`. `index.ts` calls the
+update every hour and the service does it at most once a day. `claude/cli-runner.ts` runs
+plain commands for this and the inventory and ends them at quit (S22).
+

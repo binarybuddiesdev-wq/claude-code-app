@@ -314,7 +314,7 @@ export function App({ store }: { readonly store: AppStore }) {
             </Suspense>
           ) : page === "plugins" ? (
             <Suspense fallback={null}>
-              <LazyPlugins store={store.plugins} />
+              <LazyPlugins store={store.plugins} skills={store.skills} />
             </Suspense>
           ) : page !== "chat" ? (
             <ProjectsPage

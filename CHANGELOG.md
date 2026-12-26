@@ -11,6 +11,8 @@ released yet.
 
 - Each answer ends with the files it changed, with lines added and removed; a row opens the
   differences.
+- Anthropic's skills can be added from the new-chat screen; they are kept up to date once
+  a day.
 - The line under the box shows how full the context is and how much of the 5-hour and weekly
   limits is used.
 

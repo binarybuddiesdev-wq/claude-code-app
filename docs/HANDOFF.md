@@ -50,6 +50,11 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - Changed files (F38) and the usage meter (F39) were added to 1.0 by the owner on
   2026-12-26; not yet seen with the real Claude Code in the window.
 
+- Anthropic's skills (F40, S48; design in `docs/superpowers/specs/`) were added to 1.0 by
+  the owner on 2026-12-26. The real source was added, installed and updated by a contract
+  test. Not yet tried: in the owner's own app, a PC without Git, or Claude using one of
+  these skills in a chat.
+
 - Version 1.0.0: every 1.0 item in `docs/NEXT.md` is done and checked
   (`docs/handoff/phase-8b.md`). Publishing is the owner's: `RELEASING.md` steps 5 to 9.
 

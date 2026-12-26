@@ -16,6 +16,7 @@ export const APP_ERROR_CODES = [
   "IO_ERROR",
   "CHANGE_FAILED",
   "UPDATE_FAILED",
+  "GIT_MISSING",
   "INTERNAL",
 ] as const;
 

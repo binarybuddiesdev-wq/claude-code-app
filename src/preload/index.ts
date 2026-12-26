@@ -38,6 +38,12 @@ const api: Api = {
     delete: (taskId) => call(CHANNELS.schedulesDelete, { taskId }),
     run: (taskId) => call(CHANNELS.schedulesRun, { taskId }),
   },
+  skills: {
+    status: (isFresh) => call(CHANNELS.skillsStatus, { isFresh }),
+    setUp: () => call(CHANNELS.skillsSetUp),
+    decline: () => call(CHANNELS.skillsDecline),
+    add: (id) => call(CHANNELS.skillsAdd, { id }),
+  },
   plugins: {
     list: (isFresh) => call(CHANNELS.pluginsList, { isFresh }),
     discover: (query, isFresh) =>

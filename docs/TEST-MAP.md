@@ -169,4 +169,6 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F37 | `platform/updater` (nothing before a click, each step only after the one before, pre-releases only from 0.x), component `updates`, e2e `updates` |
 | F38 | `renderer/changes` (per turn, failed and unfinished left out), component `meter-and-changes`, e2e `meter` |
 | F39 | `claude/meter` (limits, context percent), component `meter-and-changes`, e2e `meter`, contract (the real CLI reports both) |
+| F40 | `claude/skill-source`, `services/skills-service`, `platform/find-git`, component `skills`, e2e `skills`, contract `skills` (the real source added, installed and updated) |
+| S48 | `services/skills-service` (nothing before a click, one yes per install, once a day, code-running groups left), `claude/skill-source` (only Anthropic's repository, plain groups), e2e `skills` |
 | S47 | `platform/updater` (nothing automatic, no downgrade, no logger, no install id, processes ended first) |

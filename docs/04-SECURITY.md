@@ -182,8 +182,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 
 - **S35 MUST** The app never opens, reads, copies or logs
   `%USERPROFILE%\.claude\.credentials.json` or any other credential store.
-- **S36 MUST** The app makes no network request of its own, except as S47 allows: no
-  telemetry, no crash upload, no automatic update check, no remote fonts or assets. Fonts
+- **S36 MUST** The app makes no network request of its own, except as S47 and S48 allow: no
+  telemetry, no crash upload, no automatic update check of the app, no remote fonts or assets. Fonts
   and icons are bundled. The spellchecker is off, because it downloads its dictionaries.
 - **S37 MUST** The app opens no listening socket or local HTTP server.
 - **S47 MUST** Updates (F37) happen only as far as the user has clicked:
@@ -195,6 +195,21 @@ the files and the Claude login directly), and physical access to an unlocked PC.
     and an older version is never installed;
   - release notes are not shown, and logs hold versions and error codes only (S39);
   - nothing that identifies the user or the install is sent.
+- **S48 MUST** Anthropic's skills (F40) are fetched and installed only as far as the user
+  agreed:
+  - nothing is asked of Claude Code before "Add skills"; groups are installed only after
+    "Install" in a Windows dialog, and a group published later only after its own;
+  - the only source is `anthropics/skills`, fixed in the code. A source of that name from
+    anywhere else is refused. The window names a group only by an id the source listed;
+  - once a day at most, only while the choice is on, the installed groups are updated. A
+    group is updated without a click only if it is nothing but skills: no unknown key in its
+    entry, nothing in the repository that Claude Code would load by itself (every group's
+    folder is the whole repository), and no skill that declares hooks or tools or runs a
+    command from its text. The dialog says so for a group that is more;
+  - `claude.exe` does every download. The app installs no program, Git included.
+  - Not covered: Claude Code updates Anthropic's official sources itself, at least in
+    terminal sessions, and no command turns that off. The app's "Stop updating" and the
+    rule for groups that are more than skills hold for the app's own updates only.
 - **S46 MUST** Claude Code's session files are read only to import terminal sessions (F34):
   - only after the user opens the import panel, and in full only for the sessions the user
     ticked, plus again when an imported chat without a session of its own is opened or first

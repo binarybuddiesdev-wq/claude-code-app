@@ -1,3 +1,4 @@
+import type { SkillGroup, SkillsChoice } from "../shared/skills";
 import type {
   ApprovalDecision,
   Attachment,
@@ -501,4 +502,40 @@ export interface Attachments {
   ): Promise<Result<PlacedAttachments>>;
   /** Removes the folder of a chat with no history. */
   discard(chatId: string): Promise<Result<void>>;
+}
+
+/** Anthropic's skills source, through Claude Code's own commands (F40). */
+export interface SkillSource {
+  /** `isAdded` is false until `add`; CHANGE_FAILED if it cannot be read. */
+  read(): Promise<
+    Result<{
+      readonly isAdded: boolean;
+      readonly groups: readonly SkillGroup[];
+    }>
+  >;
+  /** Downloads the source. Only after the user's click (S48). */
+  add(): Promise<Result<void>>;
+  /** Fetches its newest list; installed groups stay as they are. */
+  refresh(): Promise<Result<void>>;
+  /** For an id that `read` listed. */
+  install(id: string): Promise<Result<void>>;
+  /** True when something changed. For an id that `read` listed. */
+  update(id: string): Promise<Result<boolean>>;
+  /** Ends what is running and refuses later calls (S22). */
+  dispose(): Promise<void>;
+}
+
+export interface SkillsRecord {
+  readonly choice: SkillsChoice;
+  /** Names the user has been asked about, so a removed group stays removed. */
+  readonly offered: readonly string[];
+  /** When an update was last tried, and last succeeded. */
+  readonly checkedAt?: string | undefined;
+  readonly updatedAt?: string | undefined;
+}
+
+export interface SkillsStore {
+  /** "unasked" at first; "declined", which fetches nothing, if unreadable. */
+  get(): Promise<SkillsRecord>;
+  save(part: Partial<SkillsRecord>): Promise<Result<void>>;
 }

@@ -39,6 +39,9 @@ Then:
 
 To get a newer version later, use "Check for updates" in the account menu.
 
+The app offers to add Anthropic's skills (documents, presentations and more). That needs
+[Git](https://git-scm.com/downloads/win); once added, Claude Code updates them once a day.
+
 If the app says Claude Code is not installed or asks you to sign in, do the step it names
 and click Retry. To remove the app, use "Installed apps" in Windows settings; your chats
 stay in `%APPDATA%\Claude Code App`.

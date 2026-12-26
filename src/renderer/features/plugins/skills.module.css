@@ -1,0 +1,47 @@
+.offer {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  text-align: left;
+}
+
+.offer p {
+  margin: 0 0 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.offer button:not(.link),
+.panel button {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  background: var(--bg-hover);
+}
+
+.link {
+  padding: 0;
+  text-decoration: underline;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.group small {
+  display: block;
+  color: var(--text-muted);
+}
+
+.error {
+  color: var(--danger);
+}

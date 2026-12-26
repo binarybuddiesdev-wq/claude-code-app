@@ -40,6 +40,7 @@ test("the preload exposes only the typed api object (S14)", async ({
       "health",
       "folders",
       "schedules",
+      "skills",
       "plugins",
       "projects",
       "sections",

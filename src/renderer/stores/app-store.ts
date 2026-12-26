@@ -52,6 +52,7 @@ import {
 } from "./drafts";
 import { readCatalog, writeCatalog, type Keep } from "./catalog-cache";
 import { createPluginStore } from "./plugin-store";
+import { createSkillsStore } from "./skills-store";
 
 export type HealthState =
   | { readonly kind: "checking" }
@@ -191,6 +192,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   const kept = keep === undefined ? undefined : readCatalog(keep);
   if (kept !== undefined) setState({ catalog: kept });
   const plugins = createPluginStore(api);
+  const skills = createSkillsStore(api);
   let waiting: ChatEvent[] = [];
   /** Numbers the queued messages. */
   let queued = 0;
@@ -1141,6 +1143,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   return {
     ...store,
     plugins,
+    skills,
     copy,
     currentFile,
     start,

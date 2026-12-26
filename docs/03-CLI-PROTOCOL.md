@@ -343,6 +343,22 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
 - The usage question uses its own short process with `--setting-sources ""` and
   `--strict-mcp-config`, without `initialize`: the user's hooks would take up to a minute.
 
+## Anthropic's skills (F40, Tested 2.1.358)
+
+All are plain commands, run with a throwaway `CLAUDE_CONFIG_DIR` to observe them.
+
+| Command | What it answers |
+|---|---|
+| `plugin marketplace list --json` | Array of `name`, `source` (`github`), `repo`, `installLocation` |
+| `plugin marketplace add anthropics/skills --scope user` | Clones with Git over HTTPS; name `anthropic-agent-skills` |
+| `plugin marketplace update anthropic-agent-skills` | Fetches the list; installed plugins stay as they are |
+| `plugin install <name>@anthropic-agent-skills --scope user` | Installs one group |
+| `plugin update <id> --scope user --json` | Last line: `outcome`, `updateOutcome` (`up_to_date` when unchanged) |
+
+The groups are in `<installLocation>/.claude-plugin/marketplace.json`, `plugins[]`: `name`,
+`description`, `source` (`./`), `strict` (false), `skills[]`. Versions are commit hashes. A
+skill cannot be installed alone. A running session does not see a change.
+
 ## `claude auth status`
 
 Prints JSON. Read: `loggedIn`, `email`, `orgName`, `orgId`, `subscriptionType`. The other
