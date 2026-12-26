@@ -77,5 +77,5 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 
 ## Releases
 
-Versions and what 1.0 needs: `docs/NEXT.md`. Steps: `docs/RELEASING.md`. The CI and release
-workflows in `.github/workflows/` have not run yet; the first push is their first run.
+Versions and what 1.0 needs: `docs/NEXT.md`. Steps: `docs/RELEASING.md`. CI (`.github/workflows/`) runs on each
+push; the release workflow has not run yet, as no `v*` tag was made.
