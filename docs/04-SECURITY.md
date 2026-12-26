@@ -207,6 +207,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
     folder is the whole repository), and no skill that declares hooks or tools or runs a
     command from its text. The dialog says so for a group that is more;
   - `claude.exe` does every download. The app installs no program, Git included.
+  - Not covered: the check of a skill's text reads it, it does not run Claude Code's own
+    parser, so it cannot be proven complete against a source that sets out to pass it.
   - Not covered: Claude Code updates Anthropic's official sources itself, at least in
     terminal sessions, and no command turns that off. The app's "Stop updating" and the
     rule for groups that are more than skills hold for the app's own updates only.

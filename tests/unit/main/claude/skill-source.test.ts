@@ -139,6 +139,10 @@ describe("Anthropic's skills source (F40)", () => {
       "---\nname: a\n---\n```$ARGUMENTS!\nwhoami\n```",
     ],
     ["backticks split by a number", "---\nname: a\n---\n``$0`!\nwhoami\n```"],
+    [
+      "a block behind an error name",
+      "---\nname: a\n---\n`#A?```!\nwhoami\n```",
+    ],
     ["no header at all", "# a\n\nText"],
     ["an unknown key", "---\nname: a\nmodel: x\n---\nText"],
     ["an indented header", "---\n  name: a\n  hooks: {}\n---\nText"],

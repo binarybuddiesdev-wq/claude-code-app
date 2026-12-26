@@ -67,21 +67,26 @@ const PLAIN_LINE =
 /** Indented lines and comments belong to the key above them. */
 const CONTINUED = /^(\s|#|$)/;
 // A placeholder is filled in before commands run, so "!" in front of one counts too.
-const TEXT_RUNS = /!`|!\$(\{|ARGUMENTS|\d)|(```|~~~)\s*!/;
+/** A command block, or one a placeholder would form. Nothing is excused from these. */
+const BLOCK_RUNS = /!\$(\{|ARGUMENTS|\d)|(```|~~~)\s*!/;
+const INLINE_RUNS = /!`/;
 /** A spreadsheet's error name in a span of code, such as `#VALUE!`: the one harmless "!`". */
-const ERROR_NAME = /(^|[\s(|])`#[A-Z0-9/]+[!?]`/g;
+const ERROR_NAME = /(^|[\s(|])`#[A-Z0-9/]+[!?]`(?!`)/g;
 /** One can be empty and so join what stands on both sides of it. */
 const PLACEHOLDER = /\$\{[^}\n]*\}|\$ARGUMENTS(\[\d+\])?|\$\d+/g;
 
+function runsCommand(text: string): boolean {
+  return [text, text.replace(PLACEHOLDER, "")].some(
+    (each) =>
+      BLOCK_RUNS.test(each) ||
+      // Something is put in its place, so that what surrounds it is not joined.
+      INLINE_RUNS.test(each.replace(ERROR_NAME, "$1name")),
+  );
+}
+
 function isQuietText(text: string): boolean {
   const lines = HEADER.exec(text)?.[1]?.split(/\r\n|\r|\n/);
-  if (
-    lines === undefined ||
-    [text, text.replace(PLACEHOLDER, "")].some((each) =>
-      TEXT_RUNS.test(each.replace(ERROR_NAME, "$1")),
-    )
-  )
-    return false;
+  if (lines === undefined || runsCommand(text)) return false;
   return (
     PLAIN_LINE.test(lines[0] ?? "") &&
     lines.every((line) => PLAIN_LINE.test(line) || CONTINUED.test(line))
