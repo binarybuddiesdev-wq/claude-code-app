@@ -156,6 +156,7 @@ describe("Anthropic's skills source (F40)", () => {
       "braces that form a placeholder",
       "---\nname: a\n---\n```$${x}ARGUMENTS!\nwhoami\n```",
     ],
+    ["braces around a fence", "---\nname: a\n---\n${ ``$1`! }\nwhoami"],
     ["no header at all", "# a\n\nText"],
     ["an unknown key", "---\nname: a\nmodel: x\n---\nText"],
     ["an indented header", "---\n  name: a\n  hooks: {}\n---\nText"],

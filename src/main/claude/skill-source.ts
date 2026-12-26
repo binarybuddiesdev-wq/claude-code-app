@@ -76,8 +76,11 @@ const INLINE_RUNS = /!`/;
  */
 const ERROR_NAME =
   /(^|[\s(|])`#(VALUE!|REF!|DIV\/0!|NUM!|NULL!|NAME\?)`(?=[^`\r\n]*$)/gm;
-/** One can be empty and so join what stands on both sides of it. */
-const PLACEHOLDER = /\$\{[^}\n]*\}|\$ARGUMENTS(\[\d+\])?|\$\d+/g;
+/**
+ * One can be empty and so join what stands on both sides of it. In braces only a name
+ * counts, so removing one never takes anything else out of the text with it.
+ */
+const PLACEHOLDER = /\$\{\w*\}|\$ARGUMENTS(\[\d+\])?|\$\d+/g;
 
 /** Removed until none is left: taking one out can put another together. */
 function withoutPlaceholders(text: string): string {
