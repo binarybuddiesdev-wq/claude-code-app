@@ -7,6 +7,13 @@ released yet.
 
 ## [1.0.0] - 2026-12-26
 
+### Added
+
+- Each answer ends with the files it changed, with lines added and removed; a row opens the
+  differences.
+- The line under the box shows how full the context is and how much of the 5-hour and weekly
+  limits is used.
+
 ### Changed
 
 - Code and file changes have syntax colours; a change is shown with line numbers, coloured

@@ -109,6 +109,9 @@ export interface AppState {
   /** The plan's limits, once asked for (F25). */
   readonly usage: Usage | null;
   readonly isReadingUsage: boolean;
+  /** The plan limits as the last reply reported them, and each chat's context (F39). */
+  readonly limits: Meter;
+  readonly contexts: Readonly<Record<string, number>>;
   /** Who Claude Code is signed in as, once asked for (F28). */
   readonly account: Account | null;
   readonly appVersion: string;
@@ -158,9 +161,13 @@ const initial: AppState = {
   preferences: DEFAULT_PREFERENCES,
   usage: null,
   isReadingUsage: false,
+  limits: {},
+  contexts: {},
   account: null,
   appVersion: "",
 };
+
+type Meter = Pick<Extract<ChatEvent, { kind: "meter" }>, "fiveHour" | "week">;
 
 export type Activity = "busy" | "waiting";
 
@@ -314,7 +321,26 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     if (events.length > 0) apply(events);
   }
 
+  function meter(chatId: string, event: Extract<ChatEvent, { kind: "meter" }>) {
+    const { context, fiveHour, week } = event;
+    const { limits, contexts } = getState();
+    setState({
+      limits: {
+        ...limits,
+        ...(fiveHour === undefined ? {} : { fiveHour }),
+        ...(week === undefined ? {} : { week }),
+      },
+      ...(context === undefined
+        ? {}
+        : { contexts: { ...contexts, [chatId]: context } }),
+    });
+  }
+
   api.chats.onEvent(({ chatId, event }) => {
+    if (event.kind === "meter") {
+      meter(chatId, event);
+      return;
+    }
     mark(chatId, event);
     // A chat this window did not start: a scheduled one (F21).
     const isNewHere = !getState().chats.some((chat) => chat.chatId === chatId);
@@ -847,6 +873,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const chatId = incognitoId;
     incognitoId = undefined;
     if (chatId === undefined) return;
+    // Nothing of an incognito chat stays, its context figure included (F31).
+    const contexts = Object.fromEntries(
+      Object.entries(getState().contexts).filter(([id]) => id !== chatId),
+    );
+    setState({ contexts });
     void api.chats.delete(chatId).then((done) => {
       if (!done.ok) report(done.error);
     });

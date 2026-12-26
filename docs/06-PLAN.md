@@ -252,7 +252,7 @@ Each is a separate small project. Confirm priority with the owner first. Suggest
 
 1. Desktop notification when a reply finishes or an approval waits while the window is
    in the background (uses the OS notification from main; S5 stays as is).
-2. Usage and context meter, from `rate_limit_event` and `result` usage fields.
+2. Usage and context meter: built in 1.0 (F39).
 3. Slash-command and `@file` suggestions, from `init.slash_commands` and a file list
    built in main for the chat's folder.
 4. Task-list panel, from the to-do tool's calls.

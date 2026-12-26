@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { Item } from "../../stores/apply-event";
 import { Icon } from "../../ui/icons";
-import { DiffView } from "../approvals/DiffView";
 import { visible } from "../approvals/visible";
+import { ChangeView } from "./ChangeView";
 import styles from "./chat.module.css";
 import { LineCounts } from "./LineCounts";
-import { lineCounts, stepText } from "./step-text";
+import { changeOf, lineCounts, stepText } from "./step-text";
 
 type Tool = Extract<Item, { kind: "tool" }>;
 
@@ -63,7 +63,6 @@ const isText = (value: unknown): value is string => typeof value === "string";
 function Details({ item }: { readonly item: Tool }) {
   const { toolName, input, result } = item;
   const { command, file_path: path } = input;
-  const { old_string: before, new_string: after, content } = input;
   // What was changed says more than "the file has been updated"; a failure does not.
   const output = result === undefined ? "" : result.content;
   const failed = result?.isError === true && (
@@ -71,19 +70,14 @@ function Details({ item }: { readonly item: Tool }) {
       <Long text={output} />
     </div>
   );
-  const change =
-    toolName === "Edit" && isText(before) && isText(after)
-      ? { before, after }
-      : toolName === "Write" && isText(content)
-        ? { before: "", after: content }
-        : undefined;
+  const change = changeOf(toolName, input);
   if (change !== undefined && isText(path)) {
     return (
       <>
         <div className={styles["fileName"]} title={visible(path)}>
           {visible(path.split(/[\\/]/).at(-1) ?? "")}
         </div>
-        <Change
+        <ChangeView
           path={path}
           {...change}
           // A new file's lines are its own; an edit's place in the file is unknown.
@@ -105,36 +99,6 @@ function Details({ item }: { readonly item: Tool }) {
       </pre>
       {output !== "" && <Long text={output} />}
     </div>
-  );
-}
-
-function Change(props: {
-  readonly path: string;
-  readonly before: string;
-  readonly after: string;
-  readonly firstLine: number | undefined;
-}) {
-  const [isWhole, setWhole] = useState(false);
-  const after = props.after.split("\n");
-  const isCut = !isWhole && after.length > LINES;
-  return (
-    <>
-      <DiffView
-        {...props}
-        after={isCut ? after.slice(0, LINES).join("\n") : props.after}
-      />
-      {isCut && (
-        <button
-          type="button"
-          className={styles["showAll"]}
-          onClick={() => {
-            setWhole(true);
-          }}
-        >
-          Show all {after.length} lines
-        </button>
-      )}
-    </>
   );
 }
 

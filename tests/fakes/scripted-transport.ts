@@ -135,7 +135,52 @@ export const scriptedTransports: TransportFactory = () => {
       }
       if (!line.startsWith('{"type":"user"')) return;
       say({ type: "system", subtype: "init" });
-      if (line.includes("steps")) {
+      if (line.includes("meter")) {
+        const limit = (utilization: number) => ({
+          utilization,
+          resetsAt: 4_000_000_000,
+        });
+        say({
+          type: "rate_limit_event",
+          rate_limit_info: {
+            unifiedWindows: { five_hour: limit(0.11), seven_day: limit(0.85) },
+          },
+        });
+        say({
+          type: "assistant",
+          message: {
+            id: "meter-1",
+            model: "claude-fake",
+            content: [
+              {
+                type: "tool_use",
+                id: "m1",
+                name: "Edit",
+                input: {
+                  file_path: "C:\\work\\greet.ts",
+                  old_string: "const hello = 1;",
+                  new_string: "const hello = 2;\nconst bye = 3;",
+                },
+              },
+            ],
+            usage: { input_tokens: 30_000, output_tokens: 0 },
+          },
+        });
+        say({
+          type: "user",
+          message: {
+            content: [
+              { type: "tool_result", tool_use_id: "m1", content: "ok" },
+            ],
+          },
+        });
+        say({
+          type: "result",
+          is_error: false,
+          result: "",
+          modelUsage: { "claude-fake": { contextWindow: 200_000 } },
+        });
+      } else if (line.includes("steps")) {
         say({
           type: "assistant",
           message: {

@@ -47,6 +47,9 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   `latest.yml` were built and the packaged app starts; no update has been done from a real
   release, because none is published.
 
+- Changed files (F38) and the usage meter (F39) were added to 1.0 by the owner on
+  2026-12-26; not yet seen with the real Claude Code in the window.
+
 - Version 1.0.0: every 1.0 item in `docs/NEXT.md` is done and checked
   (`docs/handoff/phase-8b.md`). Publishing is the owner's: `RELEASING.md` steps 5 to 9.
 

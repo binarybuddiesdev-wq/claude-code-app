@@ -181,6 +181,14 @@ describe("claude.exe contract", () => {
     expect(reply(events)).toContain("ok");
   });
 
+  it("reports the plan limits and how full the context is (F39)", async () => {
+    const events = await chat().turn("Reply with exactly: ok");
+    const meters = events.filter((event) => event.kind === "meter");
+
+    expect(meters.some((meter) => meter.fiveHour !== undefined)).toBe(true);
+    expect(meters.some((meter) => meter.context !== undefined)).toBe(true);
+  }, 120_000);
+
   it("reads an image in a second turn of the same process", async () => {
     const events = await main.turn(
       "What colour is this image? Answer with one word.",

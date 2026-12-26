@@ -13,6 +13,7 @@ import { ContinueInFolder } from "../features/import/ContinueInFolder";
 import type { ChatStatus } from "../../shared/chat";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
+import { UsageMeter } from "../features/chat/UsageMeter";
 import { shownText } from "../stores/drafts";
 import { queuedFor } from "../stores/queue";
 import styles from "./app.module.css";
@@ -241,6 +242,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
             <span className={styles["disclaimer"]}>
               Claude is AI and can make mistakes.
             </span>
+            <UsageMeter store={store} />
             {modeMenu}
           </div>
         </>

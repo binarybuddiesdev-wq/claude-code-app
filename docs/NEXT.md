@@ -18,8 +18,8 @@ is in `docs/RELEASING.md`.
 | Version | Theme | What goes in |
 |---|---|---|
 | 0.9 | Trial with 2 or 3 people | What 1.0 has, as far as it is ready |
-| 1.0 | Safe to hand to others | The list below |
-| 1.1 | Daily coding | Changed files, `@file`, usage meter, "Open in editor", file panel, outputs panel, Undo |
+| 1.0 | Safe to hand to others | The list below, changed files and the usage meter |
+| 1.1 | Daily coding | `@file`, "Open in editor", file panel, outputs panel, Undo |
 | 1.2 | Better chat | The rest of section 1, suggested next message, pin a message, read aloud, charts |
 | 1.3 | Organising | "Chats, sidebar, search" and "Menus, keys, window" in section 6 |
 | 1.4 | Settings and looks | "Settings and account" in section 6, custom themes |
@@ -56,21 +56,17 @@ shown, and the desktop app's dictation button in "Something else" is part of sec
 3. **Steering.** A message written ahead waits for the reply to end. Find out whether Claude
    Code takes one in the middle of its work, with a contract test first.
 4. **Sub-agents.** Only one row is shown for all their work. Show what they are doing.
-5. **What changed.** After a reply that edited files: a list of the files with the lines added
-   and removed, opening as diffs. The desktop app's card also has "Undo", which is not in the
-   spec.
-6. **Task list.** Show Claude's to-do list while it works. Blocked: Claude Code 2.1.358 run
+5. **Task list.** Show Claude's to-do list while it works. Blocked: Claude Code 2.1.358 run
    as the app runs it offered no task or to-do tool on 2026-12-26 (Sonnet, and Haiku with
    `CLAUDE_CODE_ENABLE_TASKS=1`), so there is nothing to observe. Find how the desktop app
    gets one first.
-7. **`@file` suggestions** in the box, from the chat's folder.
-8. **Usage and context meter.**
-9. **"Open in editor"** for a file in a step (path checked in main, S13).
-10. **Edit an earlier message**, not only the last. Continuing a session as a copy is proven
+6. **`@file` suggestions** in the box, from the chat's folder.
+7. **"Open in editor"** for a file in a step (path checked in main, S13).
+8. **Edit an earlier message**, not only the last. Continuing a session as a copy is proven
     (03 "Terminal sessions"); needs a design.
-11. **Export a chat** to markdown.
-12. **More than three chats running at once.**
-13. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
+9. **Export a chat** to markdown.
+10. **More than three chats running at once.**
+11. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
     "Always allow" as the main button and "Allow and switch to Auto": each makes allowing
     easier than S26 and S27 permit. A written file reads "Wrote"; the desktop says "Created"
     for a new one, which needs a protocol field.
@@ -119,7 +115,7 @@ with the app. Capture a screen again before building it.
    close. A file named in a reply or a step opens there.
 2. **Environment and outputs panel**, opened from the header: the folder, Memory, connectors
    needing attention, and the files Claude made in this chat.
-3. **Undo** of a turn's file changes, on the changed-files card (1.5). Needs a design: it
+3. **Undo** of a turn's file changes, on the changed-files card (F38). Needs a design: it
    writes to the user's files.
 4. **Files and Changes views** of the chat's folder (Ctrl+Shift+F, Ctrl+Shift+D).
 5. **Terminal pane** (Ctrl+`). Needs a design and a security review: it runs commands.

@@ -167,4 +167,6 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | S46 | `claude/terminal-sessions` (nothing but `projects\<folder>\<uuid>.jsonl`; links, hard links, network folders, over the limit; hostile and cut lines), `services/import-service` (nothing read before asked, only listed ids, a folder used only if already trusted), e2e `import` (the source file unchanged) |
 | F34 | `claude/terminal-sessions` (titles, conversion, rewound prompts, compaction), `services/import-service`, `services` ChatService (copy started, copied again, lost, waits for a folder), `store/chat-store`, `claude/args`, component `import`, e2e `import`, contract (a copy is continued, the first session is unchanged) |
 | F37 | `platform/updater` (nothing before a click, each step only after the one before, pre-releases only from 0.x), component `updates`, e2e `updates` |
+| F38 | `renderer/changes` (per turn, failed and unfinished left out), component `meter-and-changes`, e2e `meter` |
+| F39 | `claude/meter` (limits, context percent), component `meter-and-changes`, e2e `meter`, contract (the real CLI reports both) |
 | S47 | `platform/updater` (nothing automatic, no downgrade, no logger, no install id, processes ended first) |

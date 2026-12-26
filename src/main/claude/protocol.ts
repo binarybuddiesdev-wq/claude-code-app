@@ -11,6 +11,7 @@ import {
   type ChatEvent,
   type EffortChoice,
   type EffortLevel,
+  type Limit,
   type ModelChoice,
   type PermissionMode,
   type Question,
@@ -29,7 +30,12 @@ export type CliMessage =
   | { readonly kind: "thinking" }
   | { readonly kind: "message_start"; readonly messageId: string }
   | { readonly kind: "text_delta"; readonly text: string }
-  | { readonly kind: "events"; readonly events: readonly ChatEvent[] }
+  | {
+      readonly kind: "events";
+      readonly events: readonly ChatEvent[];
+      /** How full the context was for this message. */
+      readonly context?: { readonly tokens: number; readonly model: string };
+    }
   | { readonly kind: "auth_failed"; readonly text: string }
   | {
       readonly kind: "approval_request";
@@ -67,6 +73,13 @@ export type CliMessage =
       readonly isError: boolean;
       readonly isSessionLost: boolean;
       readonly text: string;
+      /** Context size by model name, for the usage meter. */
+      readonly windows?: Readonly<Record<string, number>>;
+    }
+  | {
+      readonly kind: "limits";
+      readonly fiveHour?: Limit;
+      readonly week?: Limit;
     }
   /** `label` is a message type, safe to log: it never holds content. */
   | { readonly kind: "ignored"; readonly label: string };
@@ -230,6 +243,35 @@ const Result = z.object({
   result: z.string().optional(),
   errors: z.array(z.string()).optional(),
   startup_failure_reason: z.string().optional(),
+  modelUsage: z
+    .record(z.string(), z.object({ contextWindow: z.number().positive() }))
+    .optional()
+    .catch(undefined),
+});
+
+// Seconds; anything past the last date JavaScript holds would break drawing it.
+const Window = z.object({
+  utilization: z.number(),
+  resetsAt: z.number().max(8_640_000_000_000),
+});
+const RateLimit = z.object({
+  rate_limit_info: z.object({
+    unifiedWindows: z.object({
+      five_hour: Window.optional(),
+      seven_day: Window.optional(),
+    }),
+  }),
+});
+const TokenUsage = z.object({
+  message: z.object({
+    model: z.string(),
+    usage: z.object({
+      input_tokens: z.number(),
+      cache_creation_input_tokens: z.number().default(0),
+      cache_read_input_tokens: z.number().default(0),
+      output_tokens: z.number(),
+    }),
+  }),
 });
 
 export function parseLine(line: string): CliMessage {
@@ -261,6 +303,8 @@ export function parseLine(line: string): CliMessage {
       return parseControlResponse(json);
     case "result":
       return parseResult(json) ?? ignored(type);
+    case "rate_limit_event":
+      return parseLimits(json) ?? ignored(type);
     default:
       return ignored(type);
   }
@@ -316,7 +360,40 @@ function parseAssistant(json: unknown): CliMessage | undefined {
         ? { ...event, text: keepLines(event.text) }
         : event,
     );
-  return { kind: "events", events };
+  const context = contextOf(json);
+  return { kind: "events", events, ...(context ? { context } : {}) };
+}
+
+/** What the last request held in Claude's context; a command's answer holds none. */
+function contextOf(json: unknown) {
+  const parsed = TokenUsage.safeParse(json);
+  if (!parsed.success) return undefined;
+  const { model, usage } = parsed.data.message;
+  const tokens =
+    usage.input_tokens +
+    usage.cache_creation_input_tokens +
+    usage.cache_read_input_tokens +
+    usage.output_tokens;
+  return model === "<synthetic>" || tokens === 0
+    ? undefined
+    : { tokens, model };
+}
+
+function parseLimits(json: unknown): CliMessage | undefined {
+  const parsed = RateLimit.safeParse(json);
+  if (!parsed.success) return undefined;
+  const { five_hour: five, seven_day: seven } =
+    parsed.data.rate_limit_info.unifiedWindows;
+  const limit = ({ utilization, resetsAt }: z.infer<typeof Window>) => ({
+    percent: Math.round(utilization * 100),
+    resetsAt,
+  });
+  if (five === undefined && seven === undefined) return undefined;
+  return {
+    kind: "limits",
+    ...(five === undefined ? {} : { fiveHour: limit(five) }),
+    ...(seven === undefined ? {} : { week: limit(seven) }),
+  };
 }
 
 /** A markdown hard break at each line end; table rows are left as they are. */
@@ -519,6 +596,15 @@ function parseResult(json: unknown): CliMessage | undefined {
     isError: data.is_error,
     isSessionLost: data.startup_failure_reason === "resume_target_not_found",
     text: data.result ?? data.errors?.join("\n") ?? "",
+    ...(data.modelUsage === undefined
+      ? {}
+      : {
+          windows: Object.fromEntries(
+            Object.entries(data.modelUsage).map(
+              ([model, { contextWindow }]) => [model, contextWindow],
+            ),
+          ),
+        }),
   };
 }
 

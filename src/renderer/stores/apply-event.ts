@@ -159,6 +159,9 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
       return write(view, event.messageId, (old) => old + event.text, true);
     case "assistant_text":
       return write(view, event.messageId, () => event.text, false, event.at);
+    // Kept by the store: the limits are the account's, not one chat's.
+    case "meter":
+      return view;
     case "status":
       return {
         ...view,

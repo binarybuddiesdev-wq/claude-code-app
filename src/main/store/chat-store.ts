@@ -53,6 +53,7 @@ const NOT_STORED = new Set<ChatEvent["kind"]>([
   "assistant_text_delta",
   "status",
   "mode_changed",
+  "meter",
 ]);
 
 const lines = (events: readonly ChatEvent[]) =>

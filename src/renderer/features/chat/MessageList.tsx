@@ -1,5 +1,7 @@
 import { Announcer } from "./Announcer";
 import { answers, blocksOf, withoutAnswered } from "./blocks";
+import { ChangedFiles } from "./ChangedFiles";
+import { changedFiles } from "./changes";
 import { StepGroup } from "./StepGroup";
 import type { Preferences } from "../../../shared/preferences";
 import type { ReadFile } from "../approvals/FileChange";
@@ -120,6 +122,20 @@ export function MessageList(props: {
       retry={props.retry}
     />
   );
+  // Each answer's files stand at its end, once it is over (F38).
+  const changes = changedFiles(props.items);
+  const said = props.items.flatMap((item) =>
+    item.kind === "user" ? [item.id] : [],
+  );
+  const turnBefore = (id: number) => said[said.indexOf(id) - 1] ?? -1;
+  const changesOf = (id: number) => {
+    const files = changes.get(id);
+    return files === undefined
+      ? []
+      : [<ChangedFiles key={`changes-${String(id)}`} files={files} />];
+  };
+  const isOver = props.status === "idle" || props.status === "finishing";
+
   // While a card waits, the line that says so stands above it.
   const isAsking =
     props.status === "waiting_approval" && oldestOpen !== undefined;
@@ -145,22 +161,25 @@ export function MessageList(props: {
         aria-live="off"
       >
         {/* One flat list, so a card is not remounted when the status line moves. */}
-        {blocks.flatMap((block) =>
-          "item" in block ? (
-            isAsking && block.item.id === oldestOpen.id ? (
-              [working, draw(block.item)]
-            ) : (
-              [draw(block.item)]
-            )
-          ) : (
-            <StepGroup
-              key={`run-${String(block.id)}`}
-              tools={block.steps.filter((step) => step.kind === "tool")}
-            >
-              {block.steps.map(draw)}
-            </StepGroup>
-          ),
-        )}
+        {blocks.flatMap((block) => {
+          if (!("item" in block)) {
+            return [
+              <StepGroup
+                key={`run-${String(block.id)}`}
+                tools={block.steps.filter((step) => step.kind === "tool")}
+              >
+                {block.steps.map(draw)}
+              </StepGroup>,
+            ];
+          }
+          const { item } = block;
+          if (isAsking && item.id === oldestOpen.id) {
+            return [working, draw(item)];
+          }
+          if (item.kind !== "user") return [draw(item)];
+          return [...changesOf(turnBefore(item.id)), draw(item)];
+        })}
+        {isOver && changesOf(said.at(-1) ?? -1)}
         {!isAsking && working}
       </div>
       <Announcer items={props.items} />

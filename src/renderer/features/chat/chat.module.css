@@ -439,3 +439,61 @@
   background: var(--bg-input);
   box-shadow: var(--shadow);
 }
+
+.changed {
+  margin: 8px 16px;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius-md);
+}
+
+.changed ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changed li + li {
+  border-top: 1px solid var(--border-faint);
+}
+
+.changedRow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.changedRow svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-muted);
+  transform: rotate(-90deg);
+}
+
+.changedRow[aria-expanded="true"] svg {
+  transform: none;
+}
+
+.changedDiff {
+  padding: 0 12px 8px;
+}
+
+.usageMeter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.usageHigh {
+  color: var(--danger);
+}

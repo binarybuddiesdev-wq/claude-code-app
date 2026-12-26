@@ -122,6 +122,12 @@ const ScriptsSchema = z
   .readonly();
 export type Scripts = z.infer<typeof ScriptsSchema>;
 
+/** One plan limit as last reported: percent used, and when it resets (epoch seconds). */
+const LimitSchema = z
+  .object({ percent: z.number(), resetsAt: z.number() })
+  .readonly();
+export type Limit = z.infer<typeof LimitSchema>;
+
 const ToolInputSchema = z.record(z.string(), z.unknown());
 
 /** The app's own events (02-ARCHITECTURE §6): what the UI renders and the store keeps. */
@@ -176,6 +182,13 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
     answers: AnswersSchema.optional(),
   }),
   z.object({ kind: z.literal("mode_changed"), mode: PermissionModeSchema }),
+  z.object({
+    kind: z.literal("meter"),
+    /** Percent of the model's context that this chat fills (F39). */
+    context: z.number().optional(),
+    fiveHour: LimitSchema.optional(),
+    week: LimitSchema.optional(),
+  }),
   z.object({
     kind: z.literal("turn_end"),
     outcome: z.enum(["done", "stopped", "error"]),

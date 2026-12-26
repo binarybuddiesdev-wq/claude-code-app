@@ -133,6 +133,19 @@ type Counts = { readonly added: number; readonly removed: number };
 // The list of messages is drawn again with each streamed word; one diff per step will do.
 const countsOf = new WeakMap<Input, Counts>();
 
+/** The two sides of what an Edit or a Write changes; nothing for any other tool. */
+export function changeOf(toolName: string, input: Input) {
+  const { old_string: before, new_string: after, content } = input;
+  if (toolName === "Write" && typeof content === "string") {
+    return { before: "", after: content };
+  }
+  return toolName === "Edit" &&
+    typeof before === "string" &&
+    typeof after === "string"
+    ? { before, after }
+    : undefined;
+}
+
 /** Lines an Edit adds and removes, or a Write writes; nothing for any other tool. */
 export function lineCounts(toolName: string, input: Input): Counts | undefined {
   const { old_string: before, new_string: after, content } = input;

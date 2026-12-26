@@ -511,11 +511,28 @@ question card stands in place of the approval card. The step has no row of its o
   the question like any request.
 - Previews that Claude attaches to an option are not shown.
 
+### F38 · Changed files
+Once an answer is over, a card at its end lists the files Claude edited or wrote in it, each
+with the lines added and removed (owner, 2026-12-26). A row opens the differences.
+
+- Only steps that succeeded count. Several edits of one file add up.
+- The counts are of what the steps changed; a file rewritten with Write counts all its lines
+  as added. Changes made by a command are not seen.
+- The card opens nothing outside the app and has no "Undo".
+
+### F39 · Usage meter
+The line under the box shows "Context n%", "5-hour n%" and "Week n%" (owner, 2026-12-26).
+
+- The figures are what Claude Code reports while it answers; the app asks for nothing.
+- They appear after the first reply since the app was opened. Context is per chat; the
+  limits are the account's, so every chat shows the same.
+- A limit whose reset time has passed is not shown. From 80% a figure is in the warning
+  colour. Pointing at one says when it resets.
+
 ## 8. Later features (agreed, not in the first release)
 
 `@file` suggestions in the input; a task-list panel; several chats
-running at once beyond the first-release limit; a usage and
-context meter; "open in editor" links; export a chat to markdown; editing a message older than the last
+running at once beyond the first-release limit; "open in editor" links; export a chat to markdown; editing a message older than the last
 one. See Phase 8 in `06-PLAN.md`.
 
 ## 9. Acceptance criteria for the first release

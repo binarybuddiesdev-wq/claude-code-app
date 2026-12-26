@@ -68,6 +68,8 @@ export class Session implements ChatSession {
   private status: ChatStatus = "idle";
   private isRetrying = false;
   private messageId = "";
+  /** What the last answer held, for the usage meter (F39). */
+  private context: { tokens: number; model: string } | undefined;
   private stderr = "";
   private hasSeenInit = false;
   private scripts: Scripts = { done: 0, total: 0 };
@@ -279,8 +281,18 @@ export class Session implements ChatSession {
         });
         break;
       case "events":
+        this.context = message.context ?? this.context;
         for (const event of message.events) this.emit(this.markDenied(event));
         break;
+      case "limits": {
+        const { fiveHour, week } = message;
+        this.emit({
+          kind: "meter",
+          ...(fiveHour === undefined ? {} : { fiveHour }),
+          ...(week === undefined ? {} : { week }),
+        });
+        break;
+      }
       case "auth_failed":
         this.notice(message.text, "CLAUDE_NOT_LOGGED_IN");
         break;
@@ -311,6 +323,19 @@ export class Session implements ChatSession {
       default:
         message satisfies never;
     }
+  }
+
+  private reportContext(windows: Readonly<Record<string, number>> = {}): void {
+    const { context } = this;
+    if (context === undefined) return;
+    // The long-context variant is named with a suffix, such as "[1m]".
+    const size = Object.entries(windows).find(
+      ([name]) =>
+        name === context.model || name.startsWith(`${context.model}[`),
+    )?.[1];
+    if (size === undefined) return;
+    const percent = Math.min(Math.round((context.tokens / size) * 100), 100);
+    this.emit({ kind: "meter", context: percent });
   }
 
   /** Only while they are what the user waits for. */
@@ -416,6 +441,7 @@ export class Session implements ChatSession {
 
   private finished(result: Extract<CliMessage, { kind: "result" }>): void {
     if (result.isSessionLost) this.lostSession();
+    this.reportContext(result.windows);
     this.denyPending();
     // Idle before turn_end goes out, so its listeners may send the next message.
     this.state = "idle";

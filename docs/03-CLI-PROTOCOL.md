@@ -181,9 +181,12 @@ Seen in testing. Ignore every field not listed.
 | `user` | A tool result, or an interrupt marker | `message.content[]` (block `tool_result` with `tool_use_id`, `content`, `is_error`), `parent_tool_use_id` |
 | `control_request` / `can_use_tool` | Approval needed | see §7 |
 | `control_response` | Reply to the app's control request | `response.request_id`, `response.subtype`, `response.response` |
-| `rate_limit_event` | After requests | `rate_limit_info.status`, `rate_limit_info.unifiedWindows` (used by the later usage meter) |
+| `rate_limit_event` | After requests | `rate_limit_info.status`, `rate_limit_info.unifiedWindows` each with `utilization` (0 to 1) and `resetsAt` (epoch seconds), under `five_hour` and `seven_day` (F39) |
 | `result` | End of a turn | `subtype` (`success`, `error_during_execution`, others), `is_error`, `result`, `session_id`, `num_turns` |
 
+- **Context use (F39, Tested 2.1.358):** `assistant` messages carry `message.usage`; input,
+  both cache figures and output together are what the context holds. `result.modelUsage`
+  is keyed by model name and gives `contextWindow`.
 - **2.1.355:** each content block arrives as its own `assistant` message, all with the same
   `message.id`. A `system` / `ui_invalidate` message can appear; it is ignored.
 - One user message can produce several `assistant` and `user` messages before `result`.
