@@ -143,6 +143,19 @@ describe("Anthropic's skills source (F40)", () => {
       "a block behind an error name",
       "---\nname: a\n---\n`#A?```!\nwhoami\n```",
     ],
+    ["a command closing an error name", "---\nname: a\n---\n`#A!`whoami`"],
+    [
+      "a command after a known error name",
+      "---\nname: a\n---\n`#VALUE!` whoami `",
+    ],
+    [
+      "a placeholder inside another",
+      "---\nname: a\n---\n```$$1ARGUMENTS!\nwhoami\n```",
+    ],
+    [
+      "braces that form a placeholder",
+      "---\nname: a\n---\n```$${x}ARGUMENTS!\nwhoami\n```",
+    ],
     ["no header at all", "# a\n\nText"],
     ["an unknown key", "---\nname: a\nmodel: x\n---\nText"],
     ["an indented header", "---\n  name: a\n  hooks: {}\n---\nText"],

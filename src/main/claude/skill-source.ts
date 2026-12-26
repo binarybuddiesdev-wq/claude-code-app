@@ -70,13 +70,23 @@ const CONTINUED = /^(\s|#|$)/;
 /** A command block, or one a placeholder would form. Nothing is excused from these. */
 const BLOCK_RUNS = /!\$(\{|ARGUMENTS|\d)|(```|~~~)\s*!/;
 const INLINE_RUNS = /!`/;
-/** A spreadsheet's error name in a span of code, such as `#VALUE!`: the one harmless "!`". */
-const ERROR_NAME = /(^|[\s(|])`#[A-Z0-9/]+[!?]`(?!`)/g;
+/**
+ * The one harmless "!`": a spreadsheet's error name in a span of code, such as `#VALUE!`,
+ * with no backtick after it on the line that could close a command.
+ */
+const ERROR_NAME =
+  /(^|[\s(|])`#(VALUE!|REF!|DIV\/0!|NUM!|NULL!|NAME\?)`(?=[^`\r\n]*$)/gm;
 /** One can be empty and so join what stands on both sides of it. */
 const PLACEHOLDER = /\$\{[^}\n]*\}|\$ARGUMENTS(\[\d+\])?|\$\d+/g;
 
+/** Removed until none is left: taking one out can put another together. */
+function withoutPlaceholders(text: string): string {
+  const next = text.replace(PLACEHOLDER, "");
+  return next === text ? text : withoutPlaceholders(next);
+}
+
 function runsCommand(text: string): boolean {
-  return [text, text.replace(PLACEHOLDER, "")].some(
+  return [text, withoutPlaceholders(text)].some(
     (each) =>
       BLOCK_RUNS.test(each) ||
       // Something is put in its place, so that what surrounds it is not joined.
