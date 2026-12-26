@@ -96,6 +96,7 @@ and every numbered file in `docs/`, in order, before writing code.
 | commit code or push | `commit-security-review` |
 | commit | `git-commit` |
 | review a handed-over phase (reviewer session only) | `phase-review` |
+| look at, screenshot or control a window on the owner's screen | `screen-control` |
 
 ## Working conventions
 
