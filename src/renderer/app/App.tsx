@@ -207,6 +207,10 @@ export function App({ store }: { readonly store: AppStore }) {
             onShowProjects={store.showProjects}
             onShowPlugins={store.showPlugins}
             onShowScheduled={store.showScheduled}
+            hiddenPages={preferences.hiddenPages}
+            onHidePages={(hiddenPages) => {
+              store.setPreferences({ hiddenPages });
+            }}
           />
         )}
         <div className={styles["main"]}>

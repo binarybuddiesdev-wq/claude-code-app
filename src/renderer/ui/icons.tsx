@@ -2,6 +2,7 @@
 const PATHS = {
   plus: "M8 3v10M3 8h10",
   menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h8",
+  ellipsis: "M3 8h.8M7.6 8h.8M12.2 8h.8",
   back: "M10 3.5 5.5 8l4.5 4.5",
   forward: "M6 3.5 10.5 8 6 12.5",
   chats:

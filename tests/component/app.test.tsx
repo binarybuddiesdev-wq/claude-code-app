@@ -2904,3 +2904,53 @@ describe("previewing a Word or PowerPoint file (F7, S47)", () => {
     );
   });
 });
+
+describe("edit sidebar (F33)", () => {
+  const nav = () => within(screen.getByRole("navigation", { name: "Chats" }));
+  const page = (name: string) => nav().queryByRole("button", { name });
+
+  it("hides a page at once and keeps it reachable under More", async () => {
+    const { api, user } = await open();
+
+    await user.click(button("More"));
+    await user.click(screen.getByRole("menuitem", { name: "Edit sidebar…" }));
+    const dialog = screen.getByRole("dialog", { name: "Edit sidebar" });
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: "Scheduled" }),
+    );
+
+    expect(page("Scheduled")).toBeNull();
+    expect(api.calls).toContain(
+      'preferences.set {"hiddenPages":["scheduled"]}',
+    );
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button("More"));
+    await user.click(button("More"));
+    await user.click(screen.getByRole("menuitem", { name: "Scheduled" }));
+    expect(
+      await screen.findByRole("heading", { name: /Scheduled/ }),
+    ).toBeDefined();
+    expect(button("More").getAttribute("aria-current")).toBe("page");
+  });
+
+  it("starts from what was kept, and Done closes the dialog", async () => {
+    const api = new FakeApi();
+    api.preferenceValues = {
+      ...api.preferenceValues,
+      hiddenPages: ["projects", "plugins"],
+    };
+    const { user } = await open(api);
+
+    expect([page("Projects"), page("Plugins")]).toEqual([null, null]);
+    expect(page("Scheduled")).not.toBeNull();
+    await user.click(button("More"));
+    await user.click(screen.getByRole("menuitem", { name: "Edit sidebar…" }));
+    await user.click(screen.getByRole("checkbox", { name: "Projects" }));
+    await user.click(button("Done"));
+
+    expect(page("Projects")).not.toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});

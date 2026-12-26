@@ -14,7 +14,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 
 ## Where it stands
 
-- Phases 0 to 8 are built, and of Phase 8b the sections (F32). Only phases 0 and 1 are known
+- Phases 0 to 8 are built, and of Phase 8b the sections (F32) and Edit sidebar (F33). Only phases 0 and 1 are known
   to be accepted by the reviewer. No release yet.
 - The chat has been tried with the real Claude Code 2.1.358: resume after a restart, an
   image and a text file, plan mode, Accept edits, two chats, a sub-agent, no connection, and
@@ -31,6 +31,11 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - The approval card, diff, tool steps, tables, code blocks and reply font now match the
   desktop app's (captures in `docs/reference/screenshots/chat/`), seen with the real Claude
   Code in light and dark, maximised.
+
+- Since then: a sent message's files open previews from the chat's copy, checked against a
+  record made on send (S33); and "Edit sidebar" (F33) is built. The task-list panel is
+  blocked: see `docs/NEXT.md`.
+- Committed locally on 2026-12-26, not pushed.
 
 ## Next
 

@@ -50,6 +50,7 @@ const SettingsSchema = z.object({
   isOpenAtLogin: shape.isOpenAtLogin.default(DEFAULT_PREFERENCES.isOpenAtLogin),
   textSize: shape.textSize.default(DEFAULT_PREFERENCES.textSize),
   chatFont: shape.chatFont.default(DEFAULT_PREFERENCES.chatFont),
+  hiddenPages: shape.hiddenPages.default(DEFAULT_PREFERENCES.hiddenPages),
   interfaceFont: shape.interfaceFont.default(DEFAULT_PREFERENCES.interfaceFont),
   contrast: shape.contrast.default(DEFAULT_PREFERENCES.contrast),
   popups: shape.popups.default(DEFAULT_PREFERENCES.popups),

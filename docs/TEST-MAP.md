@@ -158,5 +158,6 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F27 | `single-key`, component, e2e `settings` |
 | F26 | `app-commands`, component, e2e `settings` |
 | F32 | `services/section-service` (order, taken names, limit, damaged file), `arrange`, `data-service`, channels, component (menu, dialog, rename, delete, focus), e2e `sidebar` (kept on disk, long name, whole menu in a low window), e2e `windows` (made in a chat's own window) |
-| F33, S46 | none yet: Phase 8b |
+| F33 | component (hide, More menu, open page, Done and Escape), e2e `sidebar` (every page hidden, still reached, kept after a reload) |
+| S46 | none yet: Phase 8b |
 | F34 | contract (a copy is continued, the first session is unchanged); the rest not yet: Phase 8b |

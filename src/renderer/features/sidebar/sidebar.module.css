@@ -33,6 +33,19 @@
   background: var(--bg-active);
 }
 
+/* The menu's button is a row like those above it. */
+.moreRow,
+.moreRow > div {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.moreRow .row,
+.moreRow .selected {
+  min-height: 32px;
+}
+
 .top + button {
   margin-top: 5px;
 }

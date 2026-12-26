@@ -38,8 +38,7 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 
 ## 2. Agreed features not built yet
 
-1. **Edit sidebar (F33).** Specified. Tick boxes for the pages, Done, hidden ones under "More".
-2. **Import terminal sessions (F34, S46).** Specified, and the copy test passed. Order of work
+1. **Import terminal sessions (F34, S46).** Specified, and the copy test passed. Order of work
    in `06-PLAN.md`, Phase 8b, tasks 5 and 6.
 
 ## 3. Known faults and rough edges

@@ -64,6 +64,8 @@ export function Menu(props: {
   /** A floating list that opens to the right of its button. */
   readonly isBeside?: boolean;
   readonly triggerClass?: string | undefined;
+  /** The page on show is one this menu leads to. */
+  readonly isCurrent?: boolean;
   readonly onOpen?: () => void;
   /** Which edge of the button the list lines up with. */
   readonly align?: "start" | "end";
@@ -298,6 +300,7 @@ export function Menu(props: {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={props.buttonLabel}
+        aria-current={props.isCurrent === true ? "page" : undefined}
         onClick={() => {
           if (!isOpen) props.onOpen?.();
           setOpen(!isOpen);

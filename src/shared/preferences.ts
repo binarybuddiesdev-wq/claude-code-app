@@ -72,6 +72,11 @@ export const PreferencesSchema = z.strictObject({
   isOpenAtLogin: z.boolean(),
   textSize: z.enum(["small", "default", "large"]),
   chatFont: z.enum(["sans", "serif"]),
+  /** Pages the sidebar leaves out; one added later is shown (F33). */
+  hiddenPages: z
+    .array(z.enum(["projects", "scheduled", "plugins"]))
+    .max(3)
+    .readonly(),
   interfaceFont: z.enum(["default", "system", "serif"]),
   contrast: z.enum(["system", "increased"]),
   /** Whether a popup goes by itself or stays until closed. */
@@ -112,6 +117,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   isOpenAtLogin: false,
   textSize: "default",
   chatFont: "serif",
+  hiddenPages: [],
   interfaceFont: "default",
   contrast: "system",
   popups: "auto",

@@ -18,6 +18,7 @@ released yet.
 
 ### Added
 
+- "More" in the sidebar, with "Edit sidebar…": choose which pages the sidebar lists.
 - Two Claude Code processes wait ready, so a new chat no longer waits for plugin start-up
   scripts; skills and connectors removed outside the app drop out of the menus.
 - A click on an attached file, before sending, previews it: images, text, PDF and Word

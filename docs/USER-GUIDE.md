@@ -29,6 +29,11 @@ moved on, a long run of steps folds into one line; click that to see them.
 "Starting…" can take many seconds the first time: Claude Code runs the start-up scripts of
 your plugins before it reads your message.
 
+## The sidebar
+
+"More" in the sidebar has "Edit sidebar…", to choose which pages the sidebar lists. A hidden
+page stays reachable under "More".
+
 ## Sections
 
 A section is a heading of your own in the sidebar. Choose "Move to section" in a chat's "⋯"

@@ -164,3 +164,30 @@ test("a chat moves to a section and stays there (F32)", async ({
   await expect(group("Recents").getByText("sorted")).toBeVisible();
   await expect(group(long)).toHaveCount(0);
 });
+
+test("with every page hidden, each is still reached through More (F33)", async ({
+  appPage: page,
+}) => {
+  const edit = async (check: boolean) => {
+    await list(page).getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Edit sidebar…" }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit sidebar" });
+    for (const name of ["Projects", "Scheduled", "Plugins"]) {
+      await dialog.getByRole("checkbox", { name }).setChecked(check);
+    }
+    await dialog.getByRole("button", { name: "Done" }).click();
+  };
+  await edit(false);
+  await page.reload();
+
+  await expect(row(page, "Scheduled")).toHaveCount(0);
+  await list(page).getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Scheduled" }).click();
+  await expect(
+    page.getByRole("heading", { name: /Scheduled/ }).first(),
+  ).toBeVisible();
+
+  // Left as it was found, for the specs that share the app.
+  await edit(true);
+  await page.getByRole("button", { name: "New", exact: true }).click();
+});

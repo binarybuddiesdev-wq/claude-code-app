@@ -1,13 +1,13 @@
 import { useState } from "react";
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
 import type { Section } from "../../../shared/sections";
-import type { Place } from "../../stores/navigation";
 import { Icon } from "../../ui/icons";
 import { arrange, type Group } from "./arrange";
 import type { ProjectName } from "./chat-menu";
 import { ChatRow, type Activity } from "./ChatRow";
 import { Heading, type SectionActions } from "./Heading";
 import { ListFilter } from "./ListFilter";
+import { PageLinks, type PageLinksProps } from "./PageLinks";
 import { loadView, saveView } from "./view-cache";
 import { DeleteDialog } from "./DeleteDialog";
 import { SectionDialog } from "./SectionDialog";
@@ -17,12 +17,9 @@ import styles from "./sidebar.module.css";
 
 export function Sidebar(
   props: TopBarProps &
-    AccountMenuProps & {
+    AccountMenuProps &
+    PageLinksProps & {
       readonly chats: readonly ChatSummary[];
-      readonly page: Place["page"];
-      readonly onShowProjects: () => void;
-      readonly onShowPlugins: () => void;
-      readonly onShowScheduled: () => void;
       readonly shownChatId: string | null;
       readonly activity: Readonly<Record<string, Activity>>;
       readonly onOpen: (chatId: string) => void;
@@ -89,32 +86,7 @@ export function Sidebar(
         <Icon name="search" />
         Search
       </button>
-      <button
-        type="button"
-        className={
-          styles[props.page.startsWith("project") ? "selected" : "row"]
-        }
-        onClick={props.onShowProjects}
-      >
-        <Icon name="project" />
-        Projects
-      </button>
-      <button
-        type="button"
-        className={styles[props.page === "scheduled" ? "selected" : "row"]}
-        onClick={props.onShowScheduled}
-      >
-        <Icon name="clock" />
-        Scheduled
-      </button>
-      <button
-        type="button"
-        className={styles[props.page === "plugins" ? "selected" : "row"]}
-        onClick={props.onShowPlugins}
-      >
-        <Icon name="plug" />
-        Plugins
-      </button>
+      <PageLinks {...props} />
       <div className={styles["list"]} data-scroll>
         {listed.map(({ id, label, chats, section, note }, index) => {
           const isOpen = !folded.includes(id);
