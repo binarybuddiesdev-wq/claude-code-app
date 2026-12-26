@@ -152,6 +152,8 @@ function main(): void {
   const locator = createClaudeLocator({
     env: process.env,
     cwd: process.cwd(),
+    // The end-to-end build's claude.exe is an empty stand-in, which cannot be asked.
+    ...(__E2E__ ? { readVersion: () => Promise.resolve("2.1.358") } : {}),
   });
   const folders = new FileFolderStore(
     join(app.getPath("userData"), "folders.json"),

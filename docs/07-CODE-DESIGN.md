@@ -235,7 +235,9 @@ No state library. One small helper and the stores built on it.
 - **End-to-end seam.** The e2e build swaps `TransportFactory` for the scripted fake
   through a compile-time constant (`__E2E__`, set by the build config). There is no
   run-time switch, environment variable or argument that enables it. A Phase 7 test
-  asserts the packaged build does not contain the fake.
+  asserts the packaged build does not contain the fake. The same
+  constant fakes `--version`, and the tests' home holds an empty `claude.exe`, so the suite
+  runs on a PC without Claude Code, as CI is.
 - **Test first for logic.** Write the failing test before the code for every pure
   module, the session state machine, the services and the reducer.
 - **Coverage.** At least 90% of lines in `main/claude/`, `main/services/`,

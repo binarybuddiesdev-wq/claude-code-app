@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -12,13 +12,15 @@ type TestFixtures = { readonly appPage: Page };
 type WorkerFixtures = {
   readonly electronApp: ElectronApplication;
   /**
-   * A throwaway folder for the app's data, the project the tests pick and Claude Code's
-   * configuration, so the user's own terminal sessions are never read.
+   * A throwaway folder for the app's data, the project the tests pick, Claude Code's
+   * configuration, so the user's own terminal sessions are never read, and a home with a
+   * stand-in claude.exe, so no Claude Code need be installed.
    */
   readonly sandbox: {
     readonly userData: string;
     readonly project: string;
     readonly claude: string;
+    readonly home: string;
   };
 };
 
@@ -40,10 +42,16 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       const root = mkdtempSync(join(tmpdir(), "e2e-"));
       const project = join(root, "project");
       mkdirSync(project);
+      const home = join(root, "home");
+      const bin = join(home, ".local", "bin");
+      mkdirSync(bin, { recursive: true });
+      // Never run: the build asks it nothing and scripts every reply.
+      writeFileSync(join(bin, "claude.exe"), "");
       await use({
         userData: join(root, "data"),
         project,
         claude: join(root, "claude"),
+        home,
       });
       rmSync(root, { recursive: true, force: true, maxRetries: 5 });
     },
@@ -55,7 +63,11 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       // The build in out/, with its own data folder so the user's is never touched.
       const app = await electron.launch({
         args: [".", `--user-data-dir=${sandbox.userData}`],
-        env: { ...inherited(), CLAUDE_CONFIG_DIR: sandbox.claude },
+        env: {
+          ...inherited(),
+          CLAUDE_CONFIG_DIR: sandbox.claude,
+          USERPROFILE: sandbox.home,
+        },
       });
       // Chats without a folder must not write to the user's real Documents.
       await app.evaluate(({ app: electronApp }, documents) => {

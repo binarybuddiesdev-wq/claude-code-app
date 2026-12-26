@@ -26,6 +26,9 @@ Add the row to `docs/TEST-MAP.md` in the same commit. No `vi.mock` of Node or El
   the new-chat screen, dialogs and menus closed, extra windows closed, settings put back.
   A spec that passes alone and fails in the suite usually broke this.
 - The app gets a throwaway data folder. Never point a test at the real one.
+- CI has no Claude Code. The fixtures give the app a home with an empty `claude.exe` and the
+  build answers its version, so a test that launches its own app sets `USERPROFILE` too, or
+  it passes here and fails there.
 - A test that uses Copy overwrites the real clipboard.
 
 ## The real app with the real Claude Code
