@@ -1,7 +1,7 @@
 {
   "name": "claude-code-app",
   "productName": "Claude Code App",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Private Windows desktop chat interface for the locally installed Claude Code CLI",
   "type": "module",

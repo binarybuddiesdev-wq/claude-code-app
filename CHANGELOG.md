@@ -5,6 +5,8 @@ released yet.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-26
+
 ### Changed
 
 - Code and file changes have syntax colours; a change is shown with line numbers, coloured

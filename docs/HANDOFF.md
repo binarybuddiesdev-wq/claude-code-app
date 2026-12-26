@@ -47,6 +47,9 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   `latest.yml` were built and the packaged app starts; no update has been done from a real
   release, because none is published.
 
+- Version 1.0.0: every 1.0 item in `docs/NEXT.md` is done and checked
+  (`docs/handoff/phase-8b.md`). Publishing is the owner's: `RELEASING.md` steps 5 to 9.
+
 ## Next
 
 `docs/NEXT.md`, from the top. The owner asked for work to go on without them.

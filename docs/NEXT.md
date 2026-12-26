@@ -37,7 +37,8 @@ is in `docs/RELEASING.md`.
 6. The line under the box: done.
 7. An install guide in the README: done.
 8. Decided by the owner on 2026-12-26: new users start in Auto mode, as today.
-9. The release checks in section 4.
+9. The release checks in section 4: done on 2026-12-26. Left for the owner: push, see CI
+   pass, tag `v1.0.0`, try the draft's installer, publish (`RELEASING.md` steps 5 to 9).
 
 ## 1. Chat, first
 
@@ -86,6 +87,8 @@ the window (the copy itself has a contract test), and a session over 100 MB.
 - With Accept edits, `node --version` ran without a card. Find out which read-only commands
   Claude Code allows by itself.
 - Attachments not sent yet are dropped when another chat is opened; the text is kept.
+- On 2026-12-26 four tests in `app.test.tsx` timed out once in a full gate that took 255 s
+  instead of 141 s; the file passes alone (slowest test 1.5 s). CI may need a longer limit.
 - `channels.test.ts` failed once and `drafts.test.tsx` timed out once on a busy PC. Both pass
   since. If either fails again, find the cause.
 - The pool has been timed with the real Claude Code only for chats with no folder.
@@ -96,11 +99,9 @@ the window (the copy itself has a contract test), and a session over 100 MB.
 
 ## 4. Before a release
 
-- `pnpm gate` and the contract tests, once, at the end of the phase.
-- `docs/handoff/` note for Phase 8b, and the reviewer's acceptance of the phases since 2.
-- Build the installer again: the one in `dist/` is older than all of this.
-- Push, when the owner says so.
-- The first push runs the CI workflow for the first time; fix what fails on GitHub.
+- The reviewer's acceptance of the phases since 2 (`docs/handoff/phase-8b.md`).
+- Decide whether to sign the installer: unsigned, an update is only as safe as the GitHub
+  account (section 7).
 
 ## 5. For the owner
 

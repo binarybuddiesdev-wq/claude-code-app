@@ -9,8 +9,8 @@ uses the Claude Code login already on your PC and needs no API key or server. Ch
 history is kept by the app on your PC (Claude Code keeps its own copy of each session,
 and your messages are sent to Anthropic by `claude.exe` as usual).
 
-**Status:** in development, no release yet. Phases 0 to 8 of [docs/06-PLAN.md](docs/06-PLAN.md)
-are built; most are not yet reviewed. See [CHANGELOG.md](CHANGELOG.md).
+**Status:** version 1.0.0 is built and not yet published. Phases 0 to 8b of
+[docs/06-PLAN.md](docs/06-PLAN.md) are built; most are not yet reviewed. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
