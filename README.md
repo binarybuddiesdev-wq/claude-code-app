@@ -14,18 +14,41 @@ are built; most are not yet reviewed. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
-Needs Windows, [Claude Code](https://claude.com/claude-code) installed and signed in,
-Node 24 or newer and pnpm 11.15.1.
+You need:
+
+- Windows 10 or 11.
+- [Claude Code](https://claude.com/claude-code) installed, and signed in once: open a
+  terminal, run `claude` and sign in. The app uses that login; it has no sign-in of its own.
+
+Then:
+
+1. Download `Claude Code App Setup <version>.exe` from the newest entry on the
+   [Releases](../../releases) page. (Until the first release is published, build it yourself:
+   see below.)
+2. Run it. The installer is **not signed**, so Windows shows "Windows protected your PC".
+   Click **More info**, check that the file name is the one you downloaded, then
+   **Run anyway**. Only do this for a file taken from this repository's Releases page.
+3. It installs for your user only, needs no administrator rights and starts by itself.
+
+`SHA256SUMS.txt` next to the installer shows whether a download arrived whole
+(`Get-FileHash <file>` in PowerShell). It does not prove who built it.
+
+If the app says Claude Code is not installed or asks you to sign in, do the step it names
+and click Retry. To remove the app, use "Installed apps" in Windows settings; your chats
+stay in `%APPDATA%\Claude Code App`.
+
+How to use it: [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
+
+### Build it yourself
+
+Needs Node 24 or newer and pnpm 11.15.1.
 
 ```
 pnpm install --frozen-lockfile
 pnpm package
 ```
 
-Run `dist/Claude Code App Setup <version>.exe`. It installs for the current user only and
-needs no administrator rights. It is not signed, so Windows warns before running it.
-
-How to use it: [docs/USER-GUIDE.md](docs/USER-GUIDE.md).
+The installer is then in `dist/`.
 
 ## Develop
 
