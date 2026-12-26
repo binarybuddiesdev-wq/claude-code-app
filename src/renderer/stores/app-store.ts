@@ -411,7 +411,6 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       setState({ health: { kind: "failed", code: health.error.code } });
       return;
     }
-    setState({ health: { kind: "ready", ...health.value } });
     const mode = await api.mode.get();
     if (mode.ok) setState({ mode: mode.value });
     const model = await api.model.get();
@@ -421,6 +420,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const theme = await api.theme.get();
     if (theme.ok) setState({ theme: theme.value });
     await loadPreferences();
+    // Only now is the screen shown: a setting changed before would be overwritten.
+    setState({ health: { kind: "ready", ...health.value } });
     // A chat's own window starts no chat ahead.
     if (linked === undefined) prepare();
     await loadChats();

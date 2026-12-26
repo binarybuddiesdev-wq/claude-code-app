@@ -20,6 +20,8 @@ test("each chat keeps its own unsent text", async ({ appPage: page }) => {
   await go("drafted chat");
 
   await expect(box).toHaveValue("line one\nline two\nline three");
+  // Its messages come after its draft, and their scroll bar can re-wrap the box.
+  await expect(page.getByRole("log")).toContainText("drafted chat");
   // The box is as tall as the text that came back.
   expect(await box.evaluate((area) => area.clientHeight)).toBe(tall);
 

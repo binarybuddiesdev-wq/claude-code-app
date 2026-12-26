@@ -56,6 +56,7 @@ A test that fails sometimes is a bug. Do not rerun it until green or raise a tim
 | `expect.poll` or `waitFor` with a deadline around work that writes files | await a promise the code or fake resolves |
 | A page loaded with `React.lazy` | import it in `beforeAll`, then await its heading |
 | More Vitest workers than physical cores | keep `maxWorkers: "50%"` |
+| The screen moves before the main process has the change (a switch, then closing the window) | `await` the same `window.claudeCodeApp` call again; it answers once applied |
 
 On a small machine, run one heavy check at a time: parallel Vitest, `tsc` and ESLint
 runs slow each other enough to cause timeouts.

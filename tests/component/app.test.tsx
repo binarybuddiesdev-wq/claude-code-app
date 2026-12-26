@@ -119,6 +119,34 @@ describe("start-up health (F12)", () => {
     expect(box()).toBeDefined();
   });
 
+  it("shows no chat screen before the settings are read", async () => {
+    const api = new FakeApi();
+    const read = api.preferences.get;
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    Object.assign(api.preferences, { get: () => held.then(read) });
+    const store = createAppStore(api, (flush) => {
+      flush();
+    });
+    render(<App store={store} />);
+    let started: Promise<void> = Promise.resolve();
+    await act(async () => {
+      started = store.start();
+      await Promise.resolve();
+    });
+
+    // Or a setting chosen in that moment is overwritten by the saved one.
+    expect(screen.queryByRole("textbox", { name: "Message" })).toBeNull();
+
+    await act(async () => {
+      answer();
+      await started;
+    });
+    expect(box()).toBeDefined();
+  });
+
   it("warns about an old version and lets the warning be dismissed", async () => {
     const api = new FakeApi();
     api.healthResult = ok({

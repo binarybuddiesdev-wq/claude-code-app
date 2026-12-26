@@ -23,6 +23,11 @@ test("with the tray on, closing hides the window instead", async ({
   });
   await tray.click();
   await expect(tray).toBeChecked();
+  // The switch moves before the main process has the setting. Saving it again answers
+  // once it is applied, and closing before that would quit the app.
+  await page.evaluate(
+    "window.claudeCodeApp.preferences.set({ isKeptInTray: true })",
+  );
 
   const isShown = () =>
     electronApp.evaluate((electron) =>
