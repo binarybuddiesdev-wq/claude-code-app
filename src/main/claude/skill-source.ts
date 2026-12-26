@@ -66,12 +66,22 @@ const PLAIN_LINE =
   /^(name|description|license|metadata|version|compatibility):( |$)/;
 /** Indented lines and comments belong to the key above them. */
 const CONTINUED = /^(\s|#|$)/;
-// Not after a letter or digit: `#VALUE!` only closes a span of code.
-const TEXT_RUNS = /(^|[^a-zA-Z0-9])!`|(```|~~~)\s*!/;
+// A placeholder is filled in before commands run, so "!" in front of one counts too.
+const TEXT_RUNS = /!`|!\$(\{|ARGUMENTS|\d)|(```|~~~)\s*!/;
+/** A spreadsheet's error name in a span of code, such as `#VALUE!`: the one harmless "!`". */
+const ERROR_NAME = /(^|[\s(|])`#[A-Z0-9/]+[!?]`/g;
+/** One can be empty and so join what stands on both sides of it. */
+const PLACEHOLDER = /\$\{[^}\n]*\}|\$ARGUMENTS(\[\d+\])?|\$\d+/g;
 
 function isQuietText(text: string): boolean {
   const lines = HEADER.exec(text)?.[1]?.split(/\r\n|\r|\n/);
-  if (lines === undefined || TEXT_RUNS.test(text)) return false;
+  if (
+    lines === undefined ||
+    [text, text.replace(PLACEHOLDER, "")].some((each) =>
+      TEXT_RUNS.test(each.replace(ERROR_NAME, "$1")),
+    )
+  )
+    return false;
   return (
     PLAIN_LINE.test(lines[0] ?? "") &&
     lines.every((line) => PLAIN_LINE.test(line) || CONTINUED.test(line))
