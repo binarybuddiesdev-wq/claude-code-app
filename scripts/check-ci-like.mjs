@@ -2,7 +2,13 @@
 // Runs what CI runs, on a clean copy of the commit and without what only this PC has:
 // ignored files, an installed Claude Code and its speed (release skill).
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -37,7 +43,8 @@ export function ciEnvironment(env, home, hasClaude) {
 }
 
 function main() {
-  const root = mkdtempSync(join(tmpdir(), "ci-like-"));
+  // The long form of the name: the build fails under Windows' short one (NAME~1).
+  const root = realpathSync.native(mkdtempSync(join(tmpdir(), "ci-like-")));
   const copy = join(root, "repo");
   const home = join(root, "home");
   mkdirSync(home);
