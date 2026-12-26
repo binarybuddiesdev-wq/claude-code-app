@@ -5,7 +5,7 @@ The order is the recommended one. An item that is not yet in
 list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.md`.
 
 On 2026-12-26 the owner asked for everything the desktop app has that can be built here, in
-the whole app. Sections 1 and 6 hold that list. The owner's yes covers building them; each
+the whole app. Sections 1, 6 and 7 hold that list. The owner's yes covers building them; each
 still goes into `01-SPEC.md` first, and a new package still needs a yes (`CLAUDE.md`).
 
 
@@ -156,13 +156,33 @@ The Scheduled page, a project's page and "New project" form, the Plugins page on
 code screen's "+", mode and switch beside the model name, the Keyboard shortcuts list, the
 account menu's Language submenu, and what pointing at your own message offers.
 
-## 7. Cannot be built here
+## 7. Updates and built-in browser
+
+The owner asked for both on 2026-12-26. Each breaks a rule as written today (`CLAUDE.md`
+rule 5, S2, S36), so those documents change first.
+
+1. **Updates the user chooses.** "Check for updates" in Settings and Help, then download and
+   install on a click, from GitHub Releases (`electron-updater`, a new package; our per-user
+   installer is a supported kind). Also needs a real version number, a release with the
+   installer and `latest.yml`, and the steps in the `release` skill. The installer is not
+   signed: the checksum comes from the same release, so whoever gets into the GitHub account
+   can send code to every user. A code-signing certificate, or a signed update manifest if
+   the electron-builder version we use has it (not checked), closes that.
+2. **Built-in browser in the side panel**, for the user: address bar, back, forward, reload,
+   "open links in built-in browser". Electron supports it (`WebContentsView`). Web pages are
+   untrusted: own sandboxed session, no preload, no Node, every permission refused, no way
+   to reach the app. Needs a security design.
+3. **Claude using that browser** (read and click). Later, and not proven: it means giving
+   Claude Code tools of the app's own, which today needs `--mcp-config`, an argument the app
+   may not pass. Find a clean way and ask the owner first.
+
+## 8. Ignored: cannot or will not be built
+
+The owner agreed on 2026-12-26 to leave these out.
 
 - **Needs a claude.ai service:** Artifacts and making Docs, Slides, Design, Sheets; Meetings;
   Explore; On-call; Claude Duet; shared and organisation projects and chats; Share; Google
   Drive; Record a skill; Design systems; Research; thumbs up and down; Remote Control; cloud
   sessions; billing, usage credits, plans, devices, two-step sign-in; email and phone
   notifications.
-- **Forbidden by a rule of this app:** update check and "Relaunch to update", release channel,
-  built-in browser (the app makes no network requests of its own); "bypass permissions"; the
-  Claude logo and fonts.
+- **Rules of this app:** "bypass permissions"; the Claude logo and fonts.
