@@ -11,9 +11,23 @@ import {
 type TestFixtures = { readonly appPage: Page };
 type WorkerFixtures = {
   readonly electronApp: ElectronApplication;
-  /** A throwaway folder for the app's data and the project the tests pick. */
-  readonly sandbox: { readonly userData: string; readonly project: string };
+  /**
+   * A throwaway folder for the app's data, the project the tests pick and Claude Code's
+   * configuration, so the user's own terminal sessions are never read.
+   */
+  readonly sandbox: {
+    readonly userData: string;
+    readonly project: string;
+    readonly claude: string;
+  };
 };
+
+const inherited = () =>
+  Object.fromEntries(
+    Object.entries(process.env).flatMap(([name, value]) =>
+      value === undefined ? [] : [[name, value]],
+    ),
+  );
 
 /**
  * Launches the built app once per worker and keeps a screenshot when a test fails.
@@ -26,7 +40,11 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       const root = mkdtempSync(join(tmpdir(), "e2e-"));
       const project = join(root, "project");
       mkdirSync(project);
-      await use({ userData: join(root, "data"), project });
+      await use({
+        userData: join(root, "data"),
+        project,
+        claude: join(root, "claude"),
+      });
       rmSync(root, { recursive: true, force: true, maxRetries: 5 });
     },
     { scope: "worker" },
@@ -37,6 +55,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
       // The build in out/, with its own data folder so the user's is never touched.
       const app = await electron.launch({
         args: [".", `--user-data-dir=${sandbox.userData}`],
+        env: { ...inherited(), CLAUDE_CONFIG_DIR: sandbox.claude },
       });
       // Chats without a folder must not write to the user's real Documents.
       await app.evaluate(({ app: electronApp }, documents) => {

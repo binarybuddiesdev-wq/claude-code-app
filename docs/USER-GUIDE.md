@@ -29,6 +29,16 @@ moved on, a long run of steps folds into one line; click that to see them.
 "Starting…" can take many seconds the first time: Claude Code runs the start-up scripts of
 your plugins before it reads your message.
 
+## Conversations from a terminal
+
+"Import Claude Code sessions", under the box on a new chat until your first import and always
+in Settings, Code, lists the conversations you have had with Claude Code in a terminal. Tick
+the ones you want and they are copied into the app; the terminal sessions are not changed.
+To continue one, choose its folder when asked. Its first reply sends the whole earlier
+conversation to Claude again, which can use much of your plan's limit. Claude Code deletes
+old sessions (after 30 days by default); a copy you have not continued by then can be read
+but not continued.
+
 ## The sidebar
 
 "More" in the sidebar has "Edit sidebar…", to choose which pages the sidebar lists. A hidden

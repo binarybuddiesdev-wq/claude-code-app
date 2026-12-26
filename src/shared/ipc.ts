@@ -39,6 +39,12 @@ export const CHANNELS = {
   chatsRename: "chats:rename",
   chatsDelete: "chats:delete",
   chatsSetFlag: "chats:set-flag",
+  chatsChooseFolder: "chats:choose-folder",
+  chatsSetFolder: "chats:set-folder",
+  sessionsList: "sessions:list",
+  sessionsImport: "sessions:import",
+  sessionsCancel: "sessions:cancel",
+  sessionsProgress: "sessions:progress",
   chatsSetProject: "chats:set-project",
   chatsSetSection: "chats:set-section",
   sectionsList: "sections:list",
@@ -139,6 +145,40 @@ export interface PickedAttachments {
   readonly added: readonly Attachment[];
   readonly errors: readonly AppError[];
 }
+/** A terminal session that can be imported (F34). */
+export interface ImportableSession {
+  readonly sessionId: string;
+  readonly title: string;
+  readonly folder: string;
+  readonly updatedAt: string;
+  readonly isTooLarge: boolean;
+}
+
+export interface ImportReport {
+  readonly imported: number;
+  readonly failed: readonly {
+    readonly title: string;
+    readonly code: AppErrorCode;
+  }[];
+}
+
+export interface ImportProgress {
+  readonly done: number;
+  readonly total: number;
+}
+
+export const ImportProgressSchema = z.strictObject({
+  done: z.number().int(),
+  total: z.number().int(),
+});
+export const SessionsImportRequestSchema = z.strictObject({
+  sessionIds: z.array(z.uuid()).min(1).max(10_000),
+});
+export const ChatFolderRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  folderId: z.uuid(),
+});
+
 export const ApprovalAnswerRequestSchema = z.strictObject({
   chatId: z.uuid(),
   requestId: z.string().min(1).max(200),
@@ -178,6 +218,8 @@ export const ChatFlagRequestSchema = z.strictObject({
 });
 
 export interface ChatSummary extends Readonly<Record<ChatFlag, boolean>> {
+  /** Copied from a terminal session (F34). */
+  readonly isImported?: boolean;
   readonly chatId: string;
   readonly title: string;
   readonly updatedAt: string;
@@ -358,6 +400,8 @@ export interface OpenedChat {
   readonly mode: PermissionMode;
   /** The session or the folder is gone, so it cannot be continued. */
   readonly isReadOnly: boolean;
+  /** An imported chat that waits for a folder; where the session was held (F34). */
+  readonly wantedFolder?: string;
 }
 
 export const ChatSearchRequestSchema = z.strictObject({
@@ -448,7 +492,19 @@ export interface Api {
     /** Its chats are kept. */
     delete(sectionId: string): Promise<Result<void>>;
   };
+  readonly sessions: {
+    /** Terminal sessions not yet imported, latest first. */
+    list(): Promise<Result<readonly ImportableSession[]>>;
+    import(sessionIds: readonly string[]): Promise<Result<ImportReport>>;
+    /** Keeps the finished ones. */
+    cancel(): Promise<Result<void>>;
+    /** Returns the function that stops listening. */
+    onProgress(listener: (progress: ImportProgress) => void): () => void;
+  };
   readonly chats: {
+    /** The Windows folder dialog, opened where the session was held (F34). */
+    chooseFolder(chatId: string): Promise<Result<Folder | null>>;
+    setFolder(chatId: string, folderId: string): Promise<Result<void>>;
     create(
       folderId: string | null,
       projectId?: string | null,

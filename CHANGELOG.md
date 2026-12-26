@@ -18,6 +18,8 @@ released yet.
 
 ### Added
 
+- Import conversations held with Claude Code in a terminal, to read, search and continue
+  them.
 - "Claude is AI and can make mistakes." under the box of a chat.
 - Fixed: Electron's own keys could reload the window; file dialogs could open behind the app;
   a chat's own window had the same title as the main one; the smallest window scrolled

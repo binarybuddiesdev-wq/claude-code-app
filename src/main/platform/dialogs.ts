@@ -45,9 +45,10 @@ export function createDialogs<Window>(
       });
       return canceled ? [] : filePaths;
     },
-    async pickFolder() {
+    async pickFolder(startAt) {
       const { canceled, filePaths } = await open({
         properties: ["openDirectory"],
+        ...(startAt === undefined ? {} : { defaultPath: startAt }),
       });
       return canceled ? null : (filePaths[0] ?? null);
     },

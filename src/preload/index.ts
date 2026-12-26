@@ -1,6 +1,11 @@
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { err, type Result } from "../shared/errors";
-import { CHANNELS, ChatEventMessageSchema, type Api } from "../shared/ipc";
+import {
+  CHANNELS,
+  ChatEventMessageSchema,
+  ImportProgressSchema,
+  type Api,
+} from "../shared/ipc";
 
 // S14: only the typed functions are exposed; never ipcRenderer or a generic invoke.
 function call<T>(channel: string, payload?: unknown): Promise<Result<T>> {
@@ -51,7 +56,25 @@ const api: Api = {
     move: (sectionId, by) => call(CHANNELS.sectionsMove, { sectionId, by }),
     delete: (sectionId) => call(CHANNELS.sectionsDelete, { sectionId }),
   },
+  sessions: {
+    list: () => call(CHANNELS.sessionsList),
+    import: (sessionIds) => call(CHANNELS.sessionsImport, { sessionIds }),
+    cancel: () => call(CHANNELS.sessionsCancel),
+    onProgress: (listener) => {
+      const receive = (_event: unknown, payload: unknown) => {
+        const parsed = ImportProgressSchema.safeParse(payload);
+        if (parsed.success) listener(parsed.data);
+      };
+      ipcRenderer.on(CHANNELS.sessionsProgress, receive);
+      return () => {
+        ipcRenderer.removeListener(CHANNELS.sessionsProgress, receive);
+      };
+    },
+  },
   chats: {
+    chooseFolder: (chatId) => call(CHANNELS.chatsChooseFolder, { chatId }),
+    setFolder: (chatId, folderId) =>
+      call(CHANNELS.chatsSetFolder, { chatId, folderId }),
     create: (
       folderId,
       projectId = null,

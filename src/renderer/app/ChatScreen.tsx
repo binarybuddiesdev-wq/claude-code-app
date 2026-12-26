@@ -7,7 +7,9 @@ import { DropOverlay } from "../features/composer/DropOverlay";
 import { ModeMenu } from "../features/composer/ModeMenu";
 import { ModelMenu } from "../features/composer/ModelMenu";
 import { FolderChooser } from "../features/folders/FolderChooser";
+import { Icon } from "../ui/icons";
 import { ERROR_MESSAGES } from "../features/health/error-messages";
+import { ContinueInFolder } from "../features/import/ContinueInFolder";
 import type { ChatStatus } from "../../shared/chat";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
@@ -51,6 +53,10 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     queuedFor(state.queues, state.chatId),
   );
   const isReadOnly = useSelector(store, (state) => state.isReadOnly);
+  const wantedFolder = useSelector(store, (state) => state.wantedFolder);
+  const hasImported = useSelector(store, (state) =>
+    state.chats.some((chat) => chat.isImported === true),
+  );
   const name = useSelector(store, (state) =>
     state.preferences.isGreetingByName ? state.preferences.name : "",
   );
@@ -177,6 +183,18 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
             <p role="alert">{ERROR_MESSAGES[folderError]}</p>
           )}
           {statusLine}
+          {!hasImported && !isIncognito && !isChatWindow && (
+            <button
+              type="button"
+              className={styles["import"]}
+              onClick={() => {
+                store.showImport(true);
+              }}
+            >
+              <Icon name="terminal" />
+              Import Claude Code sessions
+            </button>
+          )}
         </div>
       </main>
     );
@@ -198,7 +216,15 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         scrollsOnSend={scrollsOnSend}
         view={view}
       />
-      {isReadOnly ? (
+      {wantedFolder !== null ? (
+        <ContinueInFolder
+          key={chatId}
+          wantedFolder={wantedFolder}
+          onChoose={store.chooseChatFolder}
+          onTrust={store.folders.trust}
+          onChosen={store.setChatFolder}
+        />
+      ) : isReadOnly ? (
         <div className={styles["readOnly"]}>
           <p>
             This chat can be read but not continued: Claude Code no longer has

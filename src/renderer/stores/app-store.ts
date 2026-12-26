@@ -12,7 +12,7 @@ import {
   DEFAULT_PREFERENCES,
   type Preferences,
 } from "../../shared/preferences";
-import type { Usage, Account } from "../../shared/ipc";
+import type { Usage, Account, ImportProgress } from "../../shared/ipc";
 import type { AppError, AppErrorCode, Result } from "../../shared/errors";
 import type {
   Api,
@@ -82,6 +82,9 @@ export interface AppState {
   readonly activity: Readonly<Record<string, Activity>>;
   /** The shown chat cannot be continued (F9). */
   readonly isReadOnly: boolean;
+  /** The shown imported chat waits for a folder; where it was held (F34). */
+  readonly wantedFolder: string | null;
+  readonly isImportOpen: boolean;
   /** The shown, or next, chat is not kept (F31). */
   readonly isIncognito: boolean;
   /** This window is one chat's own, and shows nothing else (F29, S23). */
@@ -132,6 +135,8 @@ const initial: AppState = {
   query: null,
   found: null,
   activity: {},
+  wantedFolder: null,
+  isImportOpen: false,
   isReadOnly: false,
   isIncognito: false,
   isChatWindow: false,
@@ -672,6 +677,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       if (at === view) {
         setState({ attachments });
         fail(error);
+        const shown = getState().chatId;
+        if (error.code === "CHAT_CHANGED" && shown !== null) void reread(shown);
         return;
       }
       discard(attachments);
@@ -918,6 +925,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       chatId: null,
       chat: emptyChat,
       isReadOnly: false,
+      wantedFolder: null,
       drafts: { ...drafts, at: isIncognito ? INCOGNITO : NEW_CHAT },
     });
     // A mode that only one chat moved to ends with it.
@@ -949,7 +957,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const opened = await api.chats.open(chatId);
     if (at !== view) return;
     if (!opened.ok) {
-      setState({ chat: emptyChat, isReadOnly: false });
+      setState({ chat: emptyChat, isReadOnly: false, wantedFolder: null });
       fail(opened.error);
       return;
     }
@@ -959,11 +967,43 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       chat: { ...events.reduce(applyEvent, emptyChat), status },
       mode,
       isReadOnly,
+      wantedFolder: opened.value.wantedFolder ?? null,
       folder:
         getState().recent.find((folder) => folder.folderId === folderId) ??
         null,
     });
     mark(chatId, { kind: "status", status });
+  }
+
+  /** The events again, when main has replaced what a chat holds (F34). */
+  async function reread(chatId: string): Promise<void> {
+    const at = view;
+    const opened = await api.chats.open(chatId);
+    if (at !== view || !opened.ok) return;
+    const { events, status } = opened.value;
+    setState({ chat: { ...events.reduce(applyEvent, emptyChat), status } });
+  }
+
+  async function chooseChatFolder(): Promise<Folder | null> {
+    const { chatId } = getState();
+    if (chatId === null) return null;
+    const picked = await api.chats.chooseFolder(chatId);
+    if (!picked.ok) report(picked.error);
+    return picked.ok ? picked.value : null;
+  }
+
+  async function setChatFolder(folderId: string): Promise<void> {
+    const { chatId } = getState();
+    if (chatId === null) return;
+    const done = await api.chats.setFolder(chatId, folderId);
+    if (!done.ok) {
+      report(done.error);
+      return;
+    }
+    await loadRecent();
+    // Opened again: now it may be continued.
+    setState({ chatId: null });
+    await showChat(chatId);
   }
 
   async function renameChat(chatId: string, title: string): Promise<void> {
@@ -1084,6 +1124,23 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     dataSize,
     openDataFolder: () => void api.shell.openDataFolder(),
     showSettings,
+    showImport: (isImportOpen: boolean) => {
+      setState({ isImportOpen });
+    },
+    /** For the import panel; the list of chats follows an import (F34). */
+    sessions: {
+      list: () => api.sessions.list(),
+      import: async (sessionIds: readonly string[]) => {
+        const done = await api.sessions.import(sessionIds);
+        await loadChats();
+        return done;
+      },
+      cancel: () => api.sessions.cancel(),
+      onProgress: (listener: (progress: ImportProgress) => void) =>
+        api.sessions.onProgress(listener),
+    },
+    chooseChatFolder,
+    setChatFolder: (folderId: string) => void setChatFolder(folderId),
     loadUsage: () => void loadUsage(),
     loadAccount: () => void loadAccount(),
     setPreferences: (change: Partial<Preferences>) =>

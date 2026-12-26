@@ -163,5 +163,5 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F32 | `services/section-service` (order, taken names, limit, damaged file), `arrange`, `data-service`, channels, component (menu, dialog, rename, delete, focus), e2e `sidebar` (kept on disk, long name, whole menu in a low window), e2e `windows` (made in a chat's own window) |
 | F33 | component (hide, More menu, open page, Done and Escape), e2e `sidebar` (every page hidden, still reached, kept after a reload) |
 | F36 | `claude/protocol` (questions read, unusable input left to the plain card), `claude/session` (answers added, unasked question refused), component (delay, mouse only, several questions, skip, escapes), e2e `questions`, contract (the answer reaches Claude) |
-| S46 | none yet: Phase 8b |
-| F34 | contract (a copy is continued, the first session is unchanged); the rest not yet: Phase 8b |
+| S46 | `claude/terminal-sessions` (nothing but `projects\<folder>\<uuid>.jsonl`; links, hard links, network folders, over the limit; hostile and cut lines), `services/import-service` (nothing read before asked, only listed ids, a folder used only if already trusted), e2e `import` (the source file unchanged) |
+| F34 | `claude/terminal-sessions` (titles, conversion, rewound prompts, compaction), `services/import-service`, `services` ChatService (copy started, copied again, lost, waits for a folder), `store/chat-store`, `claude/args`, component `import`, e2e `import`, contract (a copy is continued, the first session is unchanged) |

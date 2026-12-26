@@ -10,6 +10,7 @@ import type {
 import { err, ok, type Result } from "../../shared/errors";
 import type { OpenedChat } from "../../shared/ipc";
 import type { ChatHistory } from "./chat-history";
+import { refreshCopy } from "./imported-chat";
 import type {
   Attachments,
   ChatSession,
@@ -22,6 +23,7 @@ import type {
   SessionState,
   SettingsStore,
   SetupStamp,
+  TerminalSessions,
   TextFiles,
   Workspace,
 } from "../ports";
@@ -38,6 +40,7 @@ export interface ChatServiceDependencies {
   readonly sink: EventSink;
   readonly history: ChatHistory;
   readonly attachments: Attachments;
+  readonly sessions: TerminalSessions;
 }
 
 const hasTranscript = (event: ChatEvent) =>
@@ -101,6 +104,8 @@ export class ChatService {
   private requests = 0;
   /** Chats that have been sent a message; none of them may wait again. */
   private readonly used = new Set<string>();
+  /** Imported chats whose terminal session is being looked at. */
+  private readonly copying = new Map<string, Promise<Result<void>>>();
   /** Filling the pool; one at a time, so two never start the same spare. */
   private filling: Promise<void> = Promise.resolve();
   /** Resolves when the process started last is ready for a message. */
@@ -563,6 +568,13 @@ export class ChatService {
 
   /** A saved chat as it was, ready to be continued when that is possible (F9). */
   async open(chatId: string): Promise<Result<OpenedChat>> {
+    // Before it is read, so that what is shown is what Claude Code will start from. Never
+    // during a turn: the copy would replace what is being said.
+    // Nor while one is being sent.
+    const isQuiet = !this.isBusy(chatId) && !this.sending.has(chatId);
+    if (isQuiet && !this.chats.get(chatId)?.isResume) {
+      await this.copyAgain(chatId);
+    }
     const loaded = await this.deps.history.load(chatId);
     if (!loaded.ok) return loaded;
     const { record } = loaded.value;
@@ -579,7 +591,9 @@ export class ChatService {
       const restored = await this.restore(chat);
       chat = restored.ok ? this.chats.get(chatId) : undefined;
     }
-    if (!this.chats.has(chatId) && !record.sessionLost) {
+    // No process until a folder has been chosen and trusted (F34).
+    const isWaiting = record.wantedFolder !== null;
+    if (!this.chats.has(chatId) && !record.sessionLost && !isWaiting) {
       const removals = this.removalsOf(record.folderId);
       const found = await this.place(record.folderId);
       const addDir = await this.deps.attachments.folder(chatId);
@@ -597,7 +611,11 @@ export class ChatService {
           mode,
           model,
           effort,
-          isResume: events.some(hasTranscript),
+          // An imported chat has replies before its own session exists (F34).
+          isResume: record.copyOf === null && events.some(hasTranscript),
+          ...(record.copyOf === null
+            ? {}
+            : { forkFrom: record.copyOf.sessionId }),
           isSaved: true,
         };
         // The last wait: the mode chosen since may ask more than the saved one.
@@ -627,7 +645,21 @@ export class ChatService {
       status: (state === undefined ? undefined : BUSY[state]) ?? "idle",
       mode: chat?.mode ?? record.mode,
       isReadOnly: chat === undefined || record.sessionLost,
+      ...(record.wantedFolder === null || record.sessionLost
+        ? {}
+        : { wantedFolder: record.wantedFolder }),
     });
+  }
+
+  /** The folder an imported chat is to continue in (F34, S29). */
+  async setFolder(chatId: string, folderId: string): Promise<Result<void>> {
+    const record = await this.deps.history.get(chatId);
+    if (!record.ok) return record;
+    if (record.value.wantedFolder === null) {
+      return err("NOT_FOUND", "That chat has a folder");
+    }
+    const found = await this.place(folderId);
+    return found.ok ? this.deps.history.setFolder(chatId, folderId) : found;
   }
 
   async delete(chatId: string): Promise<Result<void>> {
@@ -710,6 +742,8 @@ export class ChatService {
     chatId: string,
     text: string,
     attachmentIds: readonly string[] = [],
+    /** The terminal session of an imported chat has just been looked at (F34). */
+    isChecked = false,
   ): Promise<Result<void>> {
     const chat = this.chats.get(chatId);
     if (chat === undefined || this.deleting.has(chatId)) {
@@ -717,7 +751,16 @@ export class ChatService {
     }
     if (this.isWithdrawn(chat)) {
       const restored = await this.restore(chat);
-      return restored.ok ? this.send(chatId, text, attachmentIds) : restored;
+      return restored.ok
+        ? this.send(chatId, text, attachmentIds, isChecked)
+        : restored;
+    }
+    if (chat.forkFrom !== undefined && !chat.isResume && !isChecked) {
+      const checked = await this.checkCopy(chatId);
+      // From the top: it may have been deleted, withdrawn or changed meanwhile.
+      return checked.ok
+        ? this.send(chatId, text, attachmentIds, true)
+        : checked;
     }
     if (this.waiting.includes(chatId)) {
       this.waiting = this.waiting.filter((id) => id !== chatId);
@@ -767,6 +810,37 @@ export class ChatService {
     return sent;
   }
 
+  /** Held in `sending`, so that a second send cannot start during the wait. */
+  private async checkCopy(chatId: string): Promise<Result<void>> {
+    if (this.sending.has(chatId) || this.isBusy(chatId)) {
+      return err("SESSION_BUSY", "A reply is still in progress");
+    }
+    const checking = this.copyAgain(chatId);
+    this.sending.set(chatId, checking);
+    const checked = await checking.finally(() => this.sending.delete(chatId));
+    if (!checked.ok && checked.error.code === "SESSION_LOST") {
+      this.chats.delete(chatId);
+    }
+    return checked;
+  }
+
+  /** One at a time for a chat, so that opening and sending never both replace it. */
+  private copyAgain(chatId: string): Promise<Result<void>> {
+    const running = this.copying.get(chatId);
+    if (running !== undefined) return running;
+    const copying = refreshCopy(this.deps, chatId)
+      .then((copied) => {
+        // A process started from the old copy does not know the new part.
+        if (!copied.ok && copied.error.code === "CHAT_CHANGED") {
+          void this.deps.manager.release(chatId);
+        }
+        return copied;
+      })
+      .finally(() => this.copying.delete(chatId));
+    this.copying.set(chatId, copying);
+    return copying;
+  }
+
   /** Puts the chat in the history with its first message. */
   private save(chat: OpenChat, title: string): void {
     const current = this.chats.get(chat.chatId) ?? chat;
@@ -789,7 +863,14 @@ export class ChatService {
   private sessionFor(chat: OpenChat): ChatSession {
     const existing = this.deps.manager.find(chat.chatId);
     if (existing !== undefined) return existing;
-    const session = this.deps.manager.acquire(chat, chat.executable);
+    let start = chat;
+    // Each start from the terminal session takes a new id, saved before it (F34).
+    if (chat.forkFrom !== undefined && !chat.isResume) {
+      start = { ...chat, sessionId: crypto.randomUUID() };
+      this.chats.set(chat.chatId, start);
+      this.deps.history.change(chat.chatId, { sessionId: start.sessionId });
+    }
+    const session = this.deps.manager.acquire(start, start.executable);
     session.onEvent((said) => {
       const event = this.deps.history.stamp(said);
       const current = this.chats.get(chat.chatId);
@@ -797,8 +878,13 @@ export class ChatService {
         this.chats.set(chat.chatId, { ...current, mode: event.mode });
       }
       // The CLI has the session now, so a later start must resume it.
-      if (hasTranscript(event) && current?.isResume === false) {
-        this.chats.set(chat.chatId, { ...current, isResume: true });
+      if (hasTranscript(event) && current !== undefined) {
+        const { forkFrom, ...own } = current;
+        // Claude Code has its own session now, whatever resumed it (F9, F34).
+        if (forkFrom !== undefined) {
+          this.deps.history.change(chat.chatId, { copyOf: null });
+        }
+        this.chats.set(chat.chatId, { ...own, isResume: true });
       }
       if (current?.isSaved === true) {
         this.deps.history.record(chat.chatId, event);

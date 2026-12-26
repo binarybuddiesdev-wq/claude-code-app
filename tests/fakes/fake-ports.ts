@@ -16,6 +16,10 @@ import type {
   SetupStamp,
   Settings,
   TextFiles,
+  FileStamp,
+  ReadSession,
+  TerminalSession,
+  TerminalSessions,
 } from "../../src/main/ports";
 import type { ChatEvent } from "../../src/shared/chat";
 import type {
@@ -240,5 +244,39 @@ export class FakeTimers implements Timers {
     for (const timer of [...this.waiting]) {
       if (timer.at <= this.time && this.waiting.delete(timer)) timer.run();
     }
+  }
+}
+
+export class FakeTerminalSessions implements TerminalSessions {
+  readonly found = new Map<string, ReadSession>();
+  readonly reads: string[] = [];
+
+  list(): Promise<Result<readonly TerminalSession[]>> {
+    return Promise.resolve(
+      ok(
+        [...this.found].map(([sessionId, { title, folder, mtimeMs }]) => ({
+          sessionId,
+          title,
+          folder,
+          updatedAt: new Date(mtimeMs).toISOString(),
+          isTooLarge: false,
+        })),
+      ),
+    );
+  }
+
+  read(sessionId: string): Promise<Result<ReadSession>> {
+    this.reads.push(sessionId);
+    const found = this.found.get(sessionId);
+    return Promise.resolve(
+      found ? ok(found) : err("NOT_FOUND", "No such session"),
+    );
+  }
+
+  stamp(sessionId: string): Promise<FileStamp | null> {
+    const found = this.found.get(sessionId);
+    return Promise.resolve(
+      found ? { size: found.size, mtimeMs: found.mtimeMs } : null,
+    );
   }
 }

@@ -19,8 +19,8 @@ export class FolderService {
   ) {}
 
   /** The only way a new path enters the app (S16). */
-  async pick(): Promise<Result<Folder | null>> {
-    const path = await this.dialogs.pickFolder();
+  async pick(startAt?: string): Promise<Result<Folder | null>> {
+    const path = await this.dialogs.pickFolder(startAt);
     if (path === null) return ok(null);
     const saved = await this.store.upsert(path, basename(path) || path);
     return saved.ok ? ok(toFolder(saved.value)) : saved;

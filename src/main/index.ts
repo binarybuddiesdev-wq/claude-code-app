@@ -50,6 +50,10 @@ import { createDataFiles } from "./platform/data-files";
 import { addTrayIcon } from "./platform/tray";
 import { menuTemplate } from "./platform/menu";
 import { registerDataChannels } from "./ipc/data";
+import { registerSessionChannels } from "./ipc/sessions";
+import { ImportService } from "./services/import-service";
+import { createTerminalSessions } from "./claude/terminal-sessions";
+import { claudeFolder } from "./claude/env";
 import { DataService } from "./services/data-service";
 import { notify } from "./platform/notify";
 import { registerThemeChannels } from "./ipc/theme";
@@ -195,7 +199,22 @@ function main(): void {
     join(app.getPath("userData"), "workspace.json"),
   );
   const setup = createSetupStamp(process.env, app.getPath("home"));
+  const terminalSessions = createTerminalSessions(
+    claudeFolder(process.env, app.getPath("home")),
+  );
+  const imports = new ImportService({
+    sessions: terminalSessions,
+    chats: chatStore,
+    folders,
+    settings,
+    progress: (done, total) => {
+      for (const window of appWindows()) {
+        window.webContents.send(CHANNELS.sessionsProgress, { done, total });
+      }
+    },
+  });
   const chats = new ChatService({
+    sessions: terminalSessions,
     attachments,
     history,
     folders,
@@ -265,6 +284,12 @@ function main(): void {
     new FolderService(folders, dialogs),
     (folderId) => chats.forgetFolder(folderId),
   );
+  registerSessionChannels(handle, {
+    imports,
+    chats,
+    history,
+    folders: new FolderService(folders, dialogs),
+  });
   registerChatChannels(handle, chats, history, (chatId) => {
     chatWindows.open(chatId);
   });

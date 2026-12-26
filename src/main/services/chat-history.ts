@@ -23,6 +23,7 @@ const summaries = (
           isArchived: chat.isArchived,
           isUnread: chat.isUnread,
           isScheduled: chat.isScheduled,
+          ...(chat.importedFrom === null ? {} : { isImported: true }),
         })),
       )
     : found;
@@ -74,6 +75,9 @@ export class ChatHistory {
       | "sessionLost"
       | "isScheduled"
       | "sectionId"
+      | "importedFrom"
+      | "copyOf"
+      | "wantedFolder"
       | ChatFlag
     >,
     firstMessage: string,
@@ -92,6 +96,9 @@ export class ChatHistory {
         isUnread: false,
         isScheduled: false,
         sectionId: null,
+        importedFrom: null,
+        copyOf: null,
+        wantedFolder: null,
       }),
     );
   }
@@ -117,6 +124,25 @@ export class ChatHistory {
     } else if (event.kind === "notice" && event.code === "SESSION_LOST") {
       this.change(chatId, { sessionLost: true });
     }
+  }
+
+  get(chatId: string): Promise<Result<ChatRecord>> {
+    return this.store.get(chatId);
+  }
+
+  /** A newer copy of a terminal session takes the place of the old one (F34). */
+  async replace(
+    chatId: string,
+    events: readonly ChatEvent[],
+    copyOf: NonNullable<ChatRecord["copyOf"]>,
+  ): Promise<Result<void>> {
+    const replaced = await this.store.replace(chatId, events);
+    return replaced.ok ? this.store.update(chatId, { copyOf }) : replaced;
+  }
+
+  /** The folder chosen for an imported chat; it was checked to be trusted. */
+  setFolder(chatId: string, folderId: string): Promise<Result<void>> {
+    return this.store.update(chatId, { folderId, wantedFolder: null });
   }
 
   change(chatId: string, part: Partial<Omit<ChatRecord, "chatId">>): void {

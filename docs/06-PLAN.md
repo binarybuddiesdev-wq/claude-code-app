@@ -228,7 +228,7 @@ Tasks, in this order, one commit or more each
 4. Edit sidebar (F33).
 5. The session reader with fixtures made by hand, never copied from a real session (the
    repo is public), then the import service, the panel, and continuing an imported chat
-   (F34).
+   (F34). Built 2026-12-26.
 6. Rows for S46 in `SECURITY-CHECK.md`; `USER-GUIDE.md`; `TEST-MAP.md`.
 
 Checks

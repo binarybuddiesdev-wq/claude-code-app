@@ -30,6 +30,9 @@ import type {
   ScheduledTask,
   ScheduleDraft,
   Account,
+  ImportableSession,
+  ImportProgress,
+  ImportReport,
 } from "../../src/shared/ipc";
 import type { Section } from "../../src/shared/sections";
 
@@ -281,7 +284,30 @@ export class FakeApi implements Api {
       return this.record(`sections.delete ${id}`, ok(undefined));
     },
   };
+  importable: ImportableSession[] = [];
+  importReport: ImportReport | undefined;
+  chosenFolder: Folder | null = null;
+  private progress: ((progress: ImportProgress) => void) | undefined;
+  readonly sessions = {
+    list: () => this.record("sessions.list", ok(this.importable)),
+    import: (ids: readonly string[]) => {
+      this.progress?.({ done: 1, total: ids.length });
+      return this.record(
+        `sessions.import ${ids.join(" ")}`,
+        ok(this.importReport ?? { imported: ids.length, failed: [] }),
+      );
+    },
+    cancel: () => this.record("sessions.cancel", ok(undefined)),
+    onProgress: (listener: (progress: ImportProgress) => void) => {
+      this.progress = listener;
+      return () => undefined;
+    },
+  };
   readonly chats = {
+    chooseFolder: (chatId: string) =>
+      this.record(`chats.chooseFolder ${chatId}`, ok(this.chosenFolder)),
+    setFolder: (chatId: string, folderId: string) =>
+      this.record(`chats.setFolder ${chatId} ${folderId}`, ok(undefined)),
     list: () => this.record("chats.list", ok(this.saved)),
     search: (query: string) =>
       this.record(

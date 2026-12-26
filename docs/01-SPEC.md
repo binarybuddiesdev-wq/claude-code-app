@@ -414,7 +414,8 @@ or "Select all", which takes what the search shows, and presses "Import 12". The
 says: "The app makes its own copy. Your terminal sessions are not changed."
 
 - Listed are sessions started in a terminal. Left out are this app's own chats, sessions
-  started by other programs, and sessions already imported.
+  started by other programs, sessions already imported, and ones with no conversation in
+  them (only commands such as `/model`).
 - The title is the one Claude Code gave the session, else the start of the first message,
   as for any chat (F8), else "Untitled session".
 - A session file over 200 MB is listed, but cannot be ticked, and says it is too large.
@@ -449,7 +450,9 @@ the reason. No model is called and no `claude.exe` is started.
   folder if that still exists; another folder may be chosen, for a project that has moved.
   The trust question follows as for any folder (F1).
 - Claude Code is not started ahead for it. If the terminal session has grown since the
-  import, the app first copies it again, so what is shown is what Claude knows.
+  import, the app copies it again when the chat is opened, so what is shown is what Claude
+  knows. If it grew while the chat was open, sending copies it again, says so and keeps the
+  message in the box, to be sent once the new part has been read.
 - If Claude Code has already deleted the terminal session (after 30 days, unless the user
   changed that), the chat stays readable but cannot be continued (F9); if no folder was
   chosen for it, the button there starts a new chat without one. Once it has had a reply in

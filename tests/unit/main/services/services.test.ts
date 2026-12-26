@@ -22,6 +22,7 @@ import {
   FakeClock,
   FakeTextFiles,
   FakeSettingsStore,
+  FakeTerminalSessions,
 } from "../../../fakes/fake-ports";
 import { FakeLogger } from "../../../fakes/fake-logger";
 import { fakeTransports } from "../../../fakes/fake-transport";
@@ -200,8 +201,10 @@ describe("ChatService with the real session manager", () => {
       { now: () => new Date() },
     );
     const stamp = new FakeSetupStamp();
+    const terminals = new FakeTerminalSessions();
     const restart = () =>
       new ChatService({
+        sessions: terminals,
         setup: stamp,
         attachments,
         folders: store,
@@ -226,6 +229,7 @@ describe("ChatService with the real session manager", () => {
     };
     return {
       stamp,
+      terminals,
       store,
       projects,
       settings,
@@ -245,6 +249,225 @@ describe("ChatService with the real session manager", () => {
       attachments,
     };
   }
+
+  const TERMINAL = "99999999-9999-4999-8999-999999999999";
+  const copied = {
+    title: "From the terminal",
+    folder: "C:\\dev\\app",
+    events: [
+      { kind: "user_message" as const, text: "old" },
+      { kind: "assistant_text" as const, messageId: "m", text: "reply" },
+    ],
+    firstAt: undefined,
+    lastAt: undefined,
+    size: 10,
+    mtimeMs: 1,
+  };
+
+  /** A chat as the import leaves it, in a setup of its own. */
+  async function imported(wantedFolder: string | null = null) {
+    const context = await setup();
+    context.terminals.found.set(TERMINAL, copied);
+    const chatId = crypto.randomUUID();
+    await context.chatStore.import(
+      {
+        chatId,
+        sessionId: crypto.randomUUID(),
+        title: copied.title,
+        folderId: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        mode: "auto",
+        model: "default",
+        effort: "default",
+        sessionLost: false,
+        isPinned: false,
+        isArchived: false,
+        isUnread: false,
+        isScheduled: false,
+        projectId: null,
+        sectionId: null,
+        importedFrom: TERMINAL,
+        copyOf: { sessionId: TERMINAL, size: 10, mtimeMs: 1 },
+        wantedFolder,
+      },
+      copied.events,
+    );
+    return { ...context, chatId };
+  }
+
+  it("starts nothing for an imported chat until its first message, then a copy (F34)", async () => {
+    const { service, started, chatId } = await imported();
+
+    await service.open(chatId);
+    expect(started).toHaveLength(0);
+    await service.send(chatId, "go on");
+
+    expect(started[0]?.start).toMatchObject({
+      forkFrom: TERMINAL,
+      isResume: false,
+    });
+  });
+
+  it("copies it again when the terminal session has grown (F34)", async () => {
+    const context = await imported();
+    const { service, chatId, terminals, chatStore, started } = context;
+    await service.open(chatId);
+    terminals.found.set(TERMINAL, {
+      ...copied,
+      events: [{ kind: "user_message", text: "newer" }],
+      size: 20,
+    });
+
+    expect(await service.send(chatId, "go on")).toMatchObject({
+      error: { code: "CHAT_CHANGED" },
+    });
+    expect(started).toHaveLength(0);
+    expect(await chatStore.events(chatId)).toMatchObject({
+      value: [{ text: "newer" }],
+    });
+    expect(await service.send(chatId, "go on")).toMatchObject({ ok: true });
+  });
+
+  it("stays readable when the terminal session is gone (F9, F34)", async () => {
+    const { service, chatId, terminals, started } = await imported();
+    terminals.found.clear();
+
+    const opened = await service.open(chatId);
+
+    expect(opened).toMatchObject({ value: { isReadOnly: true } });
+    expect(opened.ok && opened.value.events).toContainEqual(
+      expect.objectContaining({ code: "SESSION_LOST" }),
+    );
+    expect(started).toHaveLength(0);
+  });
+
+  it("waits for a chosen and trusted folder (F34, S29, S46)", async () => {
+    const { service, chatId, folderId, store, started } =
+      await imported("C:\\old\\place");
+
+    expect(await service.open(chatId)).toMatchObject({
+      value: { isReadOnly: true, wantedFolder: "C:\\old\\place" },
+    });
+    expect((await service.send(chatId, "hi")).ok).toBe(false);
+    expect(await service.setFolder(chatId, folderId)).toMatchObject({
+      error: { code: "FOLDER_NOT_TRUSTED" },
+    });
+    await store.setTrusted(folderId);
+    await service.setFolder(chatId, folderId);
+    await service.open(chatId);
+    await service.send(chatId, "hi");
+
+    expect(started.at(-1)?.start).toMatchObject({
+      cwd: "C:\\dev\\app",
+      forkFrom: TERMINAL,
+    });
+  });
+
+  const grown = {
+    ...copied,
+    events: [{ kind: "user_message" as const, text: "newer" }],
+    size: 20,
+  };
+
+  it("uses the mode chosen while the terminal session was checked (S23, F34)", async () => {
+    const { service, chatId, terminals, started } = await imported();
+    await service.open(chatId);
+    const stamp = terminals.stamp.bind(terminals);
+    terminals.stamp = async (id) => {
+      await service.setMode("manual");
+      return stamp(id);
+    };
+
+    await service.send(chatId, "go on");
+
+    expect(started.at(-1)?.start.mode).toBe("manual");
+  });
+
+  it("starts nothing for a chat deleted during that check", async () => {
+    const { service, chatId, terminals, started } = await imported();
+    await service.open(chatId);
+    let deleted: Promise<unknown> = Promise.resolve();
+    const stamp = terminals.stamp.bind(terminals);
+    terminals.stamp = (id) => {
+      deleted = service.delete(chatId);
+      return stamp(id);
+    };
+
+    expect((await service.send(chatId, "go on")).ok).toBe(false);
+    await deleted;
+    expect(started).toHaveLength(0);
+  });
+
+  it("does not copy it again over a reply that is on its way (F34)", async () => {
+    const { service, chatId, terminals, chatStore } = await imported();
+    await service.open(chatId);
+    await service.send(chatId, "go on");
+    terminals.found.set(TERMINAL, grown);
+
+    await service.open(chatId);
+    const second = await service.send(chatId, "again");
+
+    expect(second).toMatchObject({ error: { code: "SESSION_BUSY" } });
+    expect(await chatStore.events(chatId)).toMatchObject({
+      value: [{ text: "old" }, { text: "reply" }, { text: "go on" }],
+    });
+  });
+
+  it("does not copy it again while a message's files are being placed (F34)", async () => {
+    const context = await imported();
+    const { service, chatId, terminals, chatStore, attachments } = context;
+    await service.open(chatId);
+    vi.spyOn(attachments, "place").mockImplementation(async () => {
+      terminals.found.set(TERMINAL, grown);
+      await service.open(chatId);
+      return { ok: true, value: { images: [], files: [], summaries: [] } };
+    });
+
+    await service.send(chatId, "go on", [crypto.randomUUID()]);
+
+    expect(await chatStore.events(chatId)).toMatchObject({
+      value: [{ text: "old" }, { text: "reply" }, { text: "go on" }],
+    });
+  });
+
+  it("starts again from the new copy after a first turn that was stopped (F34)", async () => {
+    const { service, chatId, terminals, started } = await imported();
+    await service.open(chatId);
+    await service.send(chatId, "go on");
+    // Claude Code took it and failed: the process stays, without a word said.
+    started[0]?.say({ type: "system", subtype: "init" });
+    started[0]?.say({ type: "result", subtype: "error", is_error: true });
+    terminals.found.set(TERMINAL, grown);
+
+    await service.open(chatId);
+    await service.send(chatId, "once more");
+
+    expect(started).toHaveLength(2);
+    expect(started[0]?.isKilled).toBe(true);
+  });
+
+  it("forgets the terminal session once there is a reply, whatever came first (F34)", async () => {
+    const context = await imported("C:\\old\\place");
+    const { service, chatId, folderId, store, started, chatStore } = context;
+    await store.setTrusted(folderId);
+    await service.setFolder(chatId, folderId);
+    await service.open(chatId);
+    await service.send(chatId, "go on");
+    started[0]?.say({ type: "system", subtype: "init" });
+    await service.forgetFolder(folderId);
+    await store.setTrusted(folderId);
+    await service.send(chatId, "and on");
+    started.at(-1)?.say({
+      type: "assistant",
+      message: { id: "m2", content: [{ type: "text", text: "yes" }] },
+    });
+    await service.settled();
+
+    expect(await chatStore.get(chatId)).toMatchObject({
+      value: { copyOf: null },
+    });
+  });
 
   it("keeps nothing of an incognito chat (F31)", async () => {
     const { service, started, chatStore, attachments } = await setup();
@@ -1364,6 +1587,7 @@ describe("a scheduled run (F21)", () => {
     );
     const service = new ChatService({
       setup: new FakeSetupStamp(),
+      sessions: new FakeTerminalSessions(),
       attachments: new FileAttachments(
         mkdtempSync(join(tmpdir(), "attached-")),
         () => "data:thumb",

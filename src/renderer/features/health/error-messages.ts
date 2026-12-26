@@ -4,8 +4,10 @@ import type { AppErrorCode } from "../../../shared/errors";
 export const ERROR_MESSAGES: Readonly<Record<AppErrorCode, string>> = {
   CLAUDE_NOT_FOUND: "Claude Code is not installed",
   CLAUDE_NOT_LOGGED_IN:
-    "Open a terminal, run `claude`, log in, then click Retry.",
+    'Open a terminal, run "claude", log in, then click Retry.',
   SESSION_LOST: "Claude Code no longer has this conversation.",
+  CHAT_CHANGED:
+    "The terminal session had grown, so it was copied again. Read what is new, then send.",
   SESSION_BUSY: "A reply is still in progress.",
   FOLDER_NOT_TRUSTED:
     "This folder is not trusted. Choose it with “Add folder…” to review it.",

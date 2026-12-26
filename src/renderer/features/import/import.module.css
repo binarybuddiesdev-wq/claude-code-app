@@ -1,0 +1,99 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(670px, 100%);
+}
+
+.panel h2,
+.panel p {
+  margin: 0;
+}
+
+.hint,
+.detail {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.panel input[type="search"] {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.all,
+.list label {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.all {
+  padding: 4px 8px;
+}
+
+.list {
+  min-height: 0;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 52px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.list li:hover {
+  background: var(--bg-hover);
+}
+
+.name,
+.list .detail[title] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name {
+  flex: 2;
+  min-width: 0;
+}
+
+.list .detail[title] {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 16px 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.waiting p {
+  margin: 0;
+}
+
+.waiting button {
+  border: 1px solid var(--border);
+}

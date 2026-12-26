@@ -169,7 +169,7 @@ screen and what is on disk cannot drift.
 ## 6. Errors
 
 - `shared/errors.ts` defines `AppErrorCode` (a closed string union such as
-  `CLAUDE_NOT_FOUND`, `CLAUDE_NOT_LOGGED_IN`, `SESSION_LOST`, `SESSION_BUSY`,
+  `CLAUDE_NOT_FOUND`, `CLAUDE_NOT_LOGGED_IN`, `SESSION_LOST`, `CHAT_CHANGED`, `SESSION_BUSY`,
   `FOLDER_NOT_TRUSTED`, `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_BAD_TYPE`,
   `ATTACHMENT_LIMIT`, `NOT_FOUND`, `INVALID_REQUEST`, `UNTRUSTED_SENDER`, `IO_ERROR`,
   `CHANGE_FAILED`,

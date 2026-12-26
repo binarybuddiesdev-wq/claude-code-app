@@ -49,6 +49,7 @@ export class DefaultSessionManager implements SessionManager {
         model: chat.model,
         effort: chat.effort,
         addDir: chat.addDir,
+        ...(chat.forkFrom === undefined ? {} : { forkFrom: chat.forkFrom }),
         isIncognito: chat.isIncognito === true,
         isMemoryOff: chat.isMemoryOff === true,
         ...(chat.instructions === undefined

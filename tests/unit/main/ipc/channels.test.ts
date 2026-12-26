@@ -42,6 +42,7 @@ import {
   FakeClock,
   FakeTextFiles,
   FakeSettingsStore,
+  FakeTerminalSessions,
 } from "../../../fakes/fake-ports";
 import { fakeTransports } from "../../../fakes/fake-transport";
 
@@ -129,6 +130,7 @@ function setup() {
     handle,
     new ChatService({
       setup: new FakeSetupStamp(),
+      sessions: new FakeTerminalSessions(),
       attachments,
       history,
       folders,

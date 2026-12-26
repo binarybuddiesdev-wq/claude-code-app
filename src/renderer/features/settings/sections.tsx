@@ -426,6 +426,20 @@ export function Code({
       </Row>
       <h3>Claude Code</h3>
       <Row
+        title="Import Claude Code sessions"
+        hint="Copy conversations held in a terminal into the app"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            store.showSettings(false);
+            store.showImport(true);
+          }}
+        >
+          Import
+        </button>
+      </Row>
+      <Row
         title="Default transcript view"
         hint="Focus leaves out the steps Claude takes; Thinking and Verbose unfold them. /focus switches too."
       >

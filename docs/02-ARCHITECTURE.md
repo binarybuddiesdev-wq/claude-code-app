@@ -293,6 +293,11 @@ A chat record gains three fields, all null for a chat made in the app:
   chat has replies in it although its own session does not exist yet.
 - Each start from `copyOf` takes a new `sessionId`, saved before the start, so one that was
   cut off cannot block the next.
-- If the size or time of the terminal file is no longer the one in `copyOf` when the first
-  message is sent, the events are read and replaced first; if that fails, the message is not
-  sent and goes back into the box (F2).
+- If the size or time of the terminal file is no longer the one in `copyOf` when the chat is
+  opened or its first message is sent (`services/imported-chat`), the events are read and
+  replaced first. At a send the message then fails with `CHAT_CHANGED` and goes back into
+  the box (F2), and the window reads the chat again. A file that has gone is
+  `SESSION_LOST` (F9). Never during a turn, one look at a time per chat, and a process
+  started from the old copy is ended.
+- `chats.chooseFolder` only shows the dialog and returns the folder, untrusted if new;
+  `chats.setFolder(chatId, folderId)` takes a trusted one (S29).

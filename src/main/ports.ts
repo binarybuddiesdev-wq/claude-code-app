@@ -53,6 +53,8 @@ export interface SessionStart {
   readonly cwd: string;
   readonly sessionId: string;
   readonly isResume: boolean;
+  /** The terminal session an imported chat starts from, as a copy (F34). */
+  readonly forkFrom?: string;
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
   readonly effort: EffortChoice;
@@ -161,8 +163,8 @@ export interface FolderStore {
 export interface Dialogs {
   /** Empty when cancelled. */
   pickFiles(): Promise<readonly string[]>;
-  /** Null when cancelled. */
-  pickFolder(): Promise<string | null>;
+  /** Null when cancelled; `startAt` is where the dialog opens. */
+  pickFolder(startAt?: string): Promise<string | null>;
   /** Where to write a copy, the dialog asking before it replaces a file; null when cancelled. */
   pickSaveTarget(name: string): Promise<string | null>;
   /** True only when the user chose `action`. */
@@ -211,6 +213,7 @@ export interface SessionChat {
   readonly cwd: string;
   /** The CLI already has this session, so it is resumed (F9). */
   readonly isResume: boolean;
+  readonly forkFrom?: string | undefined;
   readonly mode: PermissionMode;
   readonly model: ModelChoice;
   readonly effort: EffortChoice;
@@ -258,6 +261,40 @@ export interface TextFiles {
   isFolder(path: string): Promise<boolean>;
 }
 
+/** A conversation held in a terminal, as listed for import (F34). */
+export interface TerminalSession {
+  readonly sessionId: string;
+  readonly title: string;
+  /** Only shown and compared: it never becomes a working folder by itself (S46). */
+  readonly folder: string;
+  readonly updatedAt: string;
+  readonly isTooLarge: boolean;
+}
+
+/** Tells whether a session file has changed since it was copied. */
+export interface FileStamp {
+  readonly size: number;
+  readonly mtimeMs: number;
+}
+
+export interface ReadSession extends FileStamp {
+  readonly title: string;
+  readonly folder: string;
+  readonly events: readonly ChatEvent[];
+  readonly firstAt: string | undefined;
+  readonly lastAt: string | undefined;
+}
+
+/** Claude Code's session files, read only (S46). */
+export interface TerminalSessions {
+  /** Latest first; IO_ERROR. */
+  list(): Promise<Result<readonly TerminalSession[]>>;
+  /** NOT_FOUND, ATTACHMENT_TOO_LARGE or IO_ERROR. */
+  read(sessionId: string): Promise<Result<ReadSession>>;
+  /** Null when the file is gone or may not be opened; rejects when that cannot be told. */
+  stamp(sessionId: string): Promise<FileStamp | null>;
+}
+
 /** One saved chat (02 §6). */
 export interface ChatRecord extends Pick<
   Settings,
@@ -277,6 +314,16 @@ export interface ChatRecord extends Pick<
   readonly isScheduled: boolean;
   readonly projectId: string | null;
   readonly sectionId: string | null;
+  /** The terminal session it was copied from, so it is not offered twice (F34). */
+  readonly importedFrom: string | null;
+  /** Claude Code must start from it until it has replied in the app's own session. */
+  readonly copyOf: CopyOf | null;
+  /** Where the session was held; no process may start while set. */
+  readonly wantedFolder: string | null;
+}
+
+export interface CopyOf extends FileStamp {
+  readonly sessionId: string;
 }
 
 export interface StoredTask extends Omit<ScheduledTask, "folder"> {
@@ -385,6 +432,13 @@ export interface ChatStore {
   list(): Promise<Result<readonly ChatRecord[]>>;
   get(chatId: string): Promise<Result<ChatRecord>>;
   create(record: ChatRecord): Promise<Result<void>>;
+  /** A chat with its history, whole or not at all: the entry is written last. */
+  import(
+    record: ChatRecord,
+    events: readonly ChatEvent[],
+  ): Promise<Result<void>>;
+  /** Replaces the whole history; NOT_FOUND for a chat that is not saved. */
+  replace(chatId: string, events: readonly ChatEvent[]): Promise<Result<void>>;
   /** NOT_FOUND for a chat that is not saved. */
   update(
     chatId: string,

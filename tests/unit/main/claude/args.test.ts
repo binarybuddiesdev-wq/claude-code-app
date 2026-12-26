@@ -35,6 +35,20 @@ describe("buildArgs", () => {
     );
   });
 
+  it("starts an imported chat from the terminal session, as a copy (F34)", () => {
+    const forkFrom = "11111111-1111-4111-8111-111111111111";
+
+    expect(buildArgs({ ...start, forkFrom }).join(" ")).toContain(
+      `--resume ${forkFrom} --fork-session --session-id ${SESSION_ID}`,
+    );
+    const later = buildArgs({ ...start, forkFrom, isResume: true });
+    expect(later).not.toContain(forkFrom);
+    expect(later).not.toContain("--fork-session");
+    expect(() => buildArgs({ ...start, forkFrom: "--mcp-config" })).toThrow(
+      "forkFrom",
+    );
+  });
+
   it("passes a chosen effort, and none by default (F10)", () => {
     expect(buildArgs(start)).not.toContain("--effort");
     expect(buildArgs({ ...start, effort: "high" }).join(" ")).toContain(

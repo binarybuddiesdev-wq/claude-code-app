@@ -188,7 +188,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 - **S37 MUST** The app opens no listening socket or local HTTP server.
 - **S46 MUST** Claude Code's session files are read only to import terminal sessions (F34):
   - only after the user opens the import panel, and in full only for the sessions the user
-    ticked, plus once more before the first message of an imported chat;
+    ticked, plus again when an imported chat without a session of its own is opened or first
+    sent to and the file has changed;
   - read-only: the app never writes, moves or deletes anything in Claude Code's folder;
   - only regular files at `projects\<folder>\<uuid>.jsonl` in Claude Code's configuration
     folder. A link anywhere below `projects`, a file with a second hard link and a network
@@ -201,7 +202,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   - a folder named in a session file is only shown, compared with the folders the user has
     already chosen and trusted, and used as the starting point of the native folder dialog.
     It never becomes a working directory unless the user chose it in that dialog, then or
-    before (S16), and trusted it (S29);
+    before (S16), and trusted it (S29). Only a path with a drive letter is given to the
+    dialog: showing a network path would contact that computer;
   - logs hold counts, ids, sizes and error codes, never titles or folders (S39).
 
 ### 3.9 Data at rest

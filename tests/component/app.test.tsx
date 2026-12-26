@@ -273,7 +273,7 @@ describe("chat (F2, F6)", () => {
     );
     expect(
       screen.getByText(
-        "Open a terminal, run `claude`, log in, then click Retry.",
+        'Open a terminal, run "claude", log in, then click Retry.',
       ),
     ).toBeDefined();
 

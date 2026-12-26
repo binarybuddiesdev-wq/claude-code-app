@@ -2,6 +2,7 @@ import { useEffect, Suspense } from "react";
 import { TrustDialog } from "../features/folders/TrustDialog";
 import { ERROR_MESSAGES } from "../features/health/error-messages";
 import { HealthScreen } from "../features/health/HealthScreen";
+import { ImportDialog } from "../features/import/ImportDialog";
 import { IncognitoButton } from "../features/chat/IncognitoButton";
 import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
@@ -56,6 +57,7 @@ export function App({ store }: { readonly store: AppStore }) {
   });
   const savedChat = chats.find((chat) => chat.chatId === chatId);
   const isSettingsOpen = useSelector(store, (state) => state.isSettingsOpen);
+  const isImportOpen = useSelector(store, (state) => state.isImportOpen);
   const pageError = useSelector(store, (state) => state.pageError);
   const preferences = useSelector(store, (state) => state.preferences);
   const usage = useSelector(store, (state) => state.usage);
@@ -181,7 +183,12 @@ export function App({ store }: { readonly store: AppStore }) {
     <ErrorBoundary>
       <div
         className={styles["shell"]}
-        inert={pendingTrust !== null || isSettingsOpen || isSearchOpen}
+        inert={
+          pendingTrust !== null ||
+          isSettingsOpen ||
+          isSearchOpen ||
+          isImportOpen
+        }
       >
         {sidebar.isOpen && !isChatWindow && (
           <Sidebar
@@ -351,6 +358,14 @@ export function App({ store }: { readonly store: AppStore }) {
             }}
           />
         </Suspense>
+      )}
+      {isImportOpen && (
+        <ImportDialog
+          sessions={store.sessions}
+          onClose={() => {
+            store.showImport(false);
+          }}
+        />
       )}
       {pendingTrust !== null && (
         <TrustDialog

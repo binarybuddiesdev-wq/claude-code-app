@@ -41,6 +41,9 @@ const record = (chatId: string, updatedAt = "2026-01-01T00:00:00.000Z") =>
     isArchived: false,
     isUnread: false,
     sectionId: null,
+    importedFrom: null,
+    copyOf: null,
+    wantedFolder: null,
     isScheduled: false,
     projectId: null,
   }) satisfies ChatRecord;
@@ -222,5 +225,32 @@ describe("project store (F19)", () => {
       { ok: false, error: { code: "NOT_FOUND" } },
     );
     expect(await projects.remove(unknown)).toMatchObject({ ok: false });
+  });
+});
+
+describe("imported chats on disk (F34)", () => {
+  it("writes the events and then the entry", async () => {
+    await store().import(record(ID), [said("one")]);
+
+    expect(await valueOf(store().events(ID))).toEqual([said("one")]);
+    expect(await valueOf(store().list())).toHaveLength(1);
+  });
+
+  it("leaves nothing behind when the entry cannot be written", async () => {
+    mkdirSync(join(root, "index.json.tmp"));
+
+    const imported = await store().import(record(ID), [said("one")]);
+
+    expect(imported.ok).toBe(false);
+    expect(existsSync(join(root, ID))).toBe(false);
+  });
+
+  it("replaces the whole history of a saved chat only", async () => {
+    await store().import(record(ID), [said("old")]);
+
+    await store().replace(ID, [said("new")]);
+
+    expect(await valueOf(store().events(ID))).toEqual([said("new")]);
+    expect((await store().replace(OTHER, [])).ok).toBe(false);
   });
 });

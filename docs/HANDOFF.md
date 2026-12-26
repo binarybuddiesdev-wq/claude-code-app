@@ -14,7 +14,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 
 ## Where it stands
 
-- Phases 0 to 8 are built, and of Phase 8b the sections (F32) and Edit sidebar (F33). Only phases 0 and 1 are known
+- Phases 0 to 8 are built, and all of Phase 8b (F32 to F34). Only phases 0 and 1 are known
   to be accepted by the reviewer. No release yet.
 - The chat has been tried with the real Claude Code 2.1.358: resume after a restart, an
   image and a text file, plan mode, Accept edits, two chats, a sub-agent, no connection, and
@@ -39,6 +39,9 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - Claude's questions can be answered (F36): a card like the desktop app's (captures
   `chat/question-*`). Seen in both themes with the scripted CLI; the answer reaching Claude is
   proven by a contract test. Not yet seen: the card driven by the real CLI in the window.
+
+- Terminal sessions can be imported (F34, `main/claude/terminal-sessions.ts`). Its reader was
+  run over the owner's real sessions for counts only: all read, listing about 2 s.
 
 ## Next
 

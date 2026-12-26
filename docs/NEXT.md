@@ -29,10 +29,11 @@ is in `docs/RELEASING.md`.
 ### Needed for 1.0
 
 1. Claude's questions with choices can be answered: done, not yet tried by the owner.
-2. Import terminal sessions (section 2).
+2. Import terminal sessions: done, not yet tried by the owner.
 3. Check for updates (section 7), or nobody on 1.0 hears of 1.1.
 4. Faults a new user would meet: done.
-5. A first run on a PC without this setup: no Claude Code, not signed in.
+5. A first run on a PC without this setup: tried on 2026-12-26 by pointing the app at no
+   Claude Code and at an empty configuration; both say what to do. Not tried on another PC.
 6. The line under the box: done.
 7. An install guide in the README: needs Claude Code, Windows warns about an unsigned file.
 8. Decided by the owner on 2026-12-26: new users start in Auto mode, as today.
@@ -75,8 +76,8 @@ shown, and the desktop app's dictation button in "Something else" is part of sec
 
 ## 2. Agreed features not built yet
 
-1. **Import terminal sessions (F34, S46).** Specified, and the copy test passed. Order of work
-   in `06-PLAN.md`, Phase 8b, tasks 5 and 6.
+Import (F34) is built. Not yet tried: continuing an imported chat with the real Claude Code in
+the window (the copy itself has a contract test), and a session over 100 MB.
 
 ## 3. Known faults and rough edges
 
@@ -97,7 +98,6 @@ shown, and the desktop app's dictation button in "Something else" is part of sec
 
 - `pnpm gate` and the contract tests, once, at the end of the phase.
 - `docs/handoff/` note for Phase 8b, and the reviewer's acceptance of the phases since 2.
-- Rows for S46 in `SECURITY-CHECK.md` (with F34).
 - Build the installer again: the one in `dist/` is older than all of this.
 - Push, when the owner says so.
 - The first push runs the CI workflow for the first time; fix what fails on GitHub.

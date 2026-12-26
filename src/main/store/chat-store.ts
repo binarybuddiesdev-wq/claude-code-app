@@ -1,4 +1,11 @@
-import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
+import {
+  appendFile,
+  mkdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import {
@@ -32,6 +39,12 @@ const RecordSchema = z.object({
   isScheduled: z.boolean().default(false),
   projectId: z.uuid().nullable().default(null),
   sectionId: z.uuid().nullable().default(null),
+  importedFrom: z.uuid().nullable().default(null),
+  copyOf: z
+    .object({ sessionId: z.uuid(), size: z.number(), mtimeMs: z.number() })
+    .nullable()
+    .default(null),
+  wantedFolder: z.string().nullable().default(null),
 });
 const IndexSchema = z.array(RecordSchema);
 
@@ -41,6 +54,12 @@ const NOT_STORED = new Set<ChatEvent["kind"]>([
   "status",
   "mode_changed",
 ]);
+
+const lines = (events: readonly ChatEvent[]) =>
+  events
+    .filter((event) => !NOT_STORED.has(event.kind))
+    .map((event) => `\n${JSON.stringify(event)}`)
+    .join("");
 
 const unknownChat = () => err("NOT_FOUND", "No such chat");
 const isMissing = (error: unknown) =>
@@ -75,6 +94,37 @@ export class FileChatStore implements ChatStore {
       if (!parsed.success) return err("IO_ERROR", "Not a chat record");
       const chats = await this.read();
       return chats.ok ? this.write([...chats.value, parsed.data]) : chats;
+    });
+  }
+
+  import(
+    record: ChatRecord,
+    events: readonly ChatEvent[],
+  ): Promise<Result<void>> {
+    return this.inTurn(async () => {
+      const parsed = RecordSchema.safeParse(record);
+      if (!parsed.success) return err("IO_ERROR", "Not a chat record");
+      const chats = await this.read();
+      if (!chats.ok) return chats;
+      const written = await this.writeEvents(parsed.data.chatId, events);
+      const saved = written.ok
+        ? await this.write([...chats.value, parsed.data])
+        : written;
+      if (!saved.ok) {
+        // Never half a chat; a folder that stays behind is in no list.
+        await rm(join(this.root, parsed.data.chatId), {
+          recursive: true,
+          force: true,
+        }).catch(() => undefined);
+      }
+      return saved;
+    });
+  }
+
+  replace(chatId: string, events: readonly ChatEvent[]): Promise<Result<void>> {
+    return this.inTurn(async () => {
+      const found = await this.find(chatId);
+      return found.ok ? this.writeEvents(chatId, events) : found;
     });
   }
 
@@ -164,6 +214,22 @@ export class FileChatStore implements ChatStore {
       }
       return ok(matches);
     });
+  }
+
+  /** Atomic, as `writeJson` is. */
+  private async writeEvents(
+    chatId: string,
+    events: readonly ChatEvent[],
+  ): Promise<Result<void>> {
+    try {
+      await mkdir(join(this.root, chatId), { recursive: true });
+      const temporary = `${this.eventsPath(chatId)}.tmp`;
+      await writeFile(temporary, lines(events), { flush: true });
+      await rename(temporary, this.eventsPath(chatId));
+      return ok(undefined);
+    } catch {
+      return err("IO_ERROR", "The chat could not be saved");
+    }
   }
 
   private eventsPath(chatId: string): string {
