@@ -9,6 +9,37 @@ the whole app. Sections 1, 6, 7 and 8 hold that list. The owner's yes covers bui
 still goes into `01-SPEC.md` first, and a new package still needs a yes (`CLAUDE.md`).
 
 
+## Releases
+
+**This plan is not fixed.** The owner may move features between versions, or hold a finished
+version back and add some of the next one to it before releasing. How a version is released
+is in `docs/RELEASING.md`.
+
+| Version | Theme | What goes in |
+|---|---|---|
+| 0.9 | Trial with 2 or 3 people | What 1.0 has, as far as it is ready |
+| 1.0 | Safe to hand to others | The list below |
+| 1.1 | Daily coding | Changed files, `@file`, usage meter, "Open in editor", file panel, outputs panel, Undo |
+| 1.2 | Better chat | The rest of section 1, suggested next message, pin a message, read aloud, charts |
+| 1.3 | Organising | "Chats, sidebar, search" and "Menus, keys, window" in section 6 |
+| 1.4 | Settings and looks | "Settings and account" in section 6, custom themes |
+| 1.5 | Power tools | Files and Changes views, terminal, split view, fork, "Open in", worktrees |
+| 2.0 | Big additions | Built-in browser and voice |
+
+### Needed for 1.0
+
+1. Claude's questions with choices can be answered (section 1).
+2. Import terminal sessions (section 2).
+3. Check for updates (section 7), or nobody on 1.0 hears of 1.1.
+4. Faults a new user would meet (section 3): Electron's default keys, dialogs behind the
+   app, every window with the same title, sideways scrolling at 200% zoom.
+5. A first run on a PC without this setup: no Claude Code, not signed in.
+6. A line under the box saying that Claude can make mistakes.
+7. An install guide in the README: needs Claude Code, Windows warns about an unsigned file.
+8. **Owner to decide:** new users start in Auto mode, so commands can run without a card.
+   Manual is the careful default for other people.
+9. The release checks in section 4.
+
 ## 1. Chat, first
 
 **Do this one before the rest.** Claude's own questions cannot be answered. The app has no
@@ -79,10 +110,11 @@ handling for the `AskUserQuestion` tool: by the code it shows as a card of raw J
 - Rows for S46 in `SECURITY-CHECK.md` (with F34).
 - Build the installer again: the one in `dist/` is older than all of this.
 - Push, when the owner says so.
+- The first push runs the CI workflow for the first time; fix what fails on GitHub.
 
 ## 5. For the owner
 
-- Check whether Anthropic's terms allow publishing an app like this (see the README).
+- Turn on two-step login on GitHub and protect the `v*` tags.
 - Turn on private vulnerability reporting in the GitHub repository's settings.
 
 ## 6. The rest of the desktop app
@@ -153,6 +185,12 @@ with the app. Capture a screen again before building it.
 The Scheduled page, a project's page and "New project" form, the Plugins page once loaded, the
 code screen's "+", mode and switch beside the model name, the Keyboard shortcuts list, the
 account menu's Language submenu, and what pointing at your own message offers.
+
+### Looks
+
+1. **Custom themes:** the user's own colours and background picture, as the desktop app's
+   themes allow. Ours are settings and a local picture only, never code: the desktop app's
+   themes are mods, which run code that is not sandboxed.
 
 ## 7. Updates and built-in browser
 

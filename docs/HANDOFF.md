@@ -52,3 +52,8 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 
 - The new chat parts at 200% zoom.
 - The installer in `dist/`: it is older than the current code.
+
+## Releases
+
+Versions and what 1.0 needs: `docs/NEXT.md`. Steps: `docs/RELEASING.md`. The CI and release
+workflows in `.github/workflows/` have not run yet; the first push is their first run.
