@@ -25,4 +25,11 @@ Which features go in which version is in `docs/NEXT.md`. This is how a version r
 In the GitHub repository's settings, the owner should turn on two-step login and protect
 tags `v*` so that nobody else can create them.
 
-Not done yet: the app cannot check for updates (`docs/NEXT.md` section 7).
+## Updates (F37)
+
+The installed app finds a new version through `latest.yml` in the newest published release.
+The release must hold `latest.yml`, the installer and its `.blockmap`, exactly as the
+workflow uploads them: a renamed installer is not found. A draft is not offered; while a tag's release is still a draft, a `0.` version may report a
+failed check. Before
+publishing, install the previous version and update from it once the draft is published;
+for the first release there is nothing to update from.

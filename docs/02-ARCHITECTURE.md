@@ -261,6 +261,20 @@ The sidebar identifies its headings by id, not by label: a section may be called
 One more preference in `settings.json`: `hiddenPages`, a list of `projects`, `scheduled` and
 `plugins` (S17). It names what is hidden, so a page added later is shown.
 
+## Updates (F37)
+
+Channels: `updates.check`, `updates.download` and `updates.install`, none with a payload, and
+`updates.progress` to the window. The port is `Updates`; `main/platform/updater.ts` puts
+`electron-updater` behind it and is the only file that uses it; `index.ts` only hands it over. It is first touched by a
+click, with `autoDownload` and `autoInstallOnAppQuit` off, and keeps which step is allowed
+next (S47). Before the installer is started the app ends every process as at quit (S22),
+because the installer closes it without waiting. The library's lasting install id is
+replaced in what is sent by zeros; it still writes the id to a file in the data folder (S36).
+
+The source is `publish` in `electron-builder.yml`, which puts `app-update.yml` in the
+package. A release carries the installer, its `.blockmap` and `latest.yml`; the installer's
+name has no spaces, because GitHub renames such files and `latest.yml` would not find it.
+
 ## Import of terminal sessions (F34)
 
 Channels: `sessions.list`, `sessions.import(sessionIds)`, `sessions.cancel` and

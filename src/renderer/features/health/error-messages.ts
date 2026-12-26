@@ -18,6 +18,8 @@ export const ERROR_MESSAGES: Readonly<Record<AppErrorCode, string>> = {
   INVALID_REQUEST: "That request was not accepted.",
   UNTRUSTED_SENDER: "That request was not accepted.",
   IO_ERROR: "The app could not read or write its data.",
+  UPDATE_FAILED:
+    "The update could not be fetched. Check your connection and try again.",
   CHANGE_FAILED:
     "Claude Code could not do that. Try it in a terminal to see why.",
   INTERNAL: "Something went wrong.",

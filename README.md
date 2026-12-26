@@ -22,7 +22,7 @@ You need:
 
 Then:
 
-1. Download `Claude Code App Setup <version>.exe` from the newest entry on the
+1. Download `Claude-Code-App-Setup-<version>.exe` from the newest entry on the
    [Releases](../../releases) page. (Until the first release is published, build it yourself:
    see below.)
 2. Run it. The installer is **not signed**, so Windows shows "Windows protected your PC".
@@ -32,6 +32,8 @@ Then:
 
 `SHA256SUMS.txt` next to the installer shows whether a download arrived whole
 (`Get-FileHash <file>` in PowerShell). It does not prove who built it.
+
+To get a newer version later, use "Check for updates" in the account menu.
 
 If the app says Claude Code is not installed or asks you to sign in, do the step it names
 and click Retry. To remove the app, use "Installed apps" in Windows settings; your chats

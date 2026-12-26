@@ -21,7 +21,7 @@ skill tells you which ones your change is responsible for.
 | `main/attachments/` | S31 to S34 |
 | Anything reading files or env near the Claude config | S35 |
 | Reading Claude Code's session files, for the import (F34) | S46 |
-| Any network-capable API, fonts, images, update or telemetry ideas | S36, S37 |
+| Any network-capable API, fonts, images, update or telemetry ideas | S36, S37, S47 |
 | `main/store/`, logging, deletion | S38 to S40 |
 | Message, markdown, link, image, tool-result rendering | S10 to S13 |
 | `package.json`, lockfile, `pnpm-workspace.yaml` | S41 to S45 |
@@ -40,7 +40,8 @@ skill tells you which ones your change is responsible for.
 - An approval is answered `allow` only by a user click on that request's card. Every
   other ending (timeout, close, crash, delete, quit) is `deny`.
 - Never open, read, copy or log the Claude credentials file. Never set an API key.
-- The app itself makes no network request and opens no listening port.
+- The app itself makes no network request except an update on the user's click (S47), and
+  opens no listening port.
 - Logs hold types, IDs, timings and error codes. Never message text, tool input or
   output, file content or chat file paths.
 - Never call `shell.openPath` on anything that came from chat content.

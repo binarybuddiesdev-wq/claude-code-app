@@ -18,6 +18,8 @@ released yet.
 
 ### Added
 
+- "Check for updates": the app looks, downloads and installs a newer version, each on your
+  click. It never checks by itself.
 - Import conversations held with Claude Code in a terminal, to read, search and continue
   them.
 - "Claude is AI and can make mistakes." under the box of a chat.

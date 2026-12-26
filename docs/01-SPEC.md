@@ -26,7 +26,8 @@ chat history saved to the Claude account.
 The app does not include: Cowork; claude.ai Projects (the app has its own local ones,
 F19); Artifacts, Meetings, Explore or sharing; feedback buttons; integration
 settings screens; voice input; writing styles; memory screens; account,
-login or billing screens; sync between devices; auto-update; macOS or Linux builds;
+login or billing screens; sync between devices; updates that install themselves (F37
+installs on a click); macOS or Linux builds;
 multiple user profiles; a mobile or web version.
 
 ## 4. Anti-goals
@@ -476,6 +477,22 @@ keeping the two in step; and sending chats back to the terminal.
   still shown.
 - Commands the app carries out itself (F23) are carried out at once.
 - The list is kept in memory only, like unsent text (F2), and goes with a deleted chat.
+
+### F37 · Updates the user chooses
+"Check for updates" in the account menu and in Settings, Desktop app, asks this project's
+GitHub releases whether there is a newer version (owner, 2026-12-26). The app never asks by
+itself.
+
+- The panel says it is checking, then that this is the newest version, or which version is
+  available with a "Download" button, or that the check failed.
+- While downloading it shows how far it is. Closing the panel does not stop the download.
+- Then "Restart and install": the app closes, running replies are stopped as at any quit,
+  the installer runs and the app opens again. Chats and settings stay.
+- It works in the installed app only: a build run from the source reports a failed check.
+- A version that starts with `0.` also sees pre-releases; from 1.0 only full releases.
+
+The installer is not signed. The hash check proves the download matches the release, not who
+made the release: whoever controls the GitHub account controls the update.
 
 ### F36 · Claude's questions
 When Claude asks a question with choices (`AskUserQuestion`), in any permission mode, a

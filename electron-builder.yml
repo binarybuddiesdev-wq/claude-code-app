@@ -8,12 +8,18 @@ files:
   - out/**
   - package.json
 asar: true
-publish: null
+# F37: where "Check for updates" looks. `pnpm package` never uploads.
+publish:
+  provider: github
+  owner: binarybuddiesdev-wq
+  repo: claude-code-app
 win:
   target: nsis
   # Unsigned: a private tool with no certificate.
   signAndEditExecutable: true
 nsis:
+  # No spaces: GitHub renames such files, and latest.yml would not find the installer.
+  artifactName: Claude-Code-App-Setup-${version}.${ext}
   oneClick: true
   perMachine: false
   allowElevation: false

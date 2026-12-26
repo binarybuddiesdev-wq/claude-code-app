@@ -3,6 +3,7 @@ import { TrustDialog } from "../features/folders/TrustDialog";
 import { ERROR_MESSAGES } from "../features/health/error-messages";
 import { HealthScreen } from "../features/health/HealthScreen";
 import { ImportDialog } from "../features/import/ImportDialog";
+import { UpdateDialog } from "../features/updates/UpdateDialog";
 import { IncognitoButton } from "../features/chat/IncognitoButton";
 import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
@@ -58,6 +59,8 @@ export function App({ store }: { readonly store: AppStore }) {
   const savedChat = chats.find((chat) => chat.chatId === chatId);
   const isSettingsOpen = useSelector(store, (state) => state.isSettingsOpen);
   const isImportOpen = useSelector(store, (state) => state.isImportOpen);
+  const isUpdateOpen = useSelector(store, (state) => state.isUpdateOpen);
+  const version = useSelector(store, (state) => state.appVersion);
   const pageError = useSelector(store, (state) => state.pageError);
   const preferences = useSelector(store, (state) => state.preferences);
   const usage = useSelector(store, (state) => state.usage);
@@ -178,6 +181,9 @@ export function App({ store }: { readonly store: AppStore }) {
       store.showSettings(true);
     },
     onOpenData: store.openDataFolder,
+    onCheckUpdates: () => {
+      store.showUpdates(true);
+    },
   };
   return (
     <ErrorBoundary>
@@ -187,7 +193,8 @@ export function App({ store }: { readonly store: AppStore }) {
           pendingTrust !== null ||
           isSettingsOpen ||
           isSearchOpen ||
-          isImportOpen
+          isImportOpen ||
+          isUpdateOpen
         }
       >
         {sidebar.isOpen && !isChatWindow && (
@@ -358,6 +365,15 @@ export function App({ store }: { readonly store: AppStore }) {
             }}
           />
         </Suspense>
+      )}
+      {isUpdateOpen && (
+        <UpdateDialog
+          updates={store.updates}
+          version={version}
+          onClose={() => {
+            store.showUpdates(false);
+          }}
+        />
       )}
       {isImportOpen && (
         <ImportDialog

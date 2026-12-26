@@ -294,6 +294,7 @@ test("the profile is saved and names the account menu (F28)", async ({
     /^Claude replies in/,
     "Help",
     "View all plans",
+    "Check for updates",
     "Open data folder",
   ]);
   await page.keyboard.press("Escape");

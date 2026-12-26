@@ -288,6 +288,20 @@ export class FakeApi implements Api {
   importReport: ImportReport | undefined;
   chosenFolder: Folder | null = null;
   private progress: ((progress: ImportProgress) => void) | undefined;
+  latest: Result<string | null> = ok(null);
+  private downloaded: ((percent: number) => void) | undefined;
+  readonly updates = {
+    check: () => this.record("updates.check", this.latest),
+    download: () => {
+      this.downloaded?.(60);
+      return this.record("updates.download", ok(undefined));
+    },
+    install: () => this.record("updates.install", ok(undefined)),
+    onProgress: (listener: (percent: number) => void) => {
+      this.downloaded = listener;
+      return () => undefined;
+    },
+  };
   readonly sessions = {
     list: () => this.record("sessions.list", ok(this.importable)),
     import: (ids: readonly string[]) => {

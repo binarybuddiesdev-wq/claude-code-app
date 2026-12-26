@@ -26,6 +26,7 @@ export interface AccountMenuProps {
   readonly onLoadUsage: () => void;
   readonly onSettings: () => void;
   readonly onOpenData: () => void;
+  readonly onCheckUpdates: () => void;
   readonly replyLanguage: Preferences["replyLanguage"];
   readonly onReplyLanguage: (language: Preferences["replyLanguage"]) => void;
 }
@@ -111,6 +112,14 @@ export function AccountMenu({
           onSelect: () => {
             account.onOpenLink("https://claude.ai/upgrade");
           },
+        },
+        {
+          id: "updates",
+          label: "Check for updates",
+          icon: <Icon name="download" />,
+          isAction: true,
+          isSeparated: true,
+          onSelect: account.onCheckUpdates,
         },
         {
           id: "data",

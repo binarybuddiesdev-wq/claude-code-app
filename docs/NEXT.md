@@ -30,12 +30,12 @@ is in `docs/RELEASING.md`.
 
 1. Claude's questions with choices can be answered: done, not yet tried by the owner.
 2. Import terminal sessions: done, not yet tried by the owner.
-3. Check for updates (section 7), or nobody on 1.0 hears of 1.1.
+3. Check for updates: built. Not yet proven against a real release.
 4. Faults a new user would meet: done.
 5. A first run on a PC without this setup: tried on 2026-12-26 by pointing the app at no
    Claude Code and at an empty configuration; both say what to do. Not tried on another PC.
 6. The line under the box: done.
-7. An install guide in the README: needs Claude Code, Windows warns about an unsigned file.
+7. An install guide in the README: done.
 8. Decided by the owner on 2026-12-26: new users start in Auto mode, as today.
 9. The release checks in section 4.
 
@@ -186,13 +186,9 @@ account menu's Language submenu, and what pointing at your own message offers.
 The owner asked for both on 2026-12-26. Each breaks a rule as written today (`CLAUDE.md`
 rule 5, S2, S36), so those documents change first.
 
-1. **Updates the user chooses.** "Check for updates" in Settings and Help, then download and
-   install on a click, from GitHub Releases (`electron-updater`, a new package; our per-user
-   installer is a supported kind). Also needs a real version number, a release with the
-   installer and `latest.yml`, and the steps in the `release` skill. The installer is not
-   signed: the checksum comes from the same release, so whoever gets into the GitHub account
-   can send code to every user. A code-signing certificate, or a signed update manifest if
-   the electron-builder version we use has it (not checked), closes that.
+1. **Updates the user chooses (F37).** Built. Not tried against a real release: that needs two
+   published versions. The installer is not signed, so whoever gets into the GitHub account
+   can send code to every user; a code-signing certificate closes that.
 2. **Built-in browser in the side panel**, for the user: address bar, back, forward, reload,
    "open links in built-in browser". Electron supports it (`WebContentsView`). Web pages are
    untrusted: own sandboxed session, no preload, no Node, every permission refused, no way

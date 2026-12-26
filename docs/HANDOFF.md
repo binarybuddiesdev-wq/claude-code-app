@@ -43,6 +43,10 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - Terminal sessions can be imported (F34, `main/claude/terminal-sessions.ts`). Its reader was
   run over the owner's real sessions for counts only: all read, listing about 2 s.
 
+- "Check for updates" (F37, S47) is built with `electron-updater`. The installer and
+  `latest.yml` were built and the packaged app starts; no update has been done from a real
+  release, because none is published.
+
 ## Next
 
 `docs/NEXT.md`, from the top. The owner asked for work to go on without them.

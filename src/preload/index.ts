@@ -4,6 +4,7 @@ import {
   CHANNELS,
   ChatEventMessageSchema,
   ImportProgressSchema,
+  UpdateProgressSchema,
   type Api,
 } from "../shared/ipc";
 
@@ -55,6 +56,21 @@ const api: Api = {
     save: (draft) => call(CHANNELS.sectionsSave, draft),
     move: (sectionId, by) => call(CHANNELS.sectionsMove, { sectionId, by }),
     delete: (sectionId) => call(CHANNELS.sectionsDelete, { sectionId }),
+  },
+  updates: {
+    check: () => call(CHANNELS.updatesCheck),
+    download: () => call(CHANNELS.updatesDownload),
+    install: () => call(CHANNELS.updatesInstall),
+    onProgress: (listener) => {
+      const receive = (_event: unknown, payload: unknown) => {
+        const parsed = UpdateProgressSchema.safeParse(payload);
+        if (parsed.success) listener(parsed.data.percent);
+      };
+      ipcRenderer.on(CHANNELS.updatesProgress, receive);
+      return () => {
+        ipcRenderer.removeListener(CHANNELS.updatesProgress, receive);
+      };
+    },
   },
   sessions: {
     list: () => call(CHANNELS.sessionsList),

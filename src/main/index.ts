@@ -51,6 +51,10 @@ import { addTrayIcon } from "./platform/tray";
 import { menuTemplate } from "./platform/menu";
 import { registerDataChannels } from "./ipc/data";
 import { registerSessionChannels } from "./ipc/sessions";
+import { registerUpdateChannels } from "./ipc/updates";
+import electronUpdater from "electron-updater";
+import { createUpdates } from "./platform/updater";
+import { scriptedUpdates } from "../../tests/fakes/scripted-updates";
 import { ImportService } from "./services/import-service";
 import { createTerminalSessions } from "./claude/terminal-sessions";
 import { claudeFolder } from "./claude/env";
@@ -284,6 +288,27 @@ function main(): void {
     new FolderService(folders, dialogs),
     (folderId) => chats.forgetFolder(folderId),
   );
+  registerUpdateChannels(
+    handle,
+    // The end-to-end build asks no server; nothing at run time can swap this (07 §8).
+    __E2E__
+      ? scriptedUpdates()
+      : createUpdates({
+          open: () => electronUpdater.autoUpdater,
+          isPackaged: app.isPackaged,
+          version: app.getVersion(),
+          logger,
+          beforeInstall: () => dispose(),
+          quit: () => {
+            app.quit();
+          },
+        }),
+    (percent) => {
+      for (const window of appWindows()) {
+        window.webContents.send(CHANNELS.updatesProgress, { percent });
+      }
+    },
+  );
   registerSessionChannels(handle, {
     imports,
     chats,
@@ -427,23 +452,31 @@ function main(): void {
 
   // S22: no claude.exe outlives the app.
   let isDisposed = false;
-  app.on("before-quit", (event) => {
+  let disposing: Promise<void> | undefined;
+  const dispose = () => {
     // From here on, closing the window really closes it.
     isQuitting = true;
-    if (isDisposed) return;
-    event.preventDefault();
     // Or the pool could start one after the others are ended.
     chats.shutDown();
     // First, so no scheduled run starts a process after they are ended.
-    void schedules
+    disposing ??= schedules
       .stop()
       .then(() => Promise.all([manager.disposeAll(), inventory.dispose()]))
       .then(() => chats.close())
       .then(() => chatStore.list())
+      .then(() => undefined)
       .finally(() => {
         isDisposed = true;
-        app.quit();
       });
+    return disposing;
+  };
+  app.on("before-quit", (event) => {
+    isQuitting = true;
+    if (isDisposed) return;
+    event.preventDefault();
+    void dispose().finally(() => {
+      app.quit();
+    });
   });
 
   void app.whenReady().then(async () => {

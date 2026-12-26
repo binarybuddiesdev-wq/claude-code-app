@@ -7,7 +7,7 @@ sees your password or token.
 
 ## Installing
 
-Run `Claude Code App Setup <version>.exe`. It installs for you only, with no
+Run `Claude-Code-App-Setup-<version>.exe`. It installs for you only, with no
 administrator rights. The installer is not signed, so Windows shows a warning first:
 choose "More info", then "Run anyway".
 
@@ -106,6 +106,13 @@ Chats and attached files are kept in `%APPDATA%\Claude Code App\`, unencrypted. 
 app's own working folder is `Documents\Claude Code App`. Claude Code keeps its own copy
 of each session under your user folder. Deleting a chat here removes the app's copy.
 Uninstalling keeps your data.
+
+## Updates
+
+"Check for updates", in the account menu or in Settings, Desktop app, asks this project's
+GitHub releases for a newer version. Nothing happens unless you click: first the check, then
+"Download", then "Restart and install". Chats and settings stay. The installer is not signed,
+so an update is only as trustworthy as the project's GitHub account.
 
 ## If something is wrong
 

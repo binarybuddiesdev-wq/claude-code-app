@@ -553,6 +553,15 @@ export function DesktopApp({ store }: Section) {
       <h3>Desktop app</h3>
       <Row title="Claude Code App version">
         <span>{version}</span>
+        <button
+          type="button"
+          onClick={() => {
+            store.showSettings(false);
+            store.showUpdates(true);
+          }}
+        >
+          Check for updates
+        </button>
       </Row>
       <Toggle
         label="Run on startup"

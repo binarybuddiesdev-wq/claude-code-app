@@ -12,6 +12,7 @@ export interface TopBarProps {
   readonly onSearch: () => void;
   readonly onSettings: () => void;
   readonly onOpenData: () => void;
+  readonly onCheckUpdates: () => void;
 }
 
 /** F14: the same four controls, in the sidebar or in the header when it is closed. */
@@ -33,6 +34,7 @@ export function TopBar(props: TopBarProps & { readonly isOpen: boolean }) {
           action("new", "New chat (Ctrl+N)", props.onNewChat),
           action("search", "Search (Ctrl+K)", props.onSearch),
           action("settings", "Settings (Ctrl+,)", props.onSettings),
+          action("updates", "Check for updates", props.onCheckUpdates),
           action("data", "Open data folder", props.onOpenData),
         ]}
       />

@@ -41,6 +41,10 @@ export const CHANNELS = {
   chatsSetFlag: "chats:set-flag",
   chatsChooseFolder: "chats:choose-folder",
   chatsSetFolder: "chats:set-folder",
+  updatesCheck: "updates:check",
+  updatesDownload: "updates:download",
+  updatesInstall: "updates:install",
+  updatesProgress: "updates:progress",
   sessionsList: "sessions:list",
   sessionsImport: "sessions:import",
   sessionsCancel: "sessions:cancel",
@@ -166,6 +170,10 @@ export interface ImportProgress {
   readonly done: number;
   readonly total: number;
 }
+
+export const UpdateProgressSchema = z.strictObject({
+  percent: z.number().min(0).max(100),
+});
 
 export const ImportProgressSchema = z.strictObject({
   done: z.number().int(),
@@ -491,6 +499,15 @@ export interface Api {
     move(sectionId: string, by: -1 | 1): Promise<Result<void>>;
     /** Its chats are kept. */
     delete(sectionId: string): Promise<Result<void>>;
+  };
+  readonly updates: {
+    /** The newer version, or null when this is the newest (F37). */
+    check(): Promise<Result<string | null>>;
+    download(): Promise<Result<void>>;
+    /** Closes the app and installs. */
+    install(): Promise<Result<void>>;
+    /** Returns the function that stops listening. */
+    onProgress(listener: (percent: number) => void): () => void;
   };
   readonly sessions: {
     /** Terminal sessions not yet imported, latest first. */

@@ -12,7 +12,8 @@ description: Use in Claude Code App when building the Windows installer, prepari
 3. `pnpm package`. It rebuilds `out/` first, which matters: the e2e build left there
    contains the scripted fake.
 4. Check the fake is gone: `grep -rl "sample-plugin" out/` must print nothing.
-5. The installer is `dist/Claude Code App Setup <version>.exe`. It is not signed.
+5. The installer is `dist/Claude-Code-App-Setup-<version>.exe`, with `latest.yml` and a
+   `.blockmap` for updates (F37). It is not signed.
 
 Audit: `pnpm audit --prod` leaves out libraries bundled from `devDependencies` (the file
 preview ones among them), so read the full `pnpm audit` too and look for their names.

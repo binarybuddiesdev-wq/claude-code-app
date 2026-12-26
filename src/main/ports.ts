@@ -295,6 +295,16 @@ export interface TerminalSessions {
   stamp(sessionId: string): Promise<FileStamp | null>;
 }
 
+/** Updates from the project's releases, each step on a click (F37, S47). */
+export interface Updates {
+  /** The newer version, or null when this is the newest; UPDATE_FAILED. */
+  check(): Promise<Result<string | null>>;
+  /** Only after a check found one. */
+  download(onProgress: (percent: number) => void): Promise<Result<void>>;
+  /** Quits the app and installs; does nothing before a download. */
+  install(): void;
+}
+
 /** One saved chat (02 §6). */
 export interface ChatRecord extends Pick<
   Settings,

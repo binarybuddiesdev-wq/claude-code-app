@@ -85,6 +85,7 @@ export interface AppState {
   /** The shown imported chat waits for a folder; where it was held (F34). */
   readonly wantedFolder: string | null;
   readonly isImportOpen: boolean;
+  readonly isUpdateOpen: boolean;
   /** The shown, or next, chat is not kept (F31). */
   readonly isIncognito: boolean;
   /** This window is one chat's own, and shows nothing else (F29, S23). */
@@ -137,6 +138,7 @@ const initial: AppState = {
   activity: {},
   wantedFolder: null,
   isImportOpen: false,
+  isUpdateOpen: false,
   isReadOnly: false,
   isIncognito: false,
   isChatWindow: false,
@@ -1138,6 +1140,17 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       cancel: () => api.sessions.cancel(),
       onProgress: (listener: (progress: ImportProgress) => void) =>
         api.sessions.onProgress(listener),
+    },
+    showUpdates: (isUpdateOpen: boolean) => {
+      setState({ isUpdateOpen });
+    },
+    /** For the updates panel; every step is a click (F37). */
+    updates: {
+      check: () => api.updates.check(),
+      download: () => api.updates.download(),
+      install: () => api.updates.install(),
+      onProgress: (listener: (percent: number) => void) =>
+        api.updates.onProgress(listener),
     },
     chooseChatFolder,
     setChatFolder: (folderId: string) => void setChatFolder(folderId),

@@ -15,6 +15,7 @@ export const APP_ERROR_CODES = [
   "UNTRUSTED_SENDER",
   "IO_ERROR",
   "CHANGE_FAILED",
+  "UPDATE_FAILED",
   "INTERNAL",
 ] as const;
 

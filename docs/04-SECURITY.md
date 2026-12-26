@@ -182,10 +182,19 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 
 - **S35 MUST** The app never opens, reads, copies or logs
   `%USERPROFILE%\.claude\.credentials.json` or any other credential store.
-- **S36 MUST** The app makes no network request of its own: no telemetry, no crash
-  upload, no update check, no remote fonts or assets. Fonts and icons are bundled. The spellchecker is off, because
-  it downloads its dictionaries.
+- **S36 MUST** The app makes no network request of its own, except as S47 allows: no
+  telemetry, no crash upload, no automatic update check, no remote fonts or assets. Fonts
+  and icons are bundled. The spellchecker is off, because it downloads its dictionaries.
 - **S37 MUST** The app opens no listening socket or local HTTP server.
+- **S47 MUST** Updates (F37) happen only as far as the user has clicked:
+  - nothing is checked, downloaded or installed at start, on a timer or at quit;
+  - one click checks, a second downloads, a third installs. A step is refused unless the
+    one before it succeeded, and the window supplies no address, version or file (S16);
+  - the only source is the GitHub releases of this repository, over HTTPS, fixed in the
+    packaged build. A file is run only if its hash matches the release's `latest.yml`,
+    and an older version is never installed;
+  - release notes are not shown, and logs hold versions and error codes only (S39);
+  - nothing that identifies the user or the install is sent.
 - **S46 MUST** Claude Code's session files are read only to import terminal sessions (F34):
   - only after the user opens the import panel, and in full only for the sessions the user
     ticked, plus again when an imported chat without a session of its own is opened or first
