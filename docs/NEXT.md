@@ -20,7 +20,10 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 5. **What changed.** After a reply that edited files: a list of the files with the lines added
    and removed, opening as diffs. The desktop app's card also has "Undo", which is not in the
    spec.
-6. **Task list.** Show Claude's to-do list while it works.
+6. **Task list.** Show Claude's to-do list while it works. Blocked: Claude Code 2.1.358 run
+   as the app runs it offered no task or to-do tool on 2026-12-26 (Sonnet, and Haiku with
+   `CLAUDE_CODE_ENABLE_TASKS=1`), so there is nothing to observe. Find how the desktop app
+   gets one first.
 7. **`@file` suggestions** in the box, from the chat's folder.
 8. **Usage and context meter.**
 9. **"Open in editor"** for a file in a step (path checked in main, S13).
