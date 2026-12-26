@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   access,
   lstat,
@@ -7,6 +8,7 @@ import {
   rm,
   writeFile,
   readdir,
+  readFile,
 } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { z } from "zod";
@@ -71,6 +73,17 @@ function countedLines(name: string, bytes: Uint8Array): { lines?: number } {
   const isOpenEnded = bytes.length > 0 && bytes.at(-1) !== 10;
   return { lines: isOpenEnded ? lines + 1 : lines };
 }
+
+/** What was sent, to hold the stored copy to. */
+const SentSchema = z.object({ name: z.string(), sha256: z.string() });
+
+const digest = (bytes: Uint8Array) =>
+  createHash("sha256").update(bytes).digest("hex");
+const storedName = (attachmentId: string, name: string) =>
+  `${attachmentId}-${safeName(name)}`;
+// Beside the attachment folder, not in it: only that one is given to Claude.
+const recordPath = (chat: string, attachmentId: string) =>
+  join(chat, "sent", `${attachmentId}.json`);
 
 /** What the bytes are, and whether they may be taken (S31). */
 async function examine(
@@ -222,16 +235,22 @@ export class FileAttachments implements Attachments {
     const placed: PlacedAttachments = { images: [], files: [], summaries: [] };
     const written: string[] = [];
     try {
+      await mkdir(join(this.root, chatId, "sent"), { recursive: true });
       for (const { info, bytes, mediaType } of chosen) {
         // Safe by construction: a UUID, a dash and a name with no separators.
         const path = join(
           folder.value,
-          `${info.attachmentId}-${safeName(info.name)}`,
+          storedName(info.attachmentId, info.name),
         );
         // Checked as well, so a fault in the name cannot reach outside (S33).
         if (dirname(path) !== folder.value) return badType();
         await writeFile(path, bytes, { flag: "wx" });
         written.push(path);
+        const record = { name: info.name, sha256: digest(bytes) };
+        await writeFile(
+          recordPath(join(this.root, chatId), info.attachmentId),
+          JSON.stringify(record),
+        );
         placed.summaries.push(info);
         if (mediaType === undefined) placed.files.push(path);
         else {
@@ -276,8 +295,8 @@ export class FileAttachments implements Attachments {
   }
 
   /**
-   * The chat's own copy of a sent file. Claude's tools can write in that folder, so a
-   * link is refused and the bytes are checked as when they were added (S31, S34).
+   * The chat's own copy of a sent file. Claude's tools can write in that folder, so only
+   * the recorded name with the recorded content is shown, and a link is refused (S33).
    */
   private async sent(
     chatId: string | undefined,
@@ -286,23 +305,22 @@ export class FileAttachments implements Attachments {
     const ids = z.tuple([z.uuid(), z.uuid()]);
     if (!ids.safeParse([chatId, attachmentId]).success) return undefined;
     try {
-      const folder = join(this.root, chatId ?? "", "attachments");
-      const prefix = `${attachmentId}-`;
-      const found = (await readdir(folder)).filter((n) => n.startsWith(prefix));
-      // A second file with the id was put there by something else.
-      const [stored] = found;
-      if (stored === undefined || found.length > 1) return undefined;
-      const path = join(folder, stored);
+      const chat = join(this.root, chatId ?? "");
+      const record = SentSchema.parse(
+        JSON.parse(await readFile(recordPath(chat, attachmentId), "utf8")),
+      );
+      const stored = storedName(attachmentId, record.name);
+      const path = join(chat, "attachments", stored);
       const entry = await lstat(path);
+      if (!entry.isFile()) return undefined;
       // Neither the file nor a folder above it below the chats may be a link.
       const real = join(await realpath(this.root), chatId ?? "", "attachments");
-      if (!entry.isFile()) return undefined;
       const bytes = await this.read({ path }, join(real, stored));
-      if (!bytes.ok) return undefined;
-      const name = stored.slice(prefix.length);
-      const checked = await examine(name, bytes.value);
+      if (!bytes.ok || digest(bytes.value) !== record.sha256) return undefined;
+      const checked = await examine(record.name, bytes.value);
       if (!checked.ok) return undefined;
       const addedAt = entry.mtime.toISOString();
+      const { name } = record;
       return { ...checked.value, name, bytes: bytes.value, addedAt };
     } catch {
       return undefined;

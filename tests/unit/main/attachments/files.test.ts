@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
   linkSync,
@@ -564,20 +565,44 @@ describe("the files of a sent message (F7, S31 to S34)", () => {
     expect((await store.preview(attachmentId, CHAT)).ok).toBe(false);
   });
 
-  it("shows nothing when a second file carries the same id", async () => {
+  it("shows the sent file whatever else is put beside it", async () => {
     const { store, attachmentId, folder } = await sent(
       "n.txt",
       Buffer.from("a"),
     );
     writeFileSync(join(folder, `${attachmentId}-0.bat`), "planted");
 
+    expect(await store.preview(attachmentId, CHAT)).toMatchObject({
+      value: { text: "a" },
+    });
+  });
+
+  it.each([
+    [
+      "changed",
+      (path: string) => {
+        writeFileSync(path, "other");
+      },
+    ],
+    [
+      "renamed",
+      (path: string) => {
+        renameSync(path, `${path}.bat`);
+      },
+    ],
+  ])("shows nothing of a copy that was %s", async (_, tamper) => {
+    const { store, attachmentId, path } = await sent("n.txt", Buffer.from("a"));
+    tamper(path);
+
     expect((await store.preview(attachmentId, CHAT)).ok).toBe(false);
   });
 
-  it("checks the size of an image again", async () => {
-    const { store, attachmentId, path } = await sent("a.png", PNG);
-    writeFileSync(path, png(30_000, 30_000));
+  it("keeps its record outside the folder Claude is given", async () => {
+    const { attachmentId, folder } = await sent("n.txt", Buffer.from("a"));
 
-    expect((await store.preview(attachmentId, CHAT)).ok).toBe(false);
+    expect(readdirSync(folder)).toHaveLength(1);
+    expect(existsSync(join(folder, "..", "sent", `${attachmentId}.json`))).toBe(
+      true,
+    );
   });
 });
