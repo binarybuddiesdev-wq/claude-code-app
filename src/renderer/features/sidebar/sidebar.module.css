@@ -1,6 +1,8 @@
 .sidebar {
   display: flex;
   flex: 0 0 var(--sidebar-width);
+  /* A small window zoomed in still has room for the chat. */
+  max-width: 45vw;
   flex-direction: column;
   gap: 2px;
   min-width: 0;

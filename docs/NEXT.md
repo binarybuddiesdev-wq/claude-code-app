@@ -31,13 +31,11 @@ is in `docs/RELEASING.md`.
 1. Claude's questions with choices can be answered: done, not yet tried by the owner.
 2. Import terminal sessions (section 2).
 3. Check for updates (section 7), or nobody on 1.0 hears of 1.1.
-4. Faults a new user would meet (section 3): Electron's default keys, dialogs behind the
-   app, every window with the same title, sideways scrolling at 200% zoom.
+4. Faults a new user would meet: done.
 5. A first run on a PC without this setup: no Claude Code, not signed in.
-6. A line under the box saying that Claude can make mistakes.
+6. The line under the box: done.
 7. An install guide in the README: needs Claude Code, Windows warns about an unsigned file.
-8. **Owner to decide:** new users start in Auto mode, so commands can run without a card.
-   Manual is the careful default for other people.
+8. Decided by the owner on 2026-12-26: new users start in Auto mode, as today.
 9. The release checks in section 4.
 
 ## 1. Chat, first
@@ -82,16 +80,10 @@ shown, and the desktop app's dictation button in "Something else" is part of sec
 
 ## 3. Known faults and rough edges
 
-- No application menu is set, so Electron's own default keys (reload, zoom) may work in the
-  window. Not tried; see what a reload does to a waiting card.
-
 - The usage limit being reached has not been seen with the real Claude Code; it cannot be
   caused on purpose.
 - With Accept edits, `node --version` ran without a card. Find out which read-only commands
   Claude Code allows by itself.
-- The file and folder dialogs belong to no window, so they can open behind the app.
-- Every window is titled "Claude Code App", also a chat's own window.
-- At 200% zoom with the sidebar opened again, the main page scrolls sideways.
 - Attachments not sent yet are dropped when another chat is opened; the text is kept.
 - `channels.test.ts` failed once and `drafts.test.tsx` timed out once on a busy PC. Both pass
   since. If either fails again, find the cause.
@@ -163,7 +155,6 @@ with the app. Capture a screen again before building it.
    Ctrl+Shift+K search, Ctrl+Shift+[ and ] previous and next chat, Ctrl+W close chat,
    Ctrl+Shift+W close window, Ctrl+Shift+O open folder, Ctrl+0, + and -, F11.
 3. **Changing shortcuts**, also the quick entry one.
-4. **The line under the box** saying that Claude can make mistakes.
 
 ### Settings and account
 

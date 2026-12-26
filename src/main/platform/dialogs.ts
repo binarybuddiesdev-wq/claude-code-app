@@ -1,28 +1,62 @@
-import type { BrowserWindow, Dialog, MessageBoxOptions } from "electron";
+import type {
+  MessageBoxOptions,
+  MessageBoxReturnValue,
+  OpenDialogOptions,
+  OpenDialogReturnValue,
+  SaveDialogOptions,
+  SaveDialogReturnValue,
+} from "electron";
 import type { Dialogs } from "../ports";
 
+/** Electron's `dialog`, each question with or without the window it belongs to. */
+export interface DialogHost<Window> {
+  showOpenDialog(options: OpenDialogOptions): Promise<OpenDialogReturnValue>;
+  showOpenDialog(
+    window: Window,
+    options: OpenDialogOptions,
+  ): Promise<OpenDialogReturnValue>;
+  showSaveDialog(options: SaveDialogOptions): Promise<SaveDialogReturnValue>;
+  showSaveDialog(
+    window: Window,
+    options: SaveDialogOptions,
+  ): Promise<SaveDialogReturnValue>;
+  showMessageBox(options: MessageBoxOptions): Promise<MessageBoxReturnValue>;
+  showMessageBox(
+    window: Window,
+    options: MessageBoxOptions,
+  ): Promise<MessageBoxReturnValue>;
+}
+
 /** `owner` is the window a question belongs to, so it cannot be hidden behind it. */
-export function createDialogs(
-  dialog: Dialog,
-  owner: () => BrowserWindow | null,
+export function createDialogs<Window>(
+  dialog: DialogHost<Window>,
+  owner: () => Window | null,
 ): Dialogs {
+  const open = (options: OpenDialogOptions) => {
+    const window = owner();
+    return window === null
+      ? dialog.showOpenDialog(options)
+      : dialog.showOpenDialog(window, options);
+  };
   return {
     async pickFiles() {
-      const { canceled, filePaths } = await dialog.showOpenDialog({
+      const { canceled, filePaths } = await open({
         properties: ["openFile", "multiSelections"],
       });
       return canceled ? [] : filePaths;
     },
     async pickFolder() {
-      const { canceled, filePaths } = await dialog.showOpenDialog({
+      const { canceled, filePaths } = await open({
         properties: ["openDirectory"],
       });
       return canceled ? null : (filePaths[0] ?? null);
     },
     async pickSaveTarget(name) {
-      const { canceled, filePath } = await dialog.showSaveDialog({
-        defaultPath: name,
-      });
+      const window = owner();
+      const options = { defaultPath: name };
+      const { canceled, filePath } = await (window === null
+        ? dialog.showSaveDialog(options)
+        : dialog.showSaveDialog(window, options));
       return canceled || filePath === "" ? null : filePath;
     },
     async confirm({ message, detail, action }) {

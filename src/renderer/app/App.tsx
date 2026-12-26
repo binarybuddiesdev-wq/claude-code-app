@@ -90,6 +90,15 @@ export function App({ store }: { readonly store: AppStore }) {
     );
   }, [preferences]);
 
+  const shownTitle = page === "chat" ? chatTitle : null;
+  // A chat's own window is told apart in the taskbar.
+  useEffect(() => {
+    document.title =
+      isChatWindow && shownTitle !== null
+        ? `${shownTitle} - Claude Code App`
+        : "Claude Code App";
+  }, [isChatWindow, shownTitle]);
+
   // An error popup goes by itself unless the user wants it to stay.
   useEffect(() => {
     if (pageError === null || preferences.popups !== "auto") return;
@@ -168,7 +177,6 @@ export function App({ store }: { readonly store: AppStore }) {
     },
     onOpenData: store.openDataFolder,
   };
-  const shownTitle = page === "chat" ? chatTitle : null;
   return (
     <ErrorBoundary>
       <div

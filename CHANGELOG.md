@@ -18,6 +18,10 @@ released yet.
 
 ### Added
 
+- "Claude is AI and can make mistakes." under the box of a chat.
+- Fixed: Electron's own keys could reload the window; file dialogs could open behind the app;
+  a chat's own window had the same title as the main one; the smallest window scrolled
+  sideways at 200% zoom.
 - Claude's questions can be answered: choices, several choices or your own words, one
   question at a time, and the answers stay in the chat. Before, they showed as raw data and
   Claude heard no answer.

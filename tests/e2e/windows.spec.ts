@@ -31,6 +31,8 @@ test("a chat opens in its own window, which shows it", async ({
   const other = await opened;
 
   await expect(other.getByRole("log")).toContainText("windowed");
+  // Told apart in the taskbar.
+  await expect.poll(() => other.title()).toBe("windowed - Claude Code App");
   // It is that chat's alone: no list to wander off with (S23).
   await expect(other.getByRole("navigation", { name: "Chats" })).toHaveCount(0);
   // What is sent there shows here too.

@@ -211,7 +211,12 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
       ) : (
         <>
           {composer}
-          <div className={styles["foot"]}>{modeMenu}</div>
+          <div className={styles["foot"]}>
+            <span className={styles["disclaimer"]}>
+              Claude is AI and can make mistakes.
+            </span>
+            {modeMenu}
+          </div>
         </>
       )}
     </main>

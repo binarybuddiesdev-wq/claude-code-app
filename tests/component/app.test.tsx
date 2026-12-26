@@ -1437,6 +1437,17 @@ describe("no connection (F3)", () => {
   });
 });
 
+describe("under the box (F2)", () => {
+  it("says that Claude can make mistakes, once a chat is open", async () => {
+    await chatting();
+
+    expect(
+      screen.getByText("Claude is AI and can make mistakes."),
+    ).toBeDefined();
+    expect(document.title).toBe("Claude Code App");
+  });
+});
+
 describe("a question of Claude's (F36, S23, S26)", () => {
   const option = (label: string) => ({ label, description: `about ${label}` });
   const colour = {

@@ -6,6 +6,7 @@ import {
   dialog,
   globalShortcut,
   ipcMain,
+  Menu,
   nativeImage,
   nativeTheme,
   powerSaveBlocker,
@@ -47,6 +48,7 @@ import { registerPreferenceChannels } from "./ipc/preferences";
 import { createBackground } from "./platform/background";
 import { createDataFiles } from "./platform/data-files";
 import { addTrayIcon } from "./platform/tray";
+import { menuTemplate } from "./platform/menu";
 import { registerDataChannels } from "./ipc/data";
 import { DataService } from "./services/data-service";
 import { notify } from "./platform/notify";
@@ -180,7 +182,11 @@ function main(): void {
     createThumbnail(nativeImage),
     systemClock,
   );
-  const dialogs = createDialogs(dialog, () => mainWindow);
+  // The window the user is in, which may be a chat's own.
+  const dialogs = createDialogs(
+    dialog,
+    () => appWindows().find((window) => window.isFocused()) ?? mainWindow,
+  );
   const settings = new FileSettingsStore(
     join(app.getPath("userData"), "settings.json"),
   );
@@ -427,6 +433,14 @@ function main(): void {
     background.apply(saved);
     // Windows shows a notification only for a named app.
     app.setAppUserModelId("claude-code-app");
+    const resetZoom = () => {
+      for (const window of appWindows()) {
+        window.webContents.setZoomFactor(ZOOM[preferences.textSize]);
+      }
+    };
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate(menuTemplate(app.isPackaged, resetZoom)),
+    );
     applyPermissionDenials(session.defaultSession);
     session.defaultSession.setSpellCheckerEnabled(false);
     applyContentSecurityPolicy(session.defaultSession, policy);
