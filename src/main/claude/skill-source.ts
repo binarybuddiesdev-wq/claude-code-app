@@ -53,12 +53,31 @@ const PLAIN_KEYS = new Set([
  */
 const PLAIN_FILES =
   /^(\.git|\.gitignore|\.gitattributes|\.github|\.claude-plugin|skills|spec|template|LICENSE.*|.*\.md)$/;
-const SKILL_PATH = /^\.\/skills\/[a-z0-9][a-z0-9-]*$/;
-/** A skill's header can declare hooks or tools, and its text can run a command. */
-const HEADER_RUNS = /(^|[{,])\s*["']?(hooks|allowed-tools)["']?\s*:/m;
-const TEXT_RUNS = /(^|\s)!`[^`\n]+`|^\s*```!/m;
-/** Only a file that starts with `---` has a header. */
-const HEADER = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---/;
+const SkillPaths = z
+  .array(z.string().regex(/^\.\/skills\/[a-z0-9][a-z0-9-]*$/))
+  .min(1);
+/**
+ * A skill's header can declare hooks or tools, and its text can run a command. Both are
+ * checked by what is allowed, not by what is known to be harmful: an unread form fails.
+ */
+const HEADER = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?(\n|$)/;
+/** An unindented line of a header: one of these keys, plainly written. */
+const PLAIN_LINE =
+  /^(name|description|license|metadata|version|compatibility):( |$)/;
+/** Indented lines and comments belong to the key above them. */
+const CONTINUED = /^(\s|#|$)/;
+// Not after a letter or digit: `#VALUE!` only closes a span of code.
+const TEXT_RUNS = /(^|[^a-zA-Z0-9])!`|(```|~~~)\s*!/;
+
+function isQuietText(text: string): boolean {
+  const lines = HEADER.exec(text)?.[1]?.split(/\r\n|\r|\n/);
+  if (lines === undefined || TEXT_RUNS.test(text)) return false;
+  return (
+    PLAIN_LINE.test(lines[0] ?? "") &&
+    lines.every((line) => PLAIN_LINE.test(line) || CONTINUED.test(line))
+  );
+}
+
 const Updated = z.object({ updateOutcome: z.string() });
 
 function json<T>(text: string, schema: z.ZodType<T>): T | undefined {
@@ -95,15 +114,11 @@ export function createSkillSource(deps: {
     );
   }
 
-  async function isQuiet(root: string, skills: unknown): Promise<boolean> {
-    const paths = z.array(z.string().regex(SKILL_PATH)).safeParse(skills);
-    if (!paths.success) return false;
-    for (const path of paths.data) {
-      const text = await deps.readText(join(root, path, "SKILL.md"));
-      const header = HEADER.exec(text)?.[1] ?? "";
-      if (HEADER_RUNS.test(header) || TEXT_RUNS.test(text)) {
-        return false;
-      }
+  /** Every skill in the repository, listed by a group or not. */
+  async function areQuiet(root: string): Promise<boolean> {
+    for (const name of await deps.listFolder(join(root, "skills"))) {
+      const file = join(root, "skills", name, "SKILL.md");
+      if (!isQuietText(await deps.readText(file))) return false;
     }
     return true;
   }
@@ -135,25 +150,25 @@ export function createSkillSource(deps: {
       const mineInstalled = new Set(
         installed.flatMap((each) => (each.scope === "user" ? [each.id] : [])),
       );
-      const isSafeFolder = await holdsOnlySkills(root).catch(() => false);
-      const groups = await Promise.all(
-        catalogue.plugins.map(async (entry) => {
-          const id = `${entry.name}@${NAME}`;
-          const isPlain =
-            isSafeFolder &&
-            entry["source"] === "./" &&
-            entry["strict"] === false &&
-            Object.keys(entry).every((key) => PLAIN_KEYS.has(key)) &&
-            (await isQuiet(root, entry["skills"]).catch(() => false));
-          return {
-            id,
-            name: entry.name,
-            description: entry.description.slice(0, 300),
-            isInstalled: mineInstalled.has(id),
-            isPlain,
-          };
-        }),
-      );
+      const isSafeFolder = await holdsOnlySkills(root)
+        .then(async (isOnly) => isOnly && (await areQuiet(root)))
+        .catch(() => false);
+      const groups = catalogue.plugins.map((entry) => {
+        const id = `${entry.name}@${NAME}`;
+        const isPlain =
+          isSafeFolder &&
+          entry["source"] === "./" &&
+          entry["strict"] === false &&
+          Object.keys(entry).every((key) => PLAIN_KEYS.has(key)) &&
+          SkillPaths.safeParse(entry["skills"]).success;
+        return {
+          id,
+          name: entry.name,
+          description: entry.description.slice(0, 300),
+          isInstalled: mineInstalled.has(id),
+          isPlain,
+        };
+      });
       return ok({ isAdded: true, groups });
     },
     add: () =>

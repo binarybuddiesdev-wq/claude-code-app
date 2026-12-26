@@ -25,6 +25,7 @@ function setup(
     update?: string;
     files?: string[];
     skill?: string;
+    unlisted?: string;
   } = {},
 ) {
   const calls: string[] = [];
@@ -45,14 +46,17 @@ function setup(
     readText: (path) =>
       Promise.resolve(
         path.endsWith("SKILL.md")
-          ? (options.skill ?? "---\nname: a\n---\nText")
+          ? ((path.includes("unlisted") ? options.unlisted : options.skill) ??
+              "---\nname: a\n---\nText")
           : JSON.stringify({ plugins: options.plugins ?? [entry("docs")] }),
       ),
     listFolder: (path) =>
       Promise.resolve(
         path.endsWith(".claude-plugin")
           ? ["marketplace.json"]
-          : (options.files ?? [".claude-plugin", "skills", "README.md"]),
+          : path.endsWith("skills")
+            ? ["a", "unlisted"]
+            : (options.files ?? [".claude-plugin", "skills", "README.md"]),
       ),
   });
   return { source, calls };
@@ -124,9 +128,36 @@ describe("Anthropic's skills source (F40)", () => {
     ["a command and no header", "# a\n\nNow: !`whoami`"],
     ["a quoted key", '---\n"allowed-tools": Bash\n---\nText'],
     ["a header in one line", "---\n{name: a, hooks: {}}\n---\nText"],
+    ["a key after a lone return", "---\nname: a\rhooks: {}\n---\nText"],
+    ["no header at all", "# a\n\nText"],
+    ["an unknown key", "---\nname: a\nmodel: x\n---\nText"],
+    ["an indented header", "---\n  name: a\n  hooks: {}\n---\nText"],
+    ["an unfinished header", "---\nname: a\nText"],
+    ["a command over two lines", "---\nname: a\n---\n!`who\nami`"],
+    ["a fence in a list", "---\nname: a\n---\n- ```!\n  whoami\n  ```"],
     ["an indented fence", "---\nname: a\n---\n  ```!\nwhoami\n```"],
   ])("does not take a skill with %s as plain (S48)", async (_name, skill) => {
     const { groups } = await read({ skill });
+
+    expect(groups[0]?.isPlain).toBe(false);
+  });
+
+  it("takes an error name in a span of code as text", async () => {
+    const { groups } = await read({
+      skill: "---\nname: a\n---\nIt says `#VALUE!` then.",
+    });
+
+    expect(groups[0]?.isPlain).toBe(true);
+  });
+
+  it("checks a skill no group lists too (S48)", async () => {
+    const { groups } = await read({ unlisted: "---\nhooks: {}\n---\n" });
+
+    expect(groups[0]?.isPlain).toBe(false);
+  });
+
+  it("does not take a group that lists no skill as plain (S48)", async () => {
+    const { groups } = await read({ plugins: [entry("docs", { skills: [] })] });
 
     expect(groups[0]?.isPlain).toBe(false);
   });
