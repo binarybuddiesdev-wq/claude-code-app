@@ -5,7 +5,7 @@ The order is the recommended one. An item that is not yet in
 list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.md`.
 
 On 2026-12-26 the owner asked for everything the desktop app has that can be built here, in
-the whole app. Sections 1, 6 and 7 hold that list. The owner's yes covers building them; each
+the whole app. Sections 1, 6, 7 and 8 hold that list. The owner's yes covers building them; each
 still goes into `01-SPEC.md` first, and a new package still needs a yes (`CLAUDE.md`).
 
 
@@ -147,8 +147,6 @@ with the app. Capture a screen again before building it.
    `claude auth`, never reading the credentials.
 8. **Usage:** a refresh button.
 9. **Charts and diagrams drawn in a reply.** Needs a new package.
-10. **Dictation.** Only with a speech model that runs on this PC (large, needs a new package).
-    The speech built into the web page sends audio to a server, which rule 5 forbids.
 
 ### To look at in the desktop app first
 
@@ -176,7 +174,24 @@ rule 5, S2, S36), so those documents change first.
    Claude Code tools of the app's own, which today needs `--mcp-config`, an argument the app
    may not pass. Find a clean way and ask the owner first.
 
-## 8. Ignored: cannot or will not be built
+## 8. Voice
+
+Possible with speech recognition that runs on this PC (for example `sherpa-onnx-node`,
+Apache-2.0, with a Whisper model). Not tried. Reading aloud can use the voices installed in
+Windows. Never the web page's own speech recognition: it sends audio to a server.
+
+Before building: a new package and a model shipped in the installer (size not measured, check
+the model's licence); S5 changes to allow the microphone for the app's own window, only
+after a click; audio is never kept or sent anywhere.
+
+1. **Dictation:** a microphone button in the box, a shortcut to start and stop (Ctrl+D), the
+   text put in the box for the user to check and send. Choice of microphone in Settings.
+2. **Voice mode:** talk, the message is sent, the reply is read aloud, then listen again.
+   Saying something never answers a permission card (S23, S26).
+3. **Dictate anywhere:** hold a key in another app and the words are typed at the cursor.
+   Needs its own design and security review: it types into other programs.
+
+## 9. Ignored: cannot or will not be built
 
 The owner agreed on 2026-12-26 to leave these out.
 
