@@ -419,6 +419,8 @@ describe("ChatService with the real session manager", () => {
     const { service, chatId, terminals, chatStore, attachments } = context;
     await service.open(chatId);
     vi.spyOn(attachments, "place").mockImplementation(async () => {
+      // As a real copy does: the click comes while it is running.
+      await Promise.resolve();
       terminals.found.set(TERMINAL, grown);
       await service.open(chatId);
       return { ok: true, value: { images: [], files: [], summaries: [] } };
