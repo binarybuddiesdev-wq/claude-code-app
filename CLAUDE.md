@@ -15,8 +15,10 @@ and every numbered file in `docs/`, in order, before writing code.
    `claude.exe`, and must never answer an approval request without a click from the user.
 4. **Never touch credentials.** Do not read, copy, log or send
    `%USERPROFILE%\.claude\.credentials.json` or any token. Do not set `ANTHROPIC_API_KEY`.
-5. **The app makes no network requests of its own.** No telemetry, no update check, no
-   remote fonts, images or scripts. Only `claude.exe` talks to the network.
+5. **The app makes no network requests of its own, except an update the user asks for.**
+   No telemetry, no automatic update check, no remote fonts, images or scripts. Only
+   `claude.exe` talks to the network, and "Check for updates" as S47 limits it
+   (owner, 2026-12-26).
 6. **One module owns the CLI protocol.** All knowledge of `claude.exe` arguments and JSON
    message shapes lives in `src/main/claude/`. Nothing else may parse CLI output.
 7. **Do not add features that are not in `docs/01-SPEC.md`.** Phase 8 lists the agreed
