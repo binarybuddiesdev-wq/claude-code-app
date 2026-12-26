@@ -34,7 +34,10 @@ scripts/check-docs.mjs` prints nothing, and `docs/HANDOFF.md` is right for the n
 
    Read each hit. Add your own name and employer to the pattern on the command line,
    never to a file. Author addresses must end in `users.noreply.github.com`.
-2. `git push` without `--force` or `--no-verify`; the pre-push hook checks the documents. If it is rejected, stop and tell the owner.
+2. Run `pnpm gate` and `pnpm test:e2e` in a fresh clone of the commit. CI has no ignored
+   files, so a check that leans on one (the private captures, say) passes here and fails
+   there.
+3. `git push` without `--force` or `--no-verify`; the pre-push hook checks the documents. If it is rejected, stop and tell the owner.
 
 ## Publishing a version
 

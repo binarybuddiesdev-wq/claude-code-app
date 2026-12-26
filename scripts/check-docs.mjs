@@ -1,6 +1,6 @@
 // @ts-check
 // Finds documents and skills that no longer match the repository (CLAUDE.md rule 15).
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -9,7 +9,8 @@ import { pathToFileURL } from "node:url";
  * @property {Readonly<Record<string, string>>} documents text by path
  * @property {readonly string[]} skills folder names in .claude/skills
  * @property {string} tests the text of every test but those of these scripts
- * @property {(path: string) => boolean} exists also for the end of a path, "stores/queue.ts"
+ * @property {(path: string) => boolean} exists also for the end of a path, "stores/queue.ts",
+ * and for a path git leaves out, which other checkouts do not have
  */
 
 /** @param {string} text @param {RegExp} pattern the first group is kept */
@@ -63,6 +64,16 @@ export function staleDocs({ documents, skills, tests, exists }) {
 }
 
 /**
+ * Whether the repository's .gitignore leaves the path out, there or not. Rules of one
+ * machine do not count: CI has none of them.
+ * @param {string} path
+ */
+const isIgnored = (path) =>
+  spawnSync("git", ["check-ignore", "--verbose", "--", path], {
+    encoding: "utf8",
+  }).stdout.startsWith(".gitignore:");
+
+/**
  * The living documents. Hand-off notes of past phases and the changelog are history.
  * @returns {Repository}
  */
@@ -97,7 +108,9 @@ export function readRepository() {
       .map((path) => readFileSync(path, "utf8"))
       .join("\n"),
     exists: (path) =>
-      existsSync(path) || files.some((file) => file.endsWith(`/${path}`)),
+      existsSync(path) ||
+      files.some((file) => file.endsWith(`/${path}`)) ||
+      isIgnored(path),
   };
 }
 

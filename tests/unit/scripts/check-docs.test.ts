@@ -23,6 +23,14 @@ describe("staleDocs", () => {
     expect(staleDocs(readRepository())).toEqual([]);
   });
 
+  it("accepts a path git leaves out, which another checkout does not have", () => {
+    const { exists } = readRepository();
+
+    // The owner's private captures: named in documents, never committed.
+    expect(exists("docs/reference/screenshots/never-made/")).toBe(true);
+    expect(exists("src/never-made.ts")).toBe(false);
+  });
+
   it("accepts documents that match", () => {
     expect(staleDocs(fine)).toEqual([]);
   });
