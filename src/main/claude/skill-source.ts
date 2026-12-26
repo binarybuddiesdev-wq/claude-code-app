@@ -77,19 +77,23 @@ const INLINE_RUNS = /!`/;
 const ERROR_NAME =
   /(^|[\s(|])`#(VALUE!|REF!|DIV\/0!|NUM!|NULL!|NAME\?)`(?=[^`\r\n]*$)/gm;
 /**
- * One can be empty and so join what stands on both sides of it. In braces only a name
- * counts, so removing one never takes anything else out of the text with it.
+ * A placeholder can be empty and so join what stands on both sides of it. Which braces
+ * Claude Code fills in is not certain, so both readings are checked: any braces, or only
+ * those around a name.
  */
-const PLACEHOLDER = /\$\{\w*\}|\$ARGUMENTS(\[\d+\])?|\$\d+/g;
+const PLACEHOLDERS = [
+  /\$\{[^}\n]*\}|\$ARGUMENTS(\[\d+\])?|\$\d+/g,
+  /\$\{[\w.-]*\}|\$ARGUMENTS(\[\d+\])?|\$\d+/g,
+];
 
 /** Removed until none is left: taking one out can put another together. */
-function withoutPlaceholders(text: string): string {
-  const next = text.replace(PLACEHOLDER, "");
-  return next === text ? text : withoutPlaceholders(next);
+function without(placeholder: RegExp, text: string): string {
+  const next = text.replace(placeholder, "");
+  return next === text ? text : without(placeholder, next);
 }
 
 function runsCommand(text: string): boolean {
-  return [text, withoutPlaceholders(text)].some(
+  return [text, ...PLACEHOLDERS.map((each) => without(each, text))].some(
     (each) =>
       BLOCK_RUNS.test(each) ||
       // Something is put in its place, so that what surrounds it is not joined.
