@@ -7,6 +7,7 @@ import { ApprovalCard } from "../approvals/ApprovalCard";
 import { QuestionCard } from "../approvals/QuestionCard";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import { Icon } from "../../ui/icons";
+import { MadeFiles } from "./MadeFiles";
 import { SentFiles, type SentFileActions } from "./SentFiles";
 import { ActivityStep } from "./ActivityStep";
 import styles from "./chat.module.css";
@@ -126,6 +127,8 @@ export const Message = memo(function Message(props: {
       );
     case "stopped":
       return <div className={styles["muted"]}>Stopped</div>;
+    case "files":
+      return <MadeFiles items={item.files} actions={props.files} />;
   }
 });
 

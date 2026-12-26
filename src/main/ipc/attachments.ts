@@ -6,10 +6,11 @@ import {
   AttachmentIdRequestSchema,
   AttachmentPathRequestSchema,
   CHANNELS,
+  MadeFileRequestSchema,
   NoRequestSchema,
   type PickedAttachments,
 } from "../../shared/ipc";
-import type { Attachments, Dialogs } from "../ports";
+import type { Attachments, Dialogs, Shell } from "../ports";
 import type { Handle } from "./register";
 
 async function pickAll(
@@ -31,6 +32,7 @@ export function registerAttachmentChannels(
   handle: Handle,
   attachments: Attachments,
   dialogs: Dialogs,
+  shell: Pick<Shell, "showFile">,
 ): void {
   handle(CHANNELS.attachmentsPick, NoRequestSchema, () =>
     pickAll(attachments, dialogs),
@@ -55,6 +57,17 @@ export function registerAttachmentChannels(
         (name) => dialogs.pickSaveTarget(name),
         chatId,
       ),
+  );
+  handle(
+    CHANNELS.attachmentsReveal,
+    MadeFileRequestSchema,
+    async ({ attachmentId, chatId }) => {
+      // The path comes from the app's own record, never from the window (S49).
+      const found = await attachments.origin(chatId, attachmentId);
+      if (!found.ok) return found;
+      await shell.showFile(found.value);
+      return ok(undefined);
+    },
   );
   handle(
     CHANNELS.attachmentsRemove,

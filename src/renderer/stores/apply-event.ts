@@ -32,6 +32,7 @@ export type Item = { readonly id: number } & (
     }
   | { readonly kind: "error"; readonly text: string }
   | { readonly kind: "stopped" }
+  | { readonly kind: "files"; readonly files: readonly Attachment[] }
   | { readonly kind: "thinking"; readonly text: string }
   | {
       readonly kind: "tool";
@@ -159,6 +160,8 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
       return write(view, event.messageId, (old) => old + event.text, true);
     case "assistant_text":
       return write(view, event.messageId, () => event.text, false, event.at);
+    case "made_files":
+      return add(view, { kind: "files", files: event.files });
     // Kept by the store: the limits are the account's, not one chat's.
     case "meter":
       return view;

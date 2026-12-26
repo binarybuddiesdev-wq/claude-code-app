@@ -71,6 +71,7 @@ import { DataService } from "./services/data-service";
 import { notify } from "./platform/notify";
 import { registerThemeChannels } from "./ipc/theme";
 import { FileAttachments } from "./attachments/files";
+import { madeSince } from "./attachments/made-files";
 import { registerAttachmentChannels } from "./ipc/attachments";
 import { createThumbnail } from "./platform/thumbnail";
 import { systemClock, systemTimers } from "./platform/clock";
@@ -231,6 +232,8 @@ function main(): void {
   const chats = new ChatService({
     sessions: terminalSessions,
     attachments,
+    madeSince,
+    clock: systemClock,
     history,
     folders,
     projects,
@@ -410,14 +413,15 @@ function main(): void {
   void schedules.start();
   registerProjectChannels(handle, new ProjectService(projects, folders));
   registerSectionChannels(handle, new SectionService(sections, history));
-  registerAttachmentChannels(handle, attachments, dialogs);
+  const osShell = createShell(shell, clipboard);
+  registerAttachmentChannels(handle, attachments, dialogs, osShell);
   const applyTheme = (theme: Theme) => {
     nativeTheme.themeSource = theme;
   };
   registerThemeChannels(handle, settings, applyTheme);
   registerShellChannels(
     handle,
-    createShell(shell, clipboard),
+    osShell,
     app.getPath("userData"),
     claudeSettingsFile(process.env, app.getPath("home")),
   );

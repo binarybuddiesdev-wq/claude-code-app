@@ -148,6 +148,8 @@ export class FakeApi implements Api {
     isCut: false,
   });
   readonly attachments = {
+    reveal: (attachmentId: string) =>
+      this.record(`attachments.reveal ${attachmentId}`, ok(undefined)),
     pick: () =>
       this.record(
         "attachments.pick",

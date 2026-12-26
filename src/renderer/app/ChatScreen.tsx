@@ -81,6 +81,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     () => ({
       load: store.previewSentAttachment,
       save: store.saveSentAttachment,
+      reveal: store.revealMadeFile,
     }),
     [store],
   );

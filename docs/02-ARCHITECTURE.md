@@ -317,6 +317,16 @@ A chat record gains three fields, all null for a chat made in the app:
 - `chats.chooseFolder` only shows the dialog and returns the folder, untrusted if new;
   `chats.setFolder(chatId, folderId)` takes a trusted one (S29).
 
+## Files Claude makes (F41)
+
+On `turn_end`, `ChatService` asks the port `MadeSince` (`attachments/made-files.ts`) for the
+documents in the chat's folder written since the message was sent, and `Attachments.keep`
+copies each into the chat's attachment folder with its place recorded beside it. A
+`made_files` event carries them to the window and into the history. Preview and save go the
+way of attachments; `attachments:reveal` shows the recorded place. No CLI output is read for
+this, so a file made by a script is found like one made by the Write tool. Deleting a chat
+waits for a copy that is running.
+
 ## Anthropic's skills (F40)
 
 Channels `skills.status`, `skills.setUp`, `skills.decline`, `skills.add`.

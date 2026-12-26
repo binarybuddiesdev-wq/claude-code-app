@@ -606,3 +606,51 @@ describe("the files of a sent message (F7, S31 to S34)", () => {
     );
   });
 });
+
+describe("a document Claude made (F41, S49)", () => {
+  const chatId = "11111111-1111-4111-8111-111111111111";
+
+  it("is kept for preview, with where it was made", async () => {
+    const made = file("report.csv", "a,b\n1,2\n").path;
+    const kept = attachments();
+
+    const info = await kept.keep(chatId, made, picked);
+
+    if (!info.ok) throw new Error(info.error.message);
+    const id = info.value.attachmentId;
+    expect(info.value).toMatchObject({ name: "report.csv", kind: "file" });
+    expect(await kept.preview(id, chatId)).toMatchObject({
+      ok: true,
+      value: { kind: "text" },
+    });
+    expect(await kept.origin(chatId, id)).toEqual({ ok: true, value: made });
+  });
+
+  it("has no place to show once the file is gone, or for a made-up id", async () => {
+    const made = file("report.csv", "a").path;
+    const kept = attachments();
+    const info = await kept.keep(chatId, made, picked);
+    if (!info.ok) throw new Error(info.error.message);
+    rmSync(made);
+
+    for (const id of [info.value.attachmentId, "..\\..\\x", chatId]) {
+      expect((await kept.origin(chatId, id)).ok).toBe(false);
+    }
+  });
+
+  it("is refused when it is the credentials file under another path", async () => {
+    const made = file(".credentials.json", "{}").path;
+
+    expect((await attachments().keep(chatId, made, picked)).ok).toBe(false);
+  });
+
+  it("is refused when a link has taken its place since it was found", async () => {
+    const outside = join(root, "outside");
+    mkdirSync(outside);
+    writeFileSync(join(outside, "a.csv"), "secret");
+    symlinkSync(outside, join(picked, "sub"), "junction");
+    const made = join(picked, "sub", "a.csv");
+
+    expect((await attachments().keep(chatId, made, picked)).ok).toBe(false);
+  });
+});

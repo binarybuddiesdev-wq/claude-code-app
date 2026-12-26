@@ -39,6 +39,10 @@ Then:
 
 To get a newer version later, use "Check for updates" in the account menu.
 
+Documents that Claude makes (Word, Excel, PowerPoint, PDF, CSV) show as cards under the
+answer, to preview, save or show in Explorer. Making them needs what the task needs, such
+as Python; Claude says what is missing and asks before installing it.
+
 The app offers to add Anthropic's skills (documents, presentations and more). That needs
 [Git](https://git-scm.com/downloads/win); once added, Claude Code updates them once a day.
 

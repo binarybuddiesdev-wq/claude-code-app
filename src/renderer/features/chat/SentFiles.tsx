@@ -11,6 +11,8 @@ import { Attachments } from "../composer/Attachments";
 export interface SentFileActions {
   readonly load: (attachmentId: string) => Promise<Result<Preview>>;
   readonly save: (attachmentId: string) => Promise<Result<void>>;
+  /** Only for a file Claude made (F41). */
+  readonly reveal: (attachmentId: string) => Promise<Result<void>>;
 }
 
 /** The tiles of a message already sent; a click previews the chat's copy (F7). */

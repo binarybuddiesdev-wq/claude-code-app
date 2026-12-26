@@ -233,8 +233,8 @@ export class Session implements ChatSession {
     transport.onExit((info) => {
       if (this.transport === transport) this.exited(info);
     });
-    // Before the first message, or the reply would not know them.
-    if (this.start.instructions !== undefined) this.initialise(transport);
+    // Before the first message, or the reply would not know what to do with files (F41).
+    this.initialise(transport);
     return transport;
   }
 

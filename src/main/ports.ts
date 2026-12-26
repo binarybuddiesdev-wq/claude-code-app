@@ -502,7 +502,22 @@ export interface Attachments {
   ): Promise<Result<PlacedAttachments>>;
   /** Removes the folder of a chat with no history. */
   discard(chatId: string): Promise<Result<void>>;
+  /** Copies a document Claude made into the chat's folder, to preview and save (F41). */
+  keep(
+    chatId: string,
+    path: string,
+    /** Where it was looked for: a link leading out of it is refused (S49). */
+    folder: string,
+  ): Promise<Result<Attachment>>;
+  /** Where such a file was made, if it is still there. */
+  origin(chatId: string, attachmentId: string): Promise<Result<string>>;
 }
+
+/** The documents in a folder written since a moment (F41). */
+export type MadeSince = (
+  folder: string,
+  since: Date,
+) => Promise<readonly string[]>;
 
 /** Anthropic's skills source, through Claude Code's own commands (F40). */
 export interface SkillSource {

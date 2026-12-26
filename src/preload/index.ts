@@ -141,6 +141,8 @@ const api: Api = {
       call(CHANNELS.attachmentsPreview, { attachmentId, chatId }),
     save: (attachmentId, chatId) =>
       call(CHANNELS.attachmentsSave, { attachmentId, chatId }),
+    reveal: (attachmentId, chatId) =>
+      call(CHANNELS.attachmentsReveal, { attachmentId, chatId }),
     addFile: async (file) => {
       if (!(file instanceof File)) {
         return err("INVALID_REQUEST", "Not a file");

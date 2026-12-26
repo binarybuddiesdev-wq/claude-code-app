@@ -18,7 +18,7 @@ is in `docs/RELEASING.md`.
 | Version | Theme | What goes in |
 |---|---|---|
 | 0.9 | Trial with 2 or 3 people | What 1.0 has, as far as it is ready |
-| 1.0 | Safe to hand to others | The list below, changed files, the usage meter and Anthropic's skills |
+| 1.0 | Safe to hand to others | The list below, changed files, the usage meter, Anthropic's skills and files Claude makes |
 | 1.1 | Daily coding | `@file`, "Open in editor", file panel, outputs panel, Undo |
 | 1.2 | Better chat | The rest of section 1, suggested next message, pin a message, read aloud, charts |
 | 1.3 | Organising | "Chats, sidebar, search" and "Menus, keys, window" in section 6 |
@@ -105,6 +105,18 @@ tried: a session over 100 MB.
   account (section 7).
 
 ## 5. For the owner
+
+Files Claude makes (F41), to decide before 1.0 goes out:
+
+- "Open in Word / PowerPoint / Excel" on a card, as the desktop app has. S13 forbids
+  opening a path that came from a chat; it would need a change to that control.
+- A preview for Excel files. It needs a new package.
+- A PC without Python or Node cannot make these files quickly, or at all: the desktop app
+  brings its own. Shipping a runtime with its libraries in the installer would fix that; it
+  is a new dependency and makes the installer much larger.
+- The desktop app opens a side panel with the finished file by itself; here a click opens it.
+
+And:
 
 - Turn on two-step login on GitHub and protect the `v*` tags.
 - Turn on private vulnerability reporting in the GitHub repository's settings.

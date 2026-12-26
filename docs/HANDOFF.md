@@ -4,7 +4,7 @@ Where the work stands, for the next session, human or AI. Rewritten, not added t
 every commit that changes something here (`CLAUDE.md` rule 15). History is in `git log` and
 `CHANGELOG.md`; the notes in `docs/handoff/` are the records of finished phases.
 
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-27
 
 ## Start here
 
@@ -48,12 +48,20 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   release, because none is published.
 
 - Changed files (F38) and the usage meter (F39) were added to 1.0 by the owner on
-  2026-12-26; not yet seen with the real Claude Code in the window.
+  2026-12-26; both seen with the real Claude Code in the window that day.
 
 - Anthropic's skills (F40, S48; design in `docs/superpowers/specs/`) were added to 1.0 by
   the owner on 2026-12-26. The real source was added, installed and updated by a contract
-  test. Not yet tried: in the owner's own app, a PC without Git, or Claude using one of
-  these skills in a chat.
+  test. Claude used one in a chat to make a PowerPoint. Not yet tried: in the owner's own
+  app or a PC without Git.
+
+- Files Claude makes (F41, S49, 2026-12-27): documents that appear in the chat's folder get
+  a card with preview, "Save as" and "Show in Explorer". Asked for by the owner, who holds
+  the release for it. Open questions for them: `docs/NEXT.md` section 5. Run with the real
+  Claude Code (Sonnet, Medium, Auto) on their PC: cards and previews for all four kinds;
+  PowerPoint about 2 minutes, Word 2.5 to 3, Excel and PDF about 1. The desktop app made
+  Word in under half a minute. The rest of the time is Claude's own work and its visual
+  check with Office; a PC without Python or Office has not been tried.
 
 - Version 1.0.0: every 1.0 item in `docs/NEXT.md` is built. All of it is pushed and CI passed
   on 2026-12-26. Not released: tagging, trying the installer and publishing are the owner's
@@ -73,8 +81,6 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 
 ## Not verified
 
-- With the real Claude Code in the window: the changed-files list, the usage meter and
-  Claude using one of Anthropic's skills.
 - By the owner: answering a question, importing a session, adding the skills.
 - A second PC, with or without Git, and an update from a real release.
 - The new chat parts at 200% zoom; the skills offer and tab in the light theme, in a small

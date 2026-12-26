@@ -5,6 +5,16 @@ released yet.
 
 ## [Unreleased]
 
+### Added
+
+- Word, Excel, PowerPoint, PDF and CSV files that Claude makes show as cards under the
+  answer: preview (not Excel), "Save as" and "Show in Explorer".
+
+### Changed
+
+- Every chat is told to save such files in its folder, not to search the drive for a missing
+  library, and to ask before installing one.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added

@@ -10,7 +10,7 @@ import {
   readdir,
   readFile,
 } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { z } from "zod";
 import type {
   Attachment,
@@ -75,7 +75,12 @@ function countedLines(name: string, bytes: Uint8Array): { lines?: number } {
 }
 
 /** What was sent, to hold the stored copy to. */
-const SentSchema = z.object({ name: z.string(), sha256: z.string() });
+const SentSchema = z.object({
+  name: z.string(),
+  sha256: z.string(),
+  /** Where Claude made it; absent for a file the user attached (F41). */
+  origin: z.string().optional(),
+});
 
 const digest = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -201,6 +206,66 @@ export class FileAttachments implements Attachments {
       return ok(undefined);
     } catch {
       return err("IO_ERROR", "The copy could not be written");
+    }
+  }
+
+  async keep(
+    chatId: string,
+    path: string,
+    from: string,
+  ): Promise<Result<Attachment>> {
+    const folder = await this.folder(chatId);
+    if (!folder.ok) return folder;
+    const name = basename(path);
+    if (isSecret(name)) return badType();
+    try {
+      // Nothing below the folder may have become a link since it was looked at.
+      const real = join(await realpath(from), relative(from, path));
+      const read = await this.read({ path }, real);
+      if (!read.ok) return read;
+      const bytes = read.value;
+      const checked = await examine(name, bytes);
+      if (!checked.ok) return checked;
+      const attachmentId = crypto.randomUUID();
+      await mkdir(join(this.root, chatId, "sent"), { recursive: true });
+      const copy = join(folder.value, storedName(attachmentId, name));
+      if (dirname(copy) !== folder.value) return badType();
+      await writeFile(copy, bytes, { flag: "wx" });
+      const record = { name, sha256: digest(bytes), origin: path };
+      await writeFile(
+        recordPath(join(this.root, chatId), attachmentId),
+        JSON.stringify(record),
+      );
+      return ok({
+        attachmentId,
+        name,
+        size: bytes.length,
+        kind: "file",
+        ...(checked.value.canPreview ? { isPreviewable: true } : {}),
+      });
+    } catch {
+      return err("IO_ERROR", "The file could not be kept");
+    }
+  }
+
+  async origin(chatId: string, attachmentId: string): Promise<Result<string>> {
+    const ids = z.tuple([z.uuid(), z.uuid()]);
+    const gone = () => err("NOT_FOUND", "The file is not there any more");
+    if (!ids.safeParse([chatId, attachmentId]).success) return gone();
+    try {
+      const record = SentSchema.parse(
+        JSON.parse(
+          await readFile(
+            recordPath(join(this.root, chatId), attachmentId),
+            "utf8",
+          ),
+        ),
+      );
+      if (record.origin === undefined) return gone();
+      await access(record.origin);
+      return ok(record.origin);
+    } catch {
+      return gone();
     }
   }
 

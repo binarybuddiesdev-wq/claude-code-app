@@ -70,6 +70,10 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   shown on hover. `file:`, `javascript:`, `data:` and every other scheme are refused.
 - **S13 MUST** `shell.openPath` is never called on a path that came from chat content.
   (Why: it executes the file.) "Open data folder" opens one fixed folder.
+- **S49 MUST** Files Claude made (F41) are looked for only in the chat's own folder, links
+  not followed, and only document endings are taken. The window names them by id; "Show in
+  Explorer" uses the path the app recorded and selects the file without opening it. The
+  copy that is previewed and saved is held to the recorded content (S33).
 
 ### 3.3 Renderer-to-main messaging
 

@@ -1,9 +1,11 @@
 /**
  * The stand-in for claude.exe in the end-to-end build only (07 §8). What the message
  * contains picks the script: "slow" never finishes until stopped, "approve" asks for
- * permission, "question" asks two questions, "steps" runs a tool; anything else gets the
- * sample reply.
+ * permission, "question" asks two questions, "steps" runs a tool, "make a file" writes one
+ * in the chat's folder; anything else gets the sample reply.
  */
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ExitInfo, TransportFactory } from "../../src/main/ports";
 
 export const SAMPLE_REPLY = [
@@ -57,7 +59,7 @@ const model = (value: string, displayName: string) => ({
 const soon = (hours: number) =>
   new Date(Date.now() + hours * 3_600_000).toISOString();
 
-export const scriptedTransports: TransportFactory = () => {
+export const scriptedTransports: TransportFactory = (start) => {
   let onLine: (line: string) => void = () => undefined;
   let onExit: (info: ExitInfo) => void = () => undefined;
   const say = (message: unknown) => {
@@ -135,6 +137,9 @@ export const scriptedTransports: TransportFactory = () => {
       }
       if (!line.startsWith('{"type":"user"')) return;
       say({ type: "system", subtype: "init" });
+      if (line.includes("make a file")) {
+        writeFileSync(join(start.cwd, "prices.csv"), "item,price\ntea,3\n");
+      }
       if (line.includes("meter")) {
         const limit = (utilization: number) => ({
           utilization,

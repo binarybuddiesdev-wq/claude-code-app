@@ -181,6 +181,11 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
     reason: z.string().optional(),
     answers: AnswersSchema.optional(),
   }),
+  /** The documents an answer made, each kept in the chat's folder (F41). */
+  z.object({
+    kind: z.literal("made_files"),
+    files: z.array(AttachmentSchema).readonly(),
+  }),
   z.object({ kind: z.literal("mode_changed"), mode: PermissionModeSchema }),
   z.object({
     kind: z.literal("meter"),

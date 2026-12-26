@@ -1203,6 +1203,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       api.attachments.preview(attachmentId, getState().chatId ?? undefined),
     saveSentAttachment: (attachmentId: string) =>
       api.attachments.save(attachmentId, getState().chatId ?? undefined),
+    revealMadeFile: (attachmentId: string) =>
+      api.attachments.reveal(attachmentId, getState().chatId ?? ""),
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,
     openChat: (chatId: string) => void openChat(chatId),

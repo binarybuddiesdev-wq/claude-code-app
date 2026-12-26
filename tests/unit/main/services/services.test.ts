@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ChatHistory } from "../../../../src/main/services/chat-history";
@@ -157,6 +157,7 @@ function sayReady(transport: { say: (message: unknown) => void }): void {
 describe("ChatService with the real session manager", () => {
   /** `isQuick`: each process says at once that it is ready. */
   async function setup(path = "C:\\dev\\app", isQuick = true) {
+    const made: string[] = [];
     const store = new FakeFolderStore();
     const locator = new FakeLocator();
     const sink = new FakeEventSink();
@@ -204,6 +205,8 @@ describe("ChatService with the real session manager", () => {
     const terminals = new FakeTerminalSessions();
     const restart = () =>
       new ChatService({
+        madeSince: () => Promise.resolve(made),
+        clock: new FakeClock(),
         sessions: terminals,
         setup: stamp,
         attachments,
@@ -228,6 +231,7 @@ describe("ChatService with the real session manager", () => {
       return chat.value.chatId;
     };
     return {
+      made,
       stamp,
       terminals,
       store,
@@ -1043,6 +1047,115 @@ describe("ChatService with the real session manager", () => {
     expect(context.started[0]?.isKilled).toBe(true);
   });
 
+  it("shows the documents made while it answered, after the turn (F41)", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "made-"));
+    const context = await setup(folder);
+    const chatId = await context.create();
+    writeFileSync(join(folder, "sum.csv"), "a,b");
+    context.made.push(join(folder, "sum.csv"));
+    await context.service.send(chatId, "make it");
+
+    context.started[0]?.say({ type: "result", is_error: false, result: "" });
+
+    await expect
+      .poll(() => context.sink.events.map((each) => each.event))
+      .toContainEqual(
+        expect.objectContaining({
+          kind: "made_files",
+          files: [expect.objectContaining({ name: "sum.csv" })],
+        }),
+      );
+  });
+
+  it("copies nothing for a chat deleted while it answers (F41)", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+    const folder = mkdtempSync(join(tmpdir(), "made-"));
+    writeFileSync(join(folder, "sum.csv"), "a,b");
+    context.made.push(join(folder, "sum.csv"));
+    await context.service.send(chatId, "make it");
+
+    await context.service.delete(chatId);
+
+    const kinds = context.sink.events.map((each) => each.event.kind);
+    expect(kinds).not.toContain("made_files");
+  });
+
+  it("removes a deleted chat only after every copy of it has ended (F41)", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    let isCopied = false;
+    const keep = vi
+      .spyOn(FileAttachments.prototype, "keep")
+      .mockImplementation(async () => {
+        await gate;
+        isCopied = true;
+        return err("IO_ERROR", "slow");
+      });
+    context.made.push("C:\\dev\\app\\sum.csv");
+    await context.service.send(chatId, "one");
+    context.started[0]?.say({ type: "result", is_error: false, result: "" });
+    await expect.poll(() => keep.mock.calls.length).toBe(1);
+    // A second end of a turn must not hide the first copy from the delete.
+    context.started[0]?.say({ type: "result", is_error: false, result: "" });
+    let wasCopiedFirst = false;
+    const deleting = context.service.delete(chatId).then(() => {
+      wasCopiedFirst = isCopied;
+    });
+    open();
+    await deleting;
+
+    expect(wasCopiedFirst).toBe(true);
+    keep.mockRestore();
+  });
+
+  it("shows a saved chat nothing from a folder an incognito chat worked in (F31, F41)", async () => {
+    const context = await setup();
+    const saved = await context.create();
+    await context.store.setTrusted(context.folderId);
+    const hidden = await context.service.create(context.folderId, null, true);
+    if (!hidden.ok) throw new Error(hidden.error.message);
+    await context.service.settled();
+    const keep = vi.spyOn(FileAttachments.prototype, "keep");
+    context.made.push("C:\\dev\\app\\private.csv");
+    await context.service.send(saved, "one");
+    await context.service.send(hidden.value.chatId, "secret");
+
+    for (const transport of context.started) {
+      transport.say({ type: "result", is_error: false, result: "" });
+    }
+    await expect.poll(() => context.service.isBusy(saved)).toBe(false);
+
+    expect(keep.mock.calls.map(([chatId]) => chatId)).not.toContain(saved);
+    keep.mockRestore();
+  });
+
+  it("starts nothing when the app quits while cards are being made (S22)", async () => {
+    const context = await setup();
+    const chatId = await context.create();
+    let open: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    const keep = vi
+      .spyOn(FileAttachments.prototype, "keep")
+      .mockImplementation(async () => {
+        await gate;
+        return err("IO_ERROR", "slow");
+      });
+    context.made.push("C:\\dev\\app\\sum.csv");
+    await context.service.send(chatId, "one");
+    context.started[0]?.say({ type: "result", is_error: false, result: "" });
+    await expect.poll(() => keep.mock.calls.length).toBe(1);
+    const next = context.service.send(chatId, "two");
+
+    context.service.shutDown();
+    open();
+
+    expect((await next).ok).toBe(false);
+    keep.mockRestore();
+  });
+
   it("lets a reply finish, then renews the process before the next message (F22)", async () => {
     const context = await setup();
     const chatId = await context.create();
@@ -1588,6 +1701,8 @@ describe("a scheduled run (F21)", () => {
       sink,
     );
     const service = new ChatService({
+      madeSince: () => Promise.resolve([]),
+      clock: new FakeClock(),
       setup: new FakeSetupStamp(),
       sessions: new FakeTerminalSessions(),
       attachments: new FileAttachments(

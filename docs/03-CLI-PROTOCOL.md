@@ -313,8 +313,9 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
 ## Project instructions (F19)
 
 - **Tested (2026-12-23):** `appendSystemPrompt` in the `initialize` control request, written
-  before the first user message, is added to Claude Code's instructions. It is sent again at
-  every process start of a project's chat. No command-line argument is used.
+  before the first user message, is added to Claude Code's instructions. Every process of
+  every chat gets `initialize` with it at start: a fixed note about making files (F41),
+  then the user's and the project's instructions. No command-line argument is used.
 
 ## What is installed (F20)
 

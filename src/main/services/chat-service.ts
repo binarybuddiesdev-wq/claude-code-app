@@ -1,3 +1,4 @@
+import { sep } from "node:path";
 import type {
   ApprovalDecision,
   Catalog,
@@ -26,6 +27,8 @@ import type {
   TerminalSessions,
   TextFiles,
   Workspace,
+  MadeSince,
+  Clock,
 } from "../ports";
 
 export interface ChatServiceDependencies {
@@ -40,6 +43,8 @@ export interface ChatServiceDependencies {
   readonly sink: EventSink;
   readonly history: ChatHistory;
   readonly attachments: Attachments;
+  readonly madeSince: MadeSince;
+  readonly clock: Clock;
   readonly sessions: TerminalSessions;
 }
 
@@ -57,6 +62,16 @@ const ASKS: readonly PermissionMode[] = [
 ];
 const stricter = (a: PermissionMode, b: PermissionMode) =>
   ASKS.indexOf(a) <= ASKS.indexOf(b) ? a : b;
+
+/** One is the other or lies inside it, so a look in one can find the other's files. */
+const overlap = (a: string, b: string) => {
+  const [first, second] = [a, b].map(
+    (path) =>
+      // A drive's root already ends with the separator.
+      path.toLowerCase().replace(/[\\/]+$/, "") + sep,
+  );
+  return first?.startsWith(second ?? "") || second?.startsWith(first ?? "");
+};
 
 /** What the window shows for a session that is in a turn. */
 const BUSY: Partial<Record<SessionState, ChatStatus>> = {
@@ -86,6 +101,9 @@ const withoutMemory = (isIncognito: boolean | undefined, isMemoryOn: boolean) =>
 /** How many processes are started and waiting for a first message (02 §3). */
 const WAITING = 2;
 
+/** As `attachments/made-files.ts` allows: file times are coarser than the clock. */
+const SLACK_MS = 1000;
+
 /** The chats in use. Saved ones can be opened again from the history. */
 export class ChatService {
   private readonly chats = new Map<string, OpenChat>();
@@ -104,6 +122,12 @@ export class ChatService {
   private requests = 0;
   /** Chats that have been sent a message; none of them may wait again. */
   private readonly used = new Set<string>();
+  /** When the message a chat is answering was sent (F41). */
+  private readonly asked = new Map<string, Date>();
+  /** Files being copied into a chat's folder, which removing the chat waits for. */
+  private readonly showing = new Map<string, Promise<void>>();
+  /** When an incognito answer last ended in a folder (F31, F41). */
+  private readonly unseen = new Map<string, Date>();
   /** Imported chats whose terminal session is being looked at. */
   private readonly copying = new Map<string, Promise<Result<void>>>();
   /** Filling the pool; one at a time, so two never start the same spare. */
@@ -353,6 +377,7 @@ export class ChatService {
   async close(): Promise<void> {
     this.next = undefined;
     await this.filling;
+    await Promise.all(this.showing.values());
     for (const chat of this.chats.values()) {
       // discard() leaves a chat with a history alone.
       if (!chat.isSaved || chat.isIncognito === true) {
@@ -672,6 +697,7 @@ export class ChatService {
     this.chats.delete(chatId);
     // Or the copy would put the folder back after it is removed (S40).
     await this.sending.get(chatId);
+    await this.showing.get(chatId);
     const removed = await this.deps.history.remove(chatId);
     if (!removed.ok) this.deleting.delete(chatId);
     return removed;
@@ -682,6 +708,7 @@ export class ChatService {
     this.deleting.add(chatId);
     await this.deps.manager.release(chatId);
     await this.sending.get(chatId);
+    await this.showing.get(chatId);
     const removed = await this.deps.attachments.discard(chatId);
     // Kept on failure, so quitting tries again.
     if (removed.ok) this.chats.delete(chatId);
@@ -745,6 +772,11 @@ export class ChatService {
     /** The terminal session of an imported chat has just been looked at (F34). */
     isChecked = false,
   ): Promise<Result<void>> {
+    // The last answer's cards go in before this message.
+    const showing = this.showing.get(chatId);
+    if (showing !== undefined) await showing;
+    // Quit during that wait: nothing may start after the processes are ended (S22).
+    if (this.isQuitting()) return err("SESSION_BUSY", "The app is closing");
     const chat = this.chats.get(chatId);
     if (chat === undefined || this.deleting.has(chatId)) {
       return err("NOT_FOUND", "No such chat");
@@ -778,17 +810,23 @@ export class ChatService {
     // Its first message: another takes its place, while this one is answered.
     const isFirst = !this.used.has(chatId);
     this.used.add(chatId);
+    this.asked.set(chatId, this.deps.clock.now());
     if (this.shown === chatId) this.shown = undefined;
     if (attachmentIds.length === 0) {
       this.save(chat, text);
       const sent = session.send({ text, images: [] });
+      // Or it would count as still answering (F41).
+      if (!sent.ok) this.asked.delete(chatId);
       if (isFirst) void this.fill();
       return sent;
     }
     const placing = this.deps.attachments.place(chatId, attachmentIds);
     this.sending.set(chatId, placing);
     const placed = await placing.finally(() => this.sending.delete(chatId));
-    if (!placed.ok) return placed;
+    if (!placed.ok) {
+      this.asked.delete(chatId);
+      return placed;
+    }
     // Read again: the mode may have changed, or the chat been deleted, meanwhile.
     const current = this.chats.get(chatId);
     if (current === undefined || this.deleting.has(chatId)) {
@@ -890,7 +928,63 @@ export class ChatService {
         this.deps.history.record(chat.chatId, event);
       }
       this.deps.sink.emit(chat.chatId, event);
+      if (event.kind === "turn_end") {
+        this.queueMade(chat.chatId);
+      }
     });
     return session;
+  }
+
+  /** After any copy still running, so that waiting for the last waits for all. */
+  private queueMade(chatId: string): void {
+    const before = this.showing.get(chatId) ?? Promise.resolve();
+    const showing: Promise<void> = before
+      .then(() => this.showMade(chatId))
+      .finally(() => {
+        if (this.showing.get(chatId) === showing) this.showing.delete(chatId);
+      });
+    this.showing.set(chatId, showing);
+  }
+
+  /**
+   * Whether an incognito chat answered in this folder since then: what was written there
+   * may be its own, which a saved chat must not keep (F31).
+   */
+  private wasUsedUnseen(cwd: string, since: Date): boolean {
+    return (
+      [...this.unseen].some(
+        ([folder, ended]) =>
+          // With the same slack as the file times are read with.
+          ended.getTime() >= since.getTime() - SLACK_MS && overlap(folder, cwd),
+      ) ||
+      [...this.asked.keys()].some((chatId) => {
+        const chat = this.chats.get(chatId);
+        return chat?.isIncognito === true && overlap(chat.cwd, cwd);
+      })
+    );
+  }
+
+  /** The documents written in the chat's folder while it answered (F41). */
+  private async showMade(chatId: string): Promise<void> {
+    const since = this.asked.get(chatId);
+    const { cwd, isIncognito } = this.chats.get(chatId) ?? {};
+    this.asked.delete(chatId);
+    if (since === undefined || cwd === undefined) return;
+    if (isIncognito === true) this.unseen.set(cwd, this.deps.clock.now());
+    else if (this.wasUsedUnseen(cwd, since)) return;
+    if (this.deleting.has(chatId)) return;
+    const files = [];
+    for (const path of await this.deps.madeSince(cwd, since)) {
+      if (this.deleting.has(chatId)) return;
+      const kept = await this.deps.attachments.keep(chatId, path, cwd);
+      // One too large or unreadable has no card; it is still in the folder.
+      if (kept.ok) files.push(kept.value);
+    }
+    const chat = this.chats.get(chatId);
+    if (files.length === 0 || chat === undefined) return;
+    if (this.deleting.has(chatId)) return;
+    const event = { kind: "made_files" as const, files };
+    if (chat.isSaved) this.deps.history.record(chatId, event);
+    this.deps.sink.emit(chatId, event);
   }
 }

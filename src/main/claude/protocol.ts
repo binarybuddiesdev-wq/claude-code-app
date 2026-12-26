@@ -693,13 +693,30 @@ export function setModelLine(requestId: string, model: ModelChoice): string {
   });
 }
 
+/**
+ * Told to every chat (F41): a search of the whole disk for a library once took five
+ * minutes, and a card is shown only for a file in the working folder.
+ */
+export const FILE_HABITS =
+  "When asked for a file such as a Word, Excel, PowerPoint or PDF file, save it in the " +
+  "working folder. To find a library or program, ask the package tools once; never " +
+  "search the whole drive or the user's folders for it. If what is needed is missing, " +
+  "say what it is and ask before installing it. This is Windows: for these files, first " +
+  "try Python's python-docx, python-pptx, openpyxl or reportlab with one import; " +
+  "listing npm's packages is slow here. An Office program used to check a file can stall: " +
+  "give that command a one-minute time limit, close only what you started, and never end or " +
+  "quit an Office program the user already had open.";
+
 export function initializeLine(
   requestId: string,
   instructions?: string,
 ): string {
   return requestLine(requestId, {
     subtype: "initialize",
-    ...(instructions === undefined ? {} : { appendSystemPrompt: instructions }),
+    // The user's own instructions come last, so they win.
+    appendSystemPrompt: [FILE_HABITS, instructions]
+      .filter(Boolean)
+      .join("\n\n"),
   });
 }
 

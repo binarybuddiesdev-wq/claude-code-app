@@ -78,6 +78,7 @@ export const CHANNELS = {
   attachmentsRemove: "attachments:remove",
   attachmentsPreview: "attachments:preview",
   attachmentsSave: "attachments:save",
+  attachmentsReveal: "attachments:reveal",
   approvalsAnswer: "approvals:answer",
   approvalsFile: "approvals:current-file",
   modeGet: "mode:get",
@@ -147,6 +148,11 @@ export const AttachmentIdRequestSchema = z.strictObject({
 export const AttachmentCopyRequestSchema = z.strictObject({
   attachmentId: z.uuid(),
   chatId: z.uuid().optional(),
+});
+
+export const MadeFileRequestSchema = z.strictObject({
+  attachmentId: z.uuid(),
+  chatId: z.uuid(),
 });
 
 /** What a choice of several files gave. */
@@ -579,6 +585,8 @@ export interface Api {
     ): Promise<Result<AttachmentPreview>>;
     /** Writes a copy where the user says; cancelling is not an error. */
     save(attachmentId: string, chatId?: string): Promise<Result<void>>;
+    /** Shows a file Claude made where it lies; nothing is opened (S13, S49). */
+    reveal(attachmentId: string, chatId: string): Promise<Result<void>>;
   };
   readonly approvals: {
     currentFile(

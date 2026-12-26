@@ -78,7 +78,9 @@ describe("Session states", () => {
 
     expect(session.state).toBe("starting");
     expect(kinds()).toEqual(["user_message", "status:starting"]);
-    expect(cli().messages).toMatchObject([{ type: "user" }]);
+    expect(
+      cli().written.filter((line) => line.includes('"type":"user"')),
+    ).toHaveLength(1);
     expect(cli().start).toEqual(start);
   });
 
@@ -380,7 +382,12 @@ describe("Session approvals", () => {
   });
 
   it("writes nothing to the CLI until an answer arrives (S23)", () => {
-    expect(asking().cli().written).toHaveLength(1);
+    const { cli } = asking();
+    expect(
+      cli().written.filter((line) => line.includes('"type":"user"')),
+    ).toHaveLength(1);
+    // Nothing but the two start-up requests besides.
+    expect(cli().written).toHaveLength(3);
   });
 
   it("waiting_approval -> running on allow", () => {
@@ -693,7 +700,9 @@ describe("Session warm-up", () => {
     session.warm();
 
     expect(started).toHaveLength(1);
-    expect(cli().written).toEqual([]);
+    expect(
+      cli().written.filter((line) => line.includes('"type":"user"')),
+    ).toEqual([]);
     expect(events).toEqual([]);
     expect(session.state).toBe("idle");
   });
@@ -705,7 +714,9 @@ describe("Session warm-up", () => {
     session.send(hello);
 
     expect(started).toHaveLength(1);
-    expect(cli().written).toHaveLength(1);
+    expect(
+      cli().written.filter((line) => line.includes('"type":"user"')),
+    ).toHaveLength(1);
   });
 
   it("starts again for the message if the warmed process died", () => {
@@ -958,6 +969,15 @@ describe("attachments in a message (F7)", () => {
 });
 
 describe("project instructions (F19)", () => {
+  it("tells every chat how to make files, with or without them (F41)", () => {
+    const { factory, started } = fakeTransports();
+    const session = new Session(factory, start, new FakeLogger());
+
+    session.send(hello);
+
+    expect(started[0]?.written[0]).toContain("save it in the working folder");
+  });
+
   it("are sent before the first message, once, with no argument", () => {
     const { factory, started } = fakeTransports();
     const session = new Session(
@@ -970,7 +990,7 @@ describe("project instructions (F19)", () => {
     void session.catalog();
 
     const written = started[0]?.written ?? [];
-    expect(written[0]).toContain('"appendSystemPrompt":"Be brief"');
+    expect(written[0]).toContain('already had open.\\n\\nBe brief"');
     expect(written.filter((line) => line.includes("initialize"))).toHaveLength(
       1,
     );

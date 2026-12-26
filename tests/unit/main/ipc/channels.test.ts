@@ -125,10 +125,14 @@ function setup() {
     () => "",
     { now: () => new Date() },
   );
-  registerAttachmentChannels(handle, attachments, new FakeDialogs());
+  registerAttachmentChannels(handle, attachments, new FakeDialogs(), {
+    showFile: () => Promise.resolve(),
+  });
   registerChatChannels(
     handle,
     new ChatService({
+      madeSince: () => Promise.resolve([]),
+      clock: new FakeClock(),
       setup: new FakeSetupStamp(),
       sessions: new FakeTerminalSessions(),
       attachments,
