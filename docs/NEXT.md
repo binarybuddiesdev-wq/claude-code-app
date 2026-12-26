@@ -4,7 +4,17 @@ The order is the recommended one. An item that is not yet in
 `01-SPEC.md` goes there first; the documents change before the code. Take an item off this
 list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.md`.
 
+On 2026-12-26 the owner asked for everything the desktop app has that can be built here, in
+the whole app. Sections 1 and 6 hold that list. The owner's yes covers building them; each
+still goes into `01-SPEC.md` first, and a new package still needs a yes (`CLAUDE.md`).
+
+
 ## 1. Chat, first
+
+**Do this one before the rest.** Claude's own questions cannot be answered. The app has no
+handling for the `AskUserQuestion` tool: by the code it shows as a card of raw JSON and
+"Allow once" sends no answer. Observe it with a contract test, then show the choices.
+
 
 1. **Attached files, what is left.** PDF pages have
    no text selection or search. Slide charts show no category labels. The "+" menu's
@@ -33,8 +43,8 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 12. **More than three chats running at once.**
 13. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
     "Always allow" as the main button and "Allow and switch to Auto": each makes allowing
-    easier than S26 and S27 permit. Speak and thumbs under a reply need claude.ai. A written
-    file reads "Wrote"; the desktop says "Created" for a new one, which needs a protocol field.
+    easier than S26 and S27 permit. A written file reads "Wrote"; the desktop says "Created"
+    for a new one, which needs a protocol field.
 
 ## 2. Agreed features not built yet
 
@@ -42,6 +52,9 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
    in `06-PLAN.md`, Phase 8b, tasks 5 and 6.
 
 ## 3. Known faults and rough edges
+
+- No application menu is set, so Electron's own default keys (reload, zoom) may work in the
+  window. Not tried; see what a reload does to a waiting card.
 
 - The usage limit being reached has not been seen with the real Claude Code; it cannot be
   caused on purpose.
@@ -71,3 +84,85 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 
 - Check whether Anthropic's terms allow publishing an app like this (see the README).
 - Turn on private vulnerability reporting in the GitHub repository's settings.
+
+## 6. The rest of the desktop app
+
+Found by comparing the captures in `docs/reference/screenshots/` (also the new `menus/`)
+with the app. Capture a screen again before building it.
+
+### Code work
+
+1. **Panel beside the chat** showing a file with line numbers, with tabs, copy, full width and
+   close. A file named in a reply or a step opens there.
+2. **Environment and outputs panel**, opened from the header: the folder, Memory, connectors
+   needing attention, and the files Claude made in this chat.
+3. **Undo** of a turn's file changes, on the changed-files card (1.5). Needs a design: it
+   writes to the user's files.
+4. **Files and Changes views** of the chat's folder (Ctrl+Shift+F, Ctrl+Shift+D).
+5. **Terminal pane** (Ctrl+`). Needs a design and a security review: it runs commands.
+6. **Side chat** (Ctrl+;) and **split view**.
+7. **Fork a chat**, and "Copy session ID".
+8. **"Open in"** for a chat's folder: Explorer, editor, terminal (S13).
+9. **Worktrees:** a chat in its own git worktree, with the location and branch prefix settings.
+10. **Suggested next message** as grey text in the box, and suggestions above it, if Claude
+    Code reports them to the app.
+11. **Pin a message** in a chat.
+12. **Read aloud** under a reply, with a voice installed in Windows (no network).
+
+### Chats, sidebar, search
+
+1. **Chat and Code switch** at the top of the sidebar, and the code screen's new-session page:
+   its greeting, "Pick up in <folder>" and chats that are waiting for an answer.
+2. **Group by folder**, "+" on a group to start a chat there, and "Reset to defaults" in the
+   list's filter.
+3. **Status labels** on chats (working, waiting, done).
+4. **Search** with tabs by type, results for projects and scheduled messages, a "⋯" on a row,
+   and Tab to write a message from it.
+5. **Projects:** search, sort, pin (listed under "Pinned"), "+" on the sidebar row, and search
+   and "New project" in the folder menu under the box.
+6. **Icons in the chat menu**, and shortcut hints on pointing at New and Search.
+7. **A page of files Claude made**, across chats (the local part of "Your library").
+
+### Menus, keys, window
+
+1. **App menu with submenus** as the desktop app's: File (new window, new project, open file,
+   open folder, close chat, close window, exit), Edit (undo to select all, find), View
+   (sidebar, zoom, full screen, reload), Go (back, forward, previous and next chat, search),
+   Window, Help (keyboard shortcuts, changelog, open the logs folder, policy links, about).
+2. **Keys:** Ctrl+/ shortcut list, Ctrl+F find in chat with next and previous,
+   Ctrl+Shift+K search, Ctrl+Shift+[ and ] previous and next chat, Ctrl+W close chat,
+   Ctrl+Shift+W close window, Ctrl+Shift+O open folder, Ctrl+0, + and -, F11.
+3. **Changing shortcuts**, also the quick entry one.
+4. **The line under the box** saying that Claude can make mistakes.
+
+### Settings and account
+
+1. **Notifications:** scheduled messages finished, choice of sound, flash the taskbar icon.
+2. **Wellbeing:** break reminders, quiet hours, and a report of use made from the local chats.
+3. **Memory:** see, edit, delete and export what Claude Code remembers; a switch in Settings.
+4. **Privacy:** list the files attached to chats and delete them.
+5. **Desktop app:** what takes the space, per chat; choose where the app keeps its data.
+6. **Code:** pin a folder; a sessions limit per folder.
+7. **Account:** a profile picture from a local file; sign in and sign out through
+   `claude auth`, never reading the credentials.
+8. **Usage:** a refresh button.
+9. **Charts and diagrams drawn in a reply.** Needs a new package.
+10. **Dictation.** Only with a speech model that runs on this PC (large, needs a new package).
+    The speech built into the web page sends audio to a server, which rule 5 forbids.
+
+### To look at in the desktop app first
+
+The Scheduled page, a project's page and "New project" form, the Plugins page once loaded, the
+code screen's "+", mode and switch beside the model name, the Keyboard shortcuts list, the
+account menu's Language submenu, and what pointing at your own message offers.
+
+## 7. Cannot be built here
+
+- **Needs a claude.ai service:** Artifacts and making Docs, Slides, Design, Sheets; Meetings;
+  Explore; On-call; Claude Duet; shared and organisation projects and chats; Share; Google
+  Drive; Record a skill; Design systems; Research; thumbs up and down; Remote Control; cloud
+  sessions; billing, usage credits, plans, devices, two-step sign-in; email and phone
+  notifications.
+- **Forbidden by a rule of this app:** update check and "Relaunch to update", release channel,
+  built-in browser (the app makes no network requests of its own); "bypass permissions"; the
+  Claude logo and fonts.
