@@ -36,6 +36,7 @@ Revisit when it does.
 | Validation | zod |
 | Tests | Vitest (unit, contract), Playwright for Electron (end to end) |
 | Packaging | electron-builder, NSIS per-user installer, `@electron/fuses` |
+| Updates | electron-updater, from this repository's GitHub releases, only on a click (owner, 2026-12-26). Its `semver` has a moderate advisory (slow version ranges), which release data from this repository cannot reach |
 | Package manager | pnpm |
 
 Do not add a UI component library, a state library or a database in the first release.
