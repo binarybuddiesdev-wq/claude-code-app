@@ -73,8 +73,8 @@ shown, and the desktop app's dictation button in "Something else" is part of sec
 
 ## 2. Agreed features not built yet
 
-Import (F34) is built. Not yet tried: continuing an imported chat with the real Claude Code in
-the window (the copy itself has a contract test), and a session over 100 MB.
+Import (F34) is built; an imported session was continued with the real Claude Code. Not yet
+tried: a session over 100 MB.
 
 ## 3. Known faults and rough edges
 
@@ -92,6 +92,11 @@ the window (the copy itself has a contract test), and a session over 100 MB.
   file the same id.
 - Not looked at: the new card and step rows at 200% zoom; Sections with a maximised window
   or 50 sections.
+
+- Anthropic's skills (F40): the check that a group is plain reads text and cannot be proven
+  complete (S48); if it keeps being got round, offer updates for one click instead. Claude
+  Code may also update the source by itself. A skill install is not queued behind a change
+  made on the Plugins page, and switching screens can clear a failed install's message.
 
 ## 4. Before a release
 

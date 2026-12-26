@@ -37,8 +37,8 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   blocked: see `docs/NEXT.md`.
 
 - Claude's questions can be answered (F36): a card like the desktop app's (captures
-  `chat/question-*`). Seen in both themes with the scripted CLI; the answer reaching Claude is
-  proven by a contract test. Not yet seen: the card driven by the real CLI in the window.
+  `chat/question-*`). Seen in both themes; answered with the real Claude Code in the window
+  (`docs/handoff/phase-8b.md`).
 
 - Terminal sessions can be imported (F34, `main/claude/terminal-sessions.ts`). Its reader was
   run over the owner's real sessions for counts only: all read, listing about 2 s.
@@ -55,8 +55,9 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   test. Not yet tried: in the owner's own app, a PC without Git, or Claude using one of
   these skills in a chat.
 
-- Version 1.0.0: every 1.0 item in `docs/NEXT.md` is done and checked
-  (`docs/handoff/phase-8b.md`). Publishing is the owner's: `RELEASING.md` steps 5 to 9.
+- Version 1.0.0: every 1.0 item in `docs/NEXT.md` is built. All of it is pushed and CI passed
+  on 2026-12-26. Not released: tagging, trying the installer and publishing are the owner's
+  (`RELEASING.md` steps 5 to 9).
 
 ## Next
 
@@ -72,7 +73,12 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 
 ## Not verified
 
-- The new chat parts at 200% zoom.
+- With the real Claude Code in the window: the changed-files list, the usage meter and
+  Claude using one of Anthropic's skills.
+- By the owner: answering a question, importing a session, adding the skills.
+- A second PC, with or without Git, and an update from a real release.
+- The new chat parts at 200% zoom; the skills offer and tab in the light theme, in a small
+  window and by keyboard.
 - The installer in `dist/`: it is older than the current code.
 
 ## Releases
