@@ -128,6 +128,12 @@ export const AttachmentIdRequestSchema = z.strictObject({
   attachmentId: z.uuid(),
 });
 
+/** With `chatId`, the file of a message already sent in that chat. */
+export const AttachmentCopyRequestSchema = z.strictObject({
+  attachmentId: z.uuid(),
+  chatId: z.uuid().optional(),
+});
+
 /** What a choice of several files gave. */
 export interface PickedAttachments {
   readonly added: readonly Attachment[];
@@ -479,9 +485,12 @@ export interface Api {
     /** Takes a DOM `File`; `shared/` has no DOM types, so the preload checks it. */
     addFile(file: object): Promise<Result<Attachment>>;
     remove(attachmentId: string): Promise<Result<void>>;
-    preview(attachmentId: string): Promise<Result<AttachmentPreview>>;
+    preview(
+      attachmentId: string,
+      chatId?: string,
+    ): Promise<Result<AttachmentPreview>>;
     /** Writes a copy where the user says; cancelling is not an error. */
-    save(attachmentId: string): Promise<Result<void>>;
+    save(attachmentId: string, chatId?: string): Promise<Result<void>>;
   };
   readonly approvals: {
     currentFile(

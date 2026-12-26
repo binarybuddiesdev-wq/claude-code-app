@@ -2,6 +2,7 @@ import type { AppError, Result } from "../../shared/errors";
 import { ok } from "../../shared/errors";
 import {
   AttachmentBytesRequestSchema,
+  AttachmentCopyRequestSchema,
   AttachmentIdRequestSchema,
   AttachmentPathRequestSchema,
   CHANNELS,
@@ -42,14 +43,18 @@ export function registerAttachmentChannels(
   );
   handle(
     CHANNELS.attachmentsPreview,
-    AttachmentIdRequestSchema,
-    ({ attachmentId }) => Promise.resolve(attachments.preview(attachmentId)),
+    AttachmentCopyRequestSchema,
+    ({ attachmentId, chatId }) => attachments.preview(attachmentId, chatId),
   );
   handle(
     CHANNELS.attachmentsSave,
-    AttachmentIdRequestSchema,
-    ({ attachmentId }) =>
-      attachments.save(attachmentId, (name) => dialogs.pickSaveTarget(name)),
+    AttachmentCopyRequestSchema,
+    ({ attachmentId, chatId }) =>
+      attachments.save(
+        attachmentId,
+        (name) => dialogs.pickSaveTarget(name),
+        chatId,
+      ),
   );
   handle(
     CHANNELS.attachmentsRemove,

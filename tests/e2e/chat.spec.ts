@@ -294,7 +294,20 @@ test("a chosen text file opens as a preview inside the window (F7, S34)", async 
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Remove long.txt" }).click();
+  // Once sent, the chat's own copy opens the same way.
+  await page.getByRole("textbox", { name: "Message" }).fill("sample");
+  await page.keyboard.press("Enter");
+  await page
+    .getByRole("log")
+    .getByRole("button", { name: "Open long.txt" })
+    .click();
+  await expect(dialog).toContainText("400 lines");
+  await expect(dialog).toContainText("a line of the file");
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "New", exact: true }).click();
   await pickInstead(sandbox.project);
 });
 

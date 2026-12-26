@@ -6,7 +6,7 @@ import { CopyButton, type Copy } from "../../ui/CopyButton";
 import { ApprovalCard } from "../approvals/ApprovalCard";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import { Icon } from "../../ui/icons";
-import { Attachments } from "../composer/Attachments";
+import { SentFiles, type SentFileActions } from "./SentFiles";
 import { ActivityStep } from "./ActivityStep";
 import styles from "./chat.module.css";
 import { MessageActions } from "./MessageActions";
@@ -31,6 +31,7 @@ export const Message = memo(function Message(props: {
   readonly onCopy: Copy;
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
   readonly readFile: ReadFile;
+  readonly files: SentFileActions;
 }) {
   const { item } = props;
   switch (item.kind) {
@@ -39,7 +40,7 @@ export const Message = memo(function Message(props: {
         <div className={styles["said"]}>
           <div className={styles["user"]}>
             {item.attachments !== undefined && (
-              <Attachments items={item.attachments} />
+              <SentFiles items={item.attachments} actions={props.files} />
             )}
             {item.text}
           </div>

@@ -158,9 +158,9 @@ export class FakeApi implements Api {
         `attachments.addFile ${file instanceof File ? file.name : "?"}`,
         this.attachment,
       ),
-    preview: (attachmentId: string) =>
+    preview: (attachmentId: string, chatId?: string) =>
       this.record(
-        `attachments.preview ${attachmentId}`,
+        `attachments.preview ${attachmentId}${chatId === undefined ? "" : " sent"}`,
         this.attachmentPreview,
       ),
     save: (attachmentId: string) =>

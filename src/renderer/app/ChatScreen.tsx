@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { greeting } from "../features/chat/greeting";
 import { MessageList } from "../features/chat/MessageList";
 import { Composer } from "../features/composer/Composer";
@@ -68,6 +68,14 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const [pick] = useState(() => Math.random());
   const reported = useSelector(store.plugins, (state) => state.reported);
   const isChatWindow = useSelector(store, (state) => state.isChatWindow);
+  // Messages are memoised; a new object each time would draw them all again.
+  const files = useMemo(
+    () => ({
+      load: store.previewSentAttachment,
+      save: store.saveSentAttachment,
+    }),
+    [store],
+  );
 
   const statusLine = (
     <p className={styles["status"]} aria-live="polite">
@@ -186,6 +194,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         onCopy={store.copy}
         onAnswer={store.answer}
         readFile={store.currentFile}
+        files={files}
         scrollsOnSend={scrollsOnSend}
         view={view}
       />

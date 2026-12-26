@@ -733,6 +733,33 @@ describe("approvals (F4, S23, S25, S26)", () => {
     ).toBe("use dir");
   });
 
+  it("previews a file of a sent message from the chat's copy", async () => {
+    const api = new FakeApi();
+    const context = await chatting(api);
+    context.emit({
+      kind: "user_message",
+      text: "read it",
+      attachments: [
+        {
+          attachmentId: "a1",
+          name: "n.pdf",
+          kind: "file",
+          size: 2,
+          isPreviewable: true,
+        },
+      ],
+    });
+    // Nothing is read or drawn until it is asked for.
+    expect(api.calls.join()).not.toContain("attachments.preview");
+
+    await context.user.click(button("Open n.pdf"));
+
+    expect(screen.getByRole("dialog", { name: "n.pdf" })).toBeDefined();
+    expect(api.calls).toContain("attachments.preview a1 sent");
+    await context.user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("asks for input above the card", async () => {
     await asked(ask("Bash", { command: "ls" }));
 

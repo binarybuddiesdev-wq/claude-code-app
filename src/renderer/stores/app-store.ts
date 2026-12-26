@@ -1093,6 +1093,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       api.attachments.preview(attachmentId),
     saveAttachment: (attachmentId: string) =>
       api.attachments.save(attachmentId),
+    /** A file of a message in the chat that is shown. */
+    previewSentAttachment: (attachmentId: string) =>
+      api.attachments.preview(attachmentId, getState().chatId ?? undefined),
+    saveSentAttachment: (attachmentId: string) =>
+      api.attachments.save(attachmentId, getState().chatId ?? undefined),
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,
     openChat: (chatId: string) => void openChat(chatId),

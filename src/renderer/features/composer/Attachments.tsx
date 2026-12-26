@@ -9,7 +9,7 @@ export function Attachments(props: {
   readonly onRemove?: (attachmentId: string) => void;
   /** Given where a click on a tile previews it. */
   readonly onOpen?: (item: Attachment) => void;
-  /** Given for files not yet sent, so a PDF can show its first page. */
+  /** For files not yet sent only, so a PDF can show its first page. */
   readonly load?: LoadPreview;
 }) {
   const { items, onRemove, onOpen } = props;

@@ -417,12 +417,16 @@ export type Thumbnail = (bytes: Uint8Array, mediaType: ImageType) => string;
 export interface Attachments {
   add(source: AttachmentSource): Promise<Result<Attachment>>;
   remove(attachmentId: string): void;
-  /** What a chosen, unsent file looks like. */
-  preview(attachmentId: string): Result<AttachmentPreview>;
-  /** Writes a chosen, unsent file to the path `choose` returns, if it returns one. */
+  /** What a chosen file looks like, or with `chatId`, a file that chat was sent. */
+  preview(
+    attachmentId: string,
+    chatId?: string,
+  ): Promise<Result<AttachmentPreview>>;
+  /** Writes such a file to the path `choose` returns, if it returns one. */
   save(
     attachmentId: string,
     choose: (name: string) => Promise<string | null>,
+    chatId?: string,
   ): Promise<Result<void>>;
   /** The chat's attachment folder, made when missing. */
   folder(chatId: string): Promise<Result<string>>;

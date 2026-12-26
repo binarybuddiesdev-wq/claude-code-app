@@ -158,9 +158,12 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   is checked to be inside the chat's attachment folder.
   Links are resolved first, a file with a second hard link and Claude's credentials
   file are refused, and an image over 40 megapixels is not decoded.
+  A sent file is read again only by its ID and its chat's ID, from that folder: a link is
+  refused, and the type and size checks of S31 are made on the bytes found.
 - **S34 MUST** The app never executes an attachment or hands it to another program. A
   preview (F7) is drawn by the window itself, from the bytes main already holds for a file
-  not yet sent: an image as an image, a document as S47 says, anything else as plain text.
+  not yet sent, or those it reads again from the chat's folder for a sent one (S33): an image
+  as an image, a document as S47 says, anything else as plain text.
   The window names it by its id.
 - **S47 MUST** A PDF, Word or PowerPoint file is parsed in the window as untrusted content:
   only when its first bytes agree with its ending, and, for a zip, only when main has

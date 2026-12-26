@@ -92,9 +92,10 @@ const api: Api = {
   },
   attachments: {
     pick: () => call(CHANNELS.attachmentsPick),
-    preview: (attachmentId) =>
-      call(CHANNELS.attachmentsPreview, { attachmentId }),
-    save: (attachmentId) => call(CHANNELS.attachmentsSave, { attachmentId }),
+    preview: (attachmentId, chatId) =>
+      call(CHANNELS.attachmentsPreview, { attachmentId, chatId }),
+    save: (attachmentId, chatId) =>
+      call(CHANNELS.attachmentsSave, { attachmentId, chatId }),
     addFile: async (file) => {
       if (!(file instanceof File)) {
         return err("INVALID_REQUEST", "Not a file");

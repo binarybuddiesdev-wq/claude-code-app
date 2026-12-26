@@ -11,6 +11,7 @@ import type { Copy } from "../../ui/CopyButton";
 import { Icon } from "../../ui/icons";
 import styles from "./chat.module.css";
 import { Message } from "./Message";
+import type { SentFileActions } from "./SentFiles";
 import { Working } from "./Working";
 
 /** How close to the end still counts as "at the bottom". */
@@ -27,6 +28,7 @@ export function MessageList(props: {
   readonly onCopy: Copy;
   readonly onAnswer: (requestId: string, decision: ApprovalDecision) => void;
   readonly readFile: ReadFile;
+  readonly files: SentFileActions;
   readonly scrollsOnSend: boolean;
   /** How much of the work is shown (F26); approvals always are. */
   readonly view: Preferences["transcriptView"];
@@ -105,6 +107,7 @@ export function MessageList(props: {
       onCopy={props.onCopy}
       onAnswer={props.onAnswer}
       readFile={props.readFile}
+      files={props.files}
     />
   );
 

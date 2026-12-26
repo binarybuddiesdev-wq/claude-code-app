@@ -128,8 +128,8 @@ Requests (renderer → main):
 | `approvals.answer(chatId, requestId, decision)` | `allow`, `allowAlways` or `deny` + reason |
 | `attachments.pick()` | Native multi-file dialog; adds each file |
 | `attachments.addFile(file)` | A dropped or pasted file; the preload sends its path, or its bytes when it has none |
-| `attachments.preview(attachmentId)` | What a chosen file looks like (F7); a document comes as bytes |
-| `attachments.save(attachmentId)` | A copy, written where the user picks in a save dialog |
+| `attachments.preview(attachmentId, chatId?)` | What a file looks like (F7); a document comes as bytes. With `chatId`, a sent file, read from that chat's folder |
+| `attachments.save(attachmentId, chatId?)` | A copy, written where the user picks in a save dialog |
 | `attachments.remove(attachmentId)` | Chosen files wait in main until sent, ten at most; they are copied into the chat's folder on send |
 | `chats.setFlag(chatId, flag, value)` | F15: `isPinned` or `isArchived` |
 | `theme.get()` / `theme.set(theme)` | F11, kept in `settings.json`, applied to the window by main |

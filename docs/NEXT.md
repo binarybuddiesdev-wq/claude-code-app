@@ -6,7 +6,7 @@ list in the commit that finishes it. Where the work stands is in `docs/HANDOFF.m
 
 ## 1. Chat, first
 
-1. **Attached files, what is left.** A sent message's files open no preview. PDF pages have
+1. **Attached files, what is left.** PDF pages have
    no text selection or search. Slide charts show no category labels. The "+" menu's
    connectors have no switches.
 2. **Waiting before and after each message.** Processes are now started ahead (02 §3), so

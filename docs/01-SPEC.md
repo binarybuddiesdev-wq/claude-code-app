@@ -153,8 +153,8 @@ stays visible, marked as stopped.
 - Attachments appear as removable tiles at the top of the input before sending (05 §5).
 - A click on a tile, before sending, opens a preview (05 §5): an image, a text file
   (Markdown and HTML as their source, as the desktop app shows them), and PDF, Word and
-  PowerPoint files as pages and slides. Other binary files have none; nor have the files of
-  a sent message.
+  PowerPoint files as pages and slides. Other binary files have none. The files of a sent
+  message open the same way, from the chat's own copy.
 - A PDF tile shows its first page and its page count. A PDF, Word or PowerPoint preview
   has a zoom menu and a download button, which saves a copy where the user says.
 

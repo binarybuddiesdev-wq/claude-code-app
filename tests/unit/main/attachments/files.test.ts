@@ -319,14 +319,14 @@ describe("previews (F7, S34)", () => {
     const page = await add(files, "a.html", Buffer.from("<b>hi</b>"));
 
     expect(image.isPreviewable).toBe(true);
-    expect(files.preview(image.attachmentId)).toEqual({
+    expect(await files.preview(image.attachmentId)).toEqual({
       ok: true,
       value: {
         kind: "image",
         url: `data:image/png;base64,${Buffer.from(png).toString("base64")}`,
       },
     });
-    expect(files.preview(page.attachmentId)).toEqual({
+    expect(await files.preview(page.attachmentId)).toEqual({
       ok: true,
       value: { kind: "text", text: "<b>hi</b>", isCut: false },
     });
@@ -336,7 +336,7 @@ describe("previews (F7, S34)", () => {
     const files = attachments();
     const long = await add(files, "l.txt", Buffer.from("x".repeat(300_000)));
 
-    const preview = files.preview(long.attachmentId);
+    const preview = await files.preview(long.attachmentId);
 
     expect(
       preview.ok && preview.value.kind === "text" && preview.value,
@@ -351,8 +351,8 @@ describe("previews (F7, S34)", () => {
     const added = await add(files, name, bytes);
 
     expect(added.isPreviewable).toBeUndefined();
-    expect(files.preview(added.attachmentId).ok).toBe(false);
-    expect(files.preview(crypto.randomUUID()).ok).toBe(false);
+    expect((await files.preview(added.attachmentId)).ok).toBe(false);
+    expect((await files.preview(crypto.randomUUID())).ok).toBe(false);
   });
 });
 
@@ -367,7 +367,7 @@ describe("document previews (F7, S47)", () => {
 
     const added = await files.add({ name, bytes });
     if (!added.ok) throw new Error(added.error.code);
-    const preview = files.preview(added.value.attachmentId);
+    const preview = await files.preview(added.value.attachmentId);
 
     expect(added.value.isPreviewable).toBe(true);
     expect(preview).toEqual({
@@ -497,5 +497,87 @@ describe("the name offered when saving (F7)", () => {
     ["...", "file"],
   ])("offers %j as %j", (name, offered) => {
     expect(suggestedName(name)).toBe(offered);
+  });
+});
+
+describe("the files of a sent message (F7, S31 to S34)", () => {
+  const sent = async (name: string, bytes: Uint8Array) => {
+    const store = attachments();
+    const added = await store.add({ name, bytes });
+    if (!added.ok) throw new Error(added.error.code);
+    const { attachmentId } = added.value;
+    const placed = await store.place(CHAT, [attachmentId]);
+    if (!placed.ok) throw new Error(placed.error.code);
+    const folder = join(chats(), CHAT, "attachments");
+    const path = join(folder, readdirSync(folder)[0] ?? "");
+    return { store, attachmentId, path, folder };
+  };
+
+  it("previews and saves the chat's copy", async () => {
+    const { store, attachmentId } = await sent("n.txt", Buffer.from("hi"));
+
+    expect(await store.preview(attachmentId, CHAT)).toEqual({
+      ok: true,
+      value: { kind: "text", text: "hi", isCut: false },
+    });
+    const target = join(root, "out.txt");
+    const names: string[] = [];
+    await store.save(
+      attachmentId,
+      (name) => {
+        names.push(name);
+        return Promise.resolve(target);
+      },
+      CHAT,
+    );
+    expect([names, readFileSync(target, "utf8")]).toEqual([["n.txt"], "hi"]);
+  });
+
+  it("needs the chat that holds it, and an id it knows", async () => {
+    const { store, attachmentId } = await sent("n.txt", Buffer.from("hi"));
+
+    expect((await store.preview(attachmentId)).ok).toBe(false);
+    expect((await store.preview(crypto.randomUUID(), CHAT)).ok).toBe(false);
+    expect((await store.preview(attachmentId, "..")).ok).toBe(false);
+  });
+
+  it("refuses a copy that was made a link to another file", async () => {
+    const { store, attachmentId, path } = await sent("n.txt", Buffer.from("a"));
+    rmSync(path);
+    linkSync(file("other.txt", "secret").path, path);
+
+    expect((await store.preview(attachmentId, CHAT)).ok).toBe(false);
+  });
+
+  it("refuses a folder that was turned into a junction", async () => {
+    const { store, attachmentId, path, folder } = await sent(
+      "n.txt",
+      Buffer.from("a"),
+    );
+    const name = path.slice(folder.length + 1);
+    const elsewhere = join(root, "elsewhere");
+    mkdirSync(elsewhere);
+    writeFileSync(join(elsewhere, name), "secret");
+    rmSync(folder, { recursive: true });
+    symlinkSync(elsewhere, folder, "junction");
+
+    expect((await store.preview(attachmentId, CHAT)).ok).toBe(false);
+  });
+
+  it("shows nothing when a second file carries the same id", async () => {
+    const { store, attachmentId, folder } = await sent(
+      "n.txt",
+      Buffer.from("a"),
+    );
+    writeFileSync(join(folder, `${attachmentId}-0.bat`), "planted");
+
+    expect((await store.preview(attachmentId, CHAT)).ok).toBe(false);
+  });
+
+  it("checks the size of an image again", async () => {
+    const { store, attachmentId, path } = await sent("a.png", PNG);
+    writeFileSync(path, png(30_000, 30_000));
+
+    expect((await store.preview(attachmentId, CHAT)).ok).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import {
   access,
+  lstat,
   mkdir,
   open,
   realpath,
@@ -35,12 +36,18 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const MAX_PIXELS = 40_000_000;
 const IMAGE_NAME = /\.(?:png|jpe?g|gif|webp)$/i;
 
-interface Staged {
-  readonly info: Attachment;
+/** What a preview or a saved copy is made from. */
+interface Kept {
+  readonly name: string;
   readonly bytes: Uint8Array;
   readonly mediaType: ImageType | undefined;
   readonly documentType: DocumentType | undefined;
+  readonly canPreview: boolean;
   readonly addedAt: string;
+}
+
+interface Staged extends Kept {
+  readonly info: Attachment;
 }
 
 const tooLarge = () =>
@@ -65,6 +72,28 @@ function countedLines(name: string, bytes: Uint8Array): { lines?: number } {
   return { lines: isOpenEnded ? lines + 1 : lines };
 }
 
+/** What the bytes are, and whether they may be taken (S31). */
+async function examine(
+  name: string,
+  bytes: Uint8Array,
+): Promise<Result<Pick<Kept, "mediaType" | "documentType" | "canPreview">>> {
+  const mediaType = imageType(bytes);
+  if (mediaType === undefined && IMAGE_NAME.test(name)) return badType();
+  if (mediaType !== undefined) {
+    if (bytes.length > MAX_IMAGE_BYTES) return tooLarge();
+    const pixels = pixelCount(bytes);
+    if (pixels === undefined) return badType();
+    if (pixels > MAX_PIXELS) return tooLarge();
+  }
+  const type = await documentType(name, bytes);
+  // An image, a document the window draws, or bytes that read as text.
+  const canPreview =
+    mediaType !== undefined ||
+    type !== undefined ||
+    (!/\.(?:pdf|docx|pptx)$/i.test(name) && !bytes.includes(0));
+  return ok({ mediaType, documentType: type, canPreview });
+}
+
 /**
  * shortcut: chosen files wait in memory (at most ten, 20 MB each) until sent;
  * stage them on disk if that weighs too much.
@@ -87,21 +116,9 @@ export class FileAttachments implements Attachments {
     const read = await this.read(source);
     if (!read.ok) return read;
     const bytes = read.value;
-    const mediaType = imageType(bytes);
-    if (mediaType === undefined && IMAGE_NAME.test(name)) return badType();
-    if (mediaType !== undefined && bytes.length > MAX_IMAGE_BYTES) {
-      return tooLarge();
-    }
-    if (mediaType !== undefined) {
-      const pixels = pixelCount(bytes);
-      if (pixels === undefined) return badType();
-      if (pixels > MAX_PIXELS) return tooLarge();
-    }
-    const type = await documentType(name, bytes);
-    // A document the window draws, or bytes that read as text.
-    const canPreview =
-      type !== undefined ||
-      (!/\.(?:pdf|docx|pptx)$/i.test(name) && !bytes.includes(0));
+    const checked = await examine(name, bytes);
+    if (!checked.ok) return checked;
+    const { mediaType, documentType: type, canPreview } = checked.value;
     const info: Attachment = {
       attachmentId: crypto.randomUUID(),
       name,
@@ -120,17 +137,23 @@ export class FileAttachments implements Attachments {
     };
     this.staged.set(info.attachmentId, {
       info,
+      name,
       bytes,
       mediaType,
       documentType: type,
+      canPreview,
       addedAt: this.clock.now().toISOString(),
     });
     return ok(info);
   }
 
-  preview(attachmentId: string): Result<AttachmentPreview> {
-    const found = this.staged.get(attachmentId);
-    if (found?.info.isPreviewable !== true) {
+  async preview(
+    attachmentId: string,
+    chatId?: string,
+  ): Promise<Result<AttachmentPreview>> {
+    const found =
+      this.staged.get(attachmentId) ?? (await this.sent(chatId, attachmentId));
+    if (found?.canPreview !== true) {
       return err("NOT_FOUND", "There is no preview of this file");
     }
     const { bytes, mediaType, documentType: type } = found;
@@ -153,10 +176,12 @@ export class FileAttachments implements Attachments {
   async save(
     attachmentId: string,
     choose: (name: string) => Promise<string | null>,
+    chatId?: string,
   ): Promise<Result<void>> {
-    const found = this.staged.get(attachmentId);
+    const found =
+      this.staged.get(attachmentId) ?? (await this.sent(chatId, attachmentId));
     if (found === undefined) return err("NOT_FOUND", "No such file");
-    const target = await choose(suggestedName(found.info.name));
+    const target = await choose(suggestedName(found.name));
     if (target === null) return ok(undefined);
     try {
       await writeFile(target, found.bytes);
@@ -250,7 +275,45 @@ export class FileAttachments implements Attachments {
     await Promise.all(names.map((name) => this.discard(name)));
   }
 
-  private async read(source: AttachmentSource): Promise<Result<Uint8Array>> {
+  /**
+   * The chat's own copy of a sent file. Claude's tools can write in that folder, so a
+   * link is refused and the bytes are checked as when they were added (S31, S34).
+   */
+  private async sent(
+    chatId: string | undefined,
+    attachmentId: string,
+  ): Promise<Kept | undefined> {
+    const ids = z.tuple([z.uuid(), z.uuid()]);
+    if (!ids.safeParse([chatId, attachmentId]).success) return undefined;
+    try {
+      const folder = join(this.root, chatId ?? "", "attachments");
+      const prefix = `${attachmentId}-`;
+      const found = (await readdir(folder)).filter((n) => n.startsWith(prefix));
+      // A second file with the id was put there by something else.
+      const [stored] = found;
+      if (stored === undefined || found.length > 1) return undefined;
+      const path = join(folder, stored);
+      const entry = await lstat(path);
+      // Neither the file nor a folder above it below the chats may be a link.
+      const real = join(await realpath(this.root), chatId ?? "", "attachments");
+      if (!entry.isFile()) return undefined;
+      const bytes = await this.read({ path }, join(real, stored));
+      if (!bytes.ok) return undefined;
+      const name = stored.slice(prefix.length);
+      const checked = await examine(name, bytes.value);
+      if (!checked.ok) return undefined;
+      const addedAt = entry.mtime.toISOString();
+      return { ...checked.value, name, bytes: bytes.value, addedAt };
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** With `expected`, a path that leads anywhere else is refused. */
+  private async read(
+    source: AttachmentSource,
+    expected?: string,
+  ): Promise<Result<Uint8Array>> {
     if ("bytes" in source) {
       return source.bytes.length > MAX_FILE_BYTES
         ? tooLarge()
@@ -259,6 +322,7 @@ export class FileAttachments implements Attachments {
     try {
       // Links are followed first, so the name checked is the file that is read.
       const real = await realpath(source.path);
+      if (expected !== undefined && real !== expected) return badType();
       if (isSecret(basename(real))) return badType();
       const handle = await open(real);
       try {
@@ -273,7 +337,9 @@ export class FileAttachments implements Attachments {
           await handle.read(head, 0, head.length, 0);
           if (imageType(head) !== undefined) return tooLarge();
         }
-        return ok(await handle.readFile());
+        const bytes = await handle.readFile();
+        // Again: it may have grown since its size was taken.
+        return bytes.length > MAX_FILE_BYTES ? tooLarge() : ok(bytes);
       } finally {
         await handle.close();
       }

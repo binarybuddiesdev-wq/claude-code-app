@@ -77,7 +77,7 @@ Files: **sec** `tests/unit/main/security.test.ts` · **reg** `tests/unit/main/ip
 | S28 | ui |
 | S27 | protocol session (`always-allow`), ui |
 | S29, S30 | ui, chat, svc, store, `tests/unit/main/store/workspace.test.ts` |
-| S31 to S34 | `attachments/files` (S31 to S33); S34: manual |
+| S31 to S34 | `attachments/files` (S31 to S33, the sent copy: links, size); S34: manual |
 | S47 | `attachments/files` (ending, first bytes, real unpacked size), component (frame, links), e2e `chat` |
 | "+" menu Memory, connectors | unit `env`, `services` (chats without memory), component (tick, third list) |
 | F7 download, "+" menu | `attachments/files` (saving a copy), component (download, Plugins list), e2e `chat` |
