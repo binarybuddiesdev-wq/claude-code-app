@@ -192,6 +192,104 @@ describe("parseLine", () => {
     ).toEqual({ kind: "unsupported_request", requestId: "r1" });
   });
 
+  describe("a question of Claude's (F36)", () => {
+    const option = (label: string) => ({
+      label,
+      description: `about ${label}`,
+    });
+    const asks = (input: unknown, toolName = "AskUserQuestion") =>
+      parse({
+        type: "control_request",
+        request_id: "r1",
+        request: {
+          subtype: "can_use_tool",
+          tool_name: toolName,
+          input,
+          tool_use_id: "t1",
+        },
+      });
+    const colour = {
+      question: "Which colour?",
+      header: "Colour",
+      multiSelect: false,
+      options: [option("Red"), option("Blue")],
+    };
+
+    it("reads the questions and their options", () => {
+      expect(
+        asks({
+          questions: [
+            colour,
+            {
+              question: "Which fruit?",
+              multiSelect: true,
+              options: [{ label: "Fig" }],
+            },
+          ],
+        }),
+      ).toMatchObject({
+        questions: [
+          {
+            question: "Which colour?",
+            isMultiple: false,
+            options: [option("Red"), option("Blue")],
+          },
+          {
+            question: "Which fruit?",
+            isMultiple: true,
+            options: [{ label: "Fig", description: "" }],
+          },
+        ],
+      });
+    });
+
+    it.each([
+      ["no list", {}],
+      ["an empty list", { questions: [] }],
+      ["a question with no options", { questions: [{ question: "a" }] }],
+      ["the same question twice", { questions: [colour, colour] }],
+      [
+        "the same option twice",
+        { questions: [{ ...colour, options: [option("a"), option("a")] }] },
+      ],
+      [
+        "a question too long to answer",
+        { questions: [{ ...colour, question: "a".repeat(4001) }] },
+      ],
+      [
+        "options too long to send together",
+        {
+          questions: [
+            {
+              ...colour,
+              options: [option("a".repeat(3000)), option("b".repeat(3000))],
+            },
+          ],
+        },
+      ],
+      [
+        "more options than letters",
+        {
+          questions: [
+            {
+              ...colour,
+              options: Array.from({ length: 26 }, (_, i) => option(String(i))),
+            },
+          ],
+        },
+      ],
+    ])("leaves %s to the plain card", (_name, input) => {
+      expect(asks(input)).toMatchObject({ kind: "approval_request" });
+      expect(asks(input)).not.toHaveProperty("questions");
+    });
+
+    it("reads none from another tool", () => {
+      expect(asks({ questions: [colour] }, "mcp__a__ask")).not.toHaveProperty(
+        "questions",
+      );
+    });
+  });
+
   it("reads a successful result", () => {
     expect(
       parse({

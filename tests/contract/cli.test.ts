@@ -268,6 +268,29 @@ describe("claude.exe contract", () => {
     expect(transcript(main.sessionId)).toBe(before);
   });
 
+  it("asks a question and takes the answer (F36)", async () => {
+    const asking = chat();
+
+    const events = await asking.turn(
+      "Use the AskUserQuestion tool to ask whether I prefer Red or Blue. Then reply with my choice.",
+      (event) => {
+        if (event.kind !== "approval_request") return;
+        const [first] = event.questions ?? [];
+        if (first === undefined) return;
+        asking.session.answerApproval(event.requestId, {
+          behavior: "answer",
+          answers: { [first.question]: "Blue" },
+        });
+      },
+    );
+
+    const results = events.flatMap((event) =>
+      event.kind === "tool_result" && !event.isError ? [event.content] : [],
+    );
+    expect(results.join()).toContain("Blue");
+    await asking.session.dispose();
+  });
+
   it("reports a session it cannot resume", async () => {
     const lost = chat({ isResume: true });
 

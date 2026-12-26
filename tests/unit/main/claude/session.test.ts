@@ -977,3 +977,76 @@ describe("project instructions (F19)", () => {
     expect(written.at(-1)).toContain("hello");
   });
 });
+
+describe("answering a question (F36, S23, S25)", () => {
+  const input = {
+    questions: [{ question: "Which colour?", options: [{ label: "Red" }] }],
+  };
+  function questioned() {
+    const context = running();
+    context.cli().say({
+      type: "control_request",
+      request_id: "q1",
+      request: {
+        subtype: "can_use_tool",
+        tool_name: "AskUserQuestion",
+        input,
+        tool_use_id: "t1",
+      },
+    });
+    return context;
+  }
+  const answers = { "Which colour?": "Red" };
+
+  it("reports the questions with the request", () => {
+    expect(questioned().events).toContainEqual(
+      expect.objectContaining({
+        kind: "approval_request",
+        questions: [expect.objectContaining({ question: "Which colour?" })],
+      }),
+    );
+  });
+
+  it("sends the input unchanged with the answers added, and records them", () => {
+    const { session, cli, events } = questioned();
+
+    expect(
+      session.answerApproval("q1", { behavior: "answer", answers }).ok,
+    ).toBe(true);
+
+    expect(JSON.parse(cli().written.at(-1) ?? "")).toMatchObject({
+      response: {
+        response: { behavior: "allow", updatedInput: { ...input, answers } },
+      },
+    });
+    expect(events).toContainEqual({
+      kind: "approval_answer",
+      requestId: "q1",
+      decision: "allow",
+      answers,
+    });
+  });
+
+  it("refuses an answer to a question that was not asked", () => {
+    const { session, cli } = questioned();
+    const before = cli().written.length;
+
+    const sent = session.answerApproval("q1", {
+      behavior: "answer",
+      answers: { "Delete everything?": "Yes" },
+    });
+
+    expect(sent.ok).toBe(false);
+    expect(cli().written).toHaveLength(before);
+  });
+
+  it("refuses answers for a request that asks nothing", () => {
+    const { session, cli } = asking();
+    const before = cli().written.length;
+
+    expect(
+      session.answerApproval("r1", { behavior: "answer", answers }).ok,
+    ).toBe(false);
+    expect(cli().written).toHaveLength(before);
+  });
+});

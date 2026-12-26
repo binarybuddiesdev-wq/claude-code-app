@@ -178,7 +178,11 @@ export function MessageList(props: {
             toBottom();
           }}
         >
-          {props.status === "waiting_approval" && "Waiting for your approval"}
+          {props.status === "waiting_approval" &&
+            (oldestOpen?.kind === "approval" &&
+            oldestOpen.questions !== undefined
+              ? "Waiting for your answer"
+              : "Waiting for your approval")}
           <Icon name="arrowDown" />
         </button>
       )}

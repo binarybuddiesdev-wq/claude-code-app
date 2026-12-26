@@ -36,6 +36,10 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   record made on send (S33); and "Edit sidebar" (F33) is built. The task-list panel is
   blocked: see `docs/NEXT.md`.
 
+- Claude's questions can be answered (F36): a card like the desktop app's (captures
+  `chat/question-*`). Seen in both themes with the scripted CLI; the answer reaching Claude is
+  proven by a contract test. Not yet seen: the card driven by the real CLI in the window.
+
 ## Next
 
 `docs/NEXT.md`, from the top. The owner asked for work to go on without them.

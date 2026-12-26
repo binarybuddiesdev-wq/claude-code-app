@@ -70,6 +70,9 @@ The mode button under the message box decides what Claude may do without asking.
 
 The app starts in Auto. A request is answered only by clicking its card.
 
+Claude can also ask you a question, in any mode. Pick from the choices or write your own
+under "Something else", then click Send. Skip leaves a question unanswered.
+
 ## Settings
 
 Ctrl+, or Settings in the menu at the bottom of the sidebar: theme, default model, default mode, where Claude Code

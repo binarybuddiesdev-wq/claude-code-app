@@ -4,6 +4,7 @@ import { memo, useDeferredValue } from "react";
 import type { Item } from "../../stores/apply-event";
 import { CopyButton, type Copy } from "../../ui/CopyButton";
 import { ApprovalCard } from "../approvals/ApprovalCard";
+import { QuestionCard } from "../approvals/QuestionCard";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import { Icon } from "../../ui/icons";
 import { SentFiles, type SentFileActions } from "./SentFiles";
@@ -107,7 +108,15 @@ export const Message = memo(function Message(props: {
     case "tool":
       return <ActivityStep item={item} isOpen={props.isOpen} />;
     case "approval":
-      return (
+      // A denied question says so like any other request.
+      return item.questions !== undefined && item.decision !== "deny" ? (
+        <QuestionCard
+          item={item}
+          questions={item.questions}
+          isActive={props.isActive}
+          onAnswer={props.onAnswer}
+        />
+      ) : (
         <ApprovalCard
           item={item}
           isActive={props.isActive}

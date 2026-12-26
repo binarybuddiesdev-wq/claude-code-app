@@ -1,7 +1,8 @@
 /**
  * The stand-in for claude.exe in the end-to-end build only (07 §8). What the message
  * contains picks the script: "slow" never finishes until stopped, "approve" asks for
- * permission, "steps" runs a tool; anything else gets the sample reply.
+ * permission, "question" asks two questions, "steps" runs a tool; anything else gets the
+ * sample reply.
  */
 import type { ExitInfo, TransportFactory } from "../../src/main/ports";
 
@@ -25,6 +26,27 @@ export const SAMPLE_REPLY = [
   "![remote](https://example.com/pixel.png)",
   "[site](https://example.com/) [file](file:///C:/Windows/win.ini)",
 ].join("\n");
+
+const option = (label: string, description: string) => ({ label, description });
+const QUESTIONS = [
+  {
+    question: "Which color do you like?",
+    multiSelect: false,
+    options: [
+      option("Red", "Warm, bold and energetic"),
+      option("Green", "Fresh, natural and calming"),
+      option("Blue", "Cool, clear and peaceful"),
+    ],
+  },
+  {
+    question: "Which fruits do you like?",
+    multiSelect: true,
+    options: [
+      option("Apple", "Crisp, with a sweet to tart flavor"),
+      option("Pear", "Soft, juicy and mildly sweet"),
+    ],
+  },
+];
 
 const model = (value: string, displayName: string) => ({
   value,
@@ -152,6 +174,17 @@ export const scriptedTransports: TransportFactory = () => {
             tool_name: "Write",
             tool_use_id: "t1",
             input: { file_path: "C:\\notes.txt", content: "hello" },
+          },
+        });
+      } else if (line.includes("question")) {
+        say({
+          type: "control_request",
+          request_id: "q1",
+          request: {
+            subtype: "can_use_tool",
+            tool_name: "AskUserQuestion",
+            tool_use_id: "t3",
+            input: { questions: QUESTIONS },
           },
         });
       } else {

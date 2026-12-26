@@ -125,7 +125,7 @@ Requests (renderer → main):
 | `effort.get()` / `effort.set(effort, chatId)` | As the model (F10) |
 | `model.get()` / `model.set(model, chatId)` | The model (F10): the shown chat and new chats, kept in `settings.json` |
 | `approvals.currentFile(chatId, requestId)` | The file of a pending Write or Edit, for the diff; main picks the path |
-| `approvals.answer(chatId, requestId, decision)` | `allow`, `allowAlways` or `deny` + reason |
+| `approvals.answer(chatId, requestId, decision)` | `allow`, `allowAlways`, `deny` + reason, or `answer` + the answers to a question |
 | `attachments.pick()` | Native multi-file dialog; adds each file |
 | `attachments.addFile(file)` | A dropped or pasted file; the preload sends its path, or its bytes when it has none |
 | `attachments.preview(attachmentId, chatId?)` | What a file looks like (F7); a document comes as bytes. With `chatId`, a sent file, read from that chat's folder |
@@ -182,8 +182,8 @@ forms are stored.
 | `thinking` | yes | text |
 | `tool_call` | yes | tool use id, tool name, input |
 | `tool_result` | yes | tool use id, content, isError, denied |
-| `approval_request` | yes | request id, tool use id, tool name, input, canAlwaysAllow |
-| `approval_answer` | yes | request id, decision, reason |
+| `approval_request` | yes | request id, tool use id, tool name, input, canAlwaysAllow, `questions` when Claude asks (F36) |
+| `approval_answer` | yes | request id, decision, reason, answers |
 | `mode_changed` | no | the chat's new mode, after "Always allow" on an edit |
 | `turn_end` | yes | outcome: `done`, `stopped`, `error`; error text |
 | `status` | no | `starting`, `thinking`, `responding`, `waiting_approval`, `idle` |

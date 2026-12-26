@@ -257,6 +257,22 @@ short (8.3) path makes every file look outside it, so the app must pass long pat
 Because the CLI otherwise restores the mode from before Plan, the Allow reply carries
 `updatedPermissions: [{"type":"setMode","mode":"default","destination":"session"}]`.
 
+**Questions (Tested, 2.1.358, 2026-12-26):** Claude asks with `can_use_tool` for
+`AskUserQuestion`, in `manual`, `auto`, `acceptEdits` and `plan` alike; the request also has
+`requires_user_interaction: true`, which the app does not read.
+
+```json
+{"questions":[{"question":"Which colour?","header":"Colour","multiSelect":false,
+  "options":[{"label":"Red","description":"Choose red"},{"label":"Blue","description":"Choose blue"}]}]}
+```
+
+The answer is an ordinary allow whose `updatedInput` is that input with `answers` added,
+from each question's text to the answer:
+`"answers":{"Which colour?":"Blue","Which fruits?":"Apple, Fig"}`. Words of the user's own
+are accepted in place of a label, and several choices are one comma-joined string. The tool
+result then quotes each pair. Allowed without `answers`, the result is "The user did not
+answer the questions."; denied, it is the deny text.
+
 ## 8. Errors and exits
 
 | Signal | Meaning | App behaviour |

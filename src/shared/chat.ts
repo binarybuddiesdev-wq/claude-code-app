@@ -56,7 +56,24 @@ export interface Catalog {
   }[];
 }
 
+/** A question Claude asks, with the choices it offers (F36). */
+export const QuestionSchema = z.object({
+  question: z.string(),
+  isMultiple: z.boolean(),
+  options: z
+    .array(z.object({ label: z.string(), description: z.string() }))
+    .readonly(),
+});
+export type Question = z.infer<typeof QuestionSchema>;
+
+/** By question text. Several choices of one question are joined with a comma. */
+const AnswersSchema = z.record(z.string().max(4000), z.string().max(8000));
+export type Answers = z.infer<typeof AnswersSchema>;
+
 export const ApprovalDecisionSchema = z.discriminatedUnion("behavior", [
+  z
+    .object({ behavior: z.literal("answer"), answers: AnswersSchema })
+    .readonly(),
   z.object({ behavior: z.literal("allow") }).readonly(),
   z.object({ behavior: z.literal("allowAlways") }).readonly(),
   z
@@ -148,12 +165,15 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
     toolName: z.string(),
     input: ToolInputSchema,
     canAlwaysAllow: z.boolean(),
+    /** Set when Claude asks rather than wants to act. */
+    questions: z.array(QuestionSchema).readonly().optional(),
   }),
   z.object({
     kind: z.literal("approval_answer"),
     requestId: z.string(),
     decision: z.enum(["allow", "deny"]),
     reason: z.string().optional(),
+    answers: AnswersSchema.optional(),
   }),
   z.object({ kind: z.literal("mode_changed"), mode: PermissionModeSchema }),
   z.object({

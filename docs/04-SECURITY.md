@@ -113,18 +113,19 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 
 - **S23 MUST** Default is deny. An approval is sent to the CLI as `allow` only as the
   direct result of the user clicking Allow once or Always allow on the card for that
-  request id. A timeout, a closed window, a renderer crash, a deleted chat or app quit
+  request id, or Send or Skip on its question card (F36). A timeout, a closed window, a renderer crash, a deleted chat or app quit
   all result in deny.
 - **S24 MUST** Main accepts an answer only for a request id currently pending for that
   chat, and only once.
-- **S25 MUST** The card shows what will actually happen: the complete command, the full
+- **S25 MUST** What was asked goes back to the CLI unchanged; a question card adds only the
+  answers, each to a question of that request. The card shows what will actually happen: the complete command, the full
   absolute path, the whole diff. Nothing is truncated without a visible "Show all"
   control, and control characters and bidirectional-override characters in commands and
   paths are shown as visible escapes.
   The current file is read only for a pending request and only inside the chat's
   folder: no link on the way, no second hard link, no network path, never Claude's
   credentials file.
-- **S26 MUST** No approval button has default focus, Enter and Space do not allow, and
+- **S26 MUST** No approval button, nor a question's Send, has default focus, Enter and Space do not allow or send, and
   the buttons are disabled for 500 ms after the card appears so a stray click or
   keystroke cannot approve.
 - **S27 MUST** "Always allow in this chat" lasts for that chat's lifetime only, is never

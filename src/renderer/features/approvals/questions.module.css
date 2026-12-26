@@ -1,0 +1,190 @@
+.card,
+.record {
+  width: min(480px, calc(100% - 24px));
+  margin: 0 12px;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius-md);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 8px 8px;
+  background: var(--bg-input);
+}
+
+/* It takes focus so that no button has it; it is not a control to ring. */
+.card:focus-visible {
+  outline: 0;
+  border-color: var(--border);
+}
+
+.title {
+  padding: 0 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.option:hover:not(:disabled),
+.option[aria-pressed="true"] {
+  background: var(--bg-active);
+}
+
+.letter,
+.box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.letter {
+  width: 28px;
+  height: 28px;
+  background: var(--bg-button);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.box {
+  width: 18px;
+  height: 18px;
+  margin: 0 5px;
+  border: 1px solid var(--text-muted);
+}
+
+.option[aria-checked="true"] .box,
+.box[data-checked="true"] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--bg-app);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.about {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.ownRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+  border-radius: var(--radius-md);
+}
+
+.ownRow:focus-within {
+  background: var(--bg-active);
+}
+
+.own {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+
+/* The row around it shows where the keyboard is. */
+.own:focus-visible {
+  outline: 0;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spring {
+  flex: 1;
+}
+
+.footer button {
+  min-width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.footer .skip {
+  padding: 0 12px;
+  color: var(--text);
+}
+
+.footer button:hover:not(:disabled) {
+  background: var(--bg-active);
+}
+
+.footer .send {
+  padding: 0 12px;
+  background: var(--text);
+  color: var(--bg-app);
+}
+
+.footer .send:hover:not(:disabled) {
+  background: var(--text);
+  filter: brightness(0.9);
+}
+
+.record {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.record dt {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.record dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

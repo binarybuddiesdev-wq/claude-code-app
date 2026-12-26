@@ -15,17 +15,32 @@ const FOLDED_FROM = 2;
 const isStep = (item: Item): item is Step =>
   item.kind === "tool" || item.kind === "thinking";
 
-/** An answered request whose step is shown says nothing the step does not. */
+/**
+ * An answered request whose step is shown says nothing the step does not. A question is
+ * the other way round: its card says more than the step, unless it was denied.
+ */
 export function withoutAnswered(items: readonly Item[]): readonly Item[] {
   const calls = new Set(
     items.flatMap((item) => (item.kind === "tool" ? [item.toolUseId] : [])),
   );
-  return items.filter(
-    (item) =>
-      item.kind !== "approval" ||
-      item.decision === undefined ||
-      !calls.has(item.toolUseId),
+  const asked = new Set(
+    items.flatMap((item) =>
+      item.kind === "approval" &&
+      item.questions !== undefined &&
+      item.decision !== "deny"
+        ? [item.toolUseId]
+        : [],
+    ),
   );
+  return items.filter((item) => {
+    if (item.kind === "tool") return !asked.has(item.toolUseId);
+    if (item.kind !== "approval") return true;
+    return (
+      item.decision === undefined ||
+      item.answers !== undefined ||
+      !calls.has(item.toolUseId)
+    );
+  });
 }
 
 /** Folds each run of steps that Claude has moved on from (F3). */
@@ -46,7 +61,7 @@ export function blocksOf(items: readonly Item[]): readonly Block[] {
       continue;
     }
     // A request belongs to the steps before it, which stay in view with it.
-    end(item.kind !== "approval");
+    end(item.kind !== "approval" || item.decision !== undefined);
     blocks.push({ id: item.id, item });
   }
   end(false);

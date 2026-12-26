@@ -373,6 +373,7 @@ export class FakeApi implements Api {
           requestId,
           decision.behavior,
           ...("reason" in decision ? [decision.reason] : []),
+          ...("answers" in decision ? [JSON.stringify(decision.answers)] : []),
         ].join(" "),
         ok(undefined),
       ),

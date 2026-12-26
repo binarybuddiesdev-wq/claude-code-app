@@ -13,6 +13,7 @@ import {
   type EffortLevel,
   type ModelChoice,
   type PermissionMode,
+  type Question,
 } from "../../shared/chat";
 import type { OutgoingMessage } from "../ports";
 import type { PermissionUpdate } from "./always-allow";
@@ -37,6 +38,7 @@ export type CliMessage =
       readonly toolName: string;
       readonly input: Readonly<Record<string, unknown>>;
       readonly suggestions: readonly unknown[];
+      readonly questions?: readonly Question[];
     }
   | { readonly kind: "unsupported_request"; readonly requestId: string }
   | { readonly kind: "control_error"; readonly text: string }
@@ -134,6 +136,53 @@ const CanUseTool = z.object({
   input: z.record(z.string(), z.unknown()),
   permission_suggestions: z.array(z.unknown()).optional(),
 });
+const distinct = (values: readonly string[]) =>
+  new Set(values).size === values.length;
+// Answers go back by question text, so a repeated one cannot be answered. The sizes keep
+// any answer within what the window may send back, and each option within the letters.
+const MAX_OPTIONS = 25;
+const MAX_LABELS = 5000;
+const Questions = z.object({
+  questions: z
+    .array(
+      z.object({
+        question: z.string().min(1).max(4000),
+        multiSelect: z.boolean().default(false),
+        options: z
+          .array(
+            z.object({
+              label: z.string().min(1),
+              description: z.string().default(""),
+            }),
+          )
+          .min(1)
+          .max(MAX_OPTIONS)
+          .refine((options) => distinct(options.map((each) => each.label)))
+          .refine(
+            (options) =>
+              options.map((each) => each.label).join(", ").length <= MAX_LABELS,
+          ),
+      }),
+    )
+    .min(1)
+    .refine((asked) => distinct(asked.map((each) => each.question))),
+});
+
+/** Undefined for any other tool, and for input the question card cannot show. */
+function questionsOf(
+  toolName: string,
+  input: unknown,
+): readonly Question[] | undefined {
+  if (toolName !== "AskUserQuestion") return undefined;
+  return Questions.safeParse(input).data?.questions.map(
+    ({ question, multiSelect, options }) => ({
+      question,
+      isMultiple: multiSelect,
+      options,
+    }),
+  );
+}
+
 const ControlResponse = z.object({
   response: z.object({
     subtype: z.string(),
@@ -357,6 +406,7 @@ function parseControlRequest(json: unknown): CliMessage | undefined {
   const ask = CanUseTool.safeParse(parsed.data.request);
   // Anything not understood is refused rather than ignored: the CLI waits for an answer.
   if (!ask.success) return { kind: "unsupported_request", requestId };
+  const questions = questionsOf(ask.data.tool_name, ask.data.input);
   return {
     kind: "approval_request",
     requestId,
@@ -364,6 +414,7 @@ function parseControlRequest(json: unknown): CliMessage | undefined {
     toolName: ask.data.tool_name,
     input: ask.data.input,
     suggestions: ask.data.permission_suggestions ?? [],
+    ...(questions === undefined ? {} : { questions }),
   };
 }
 

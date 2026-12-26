@@ -1437,6 +1437,167 @@ describe("no connection (F3)", () => {
   });
 });
 
+describe("a question of Claude's (F36, S23, S26)", () => {
+  const option = (label: string) => ({ label, description: `about ${label}` });
+  const colour = {
+    question: "Which colour?",
+    isMultiple: false,
+    options: [option("Red"), option("Blue")],
+  };
+  const fruit = {
+    question: "Which fruit?",
+    isMultiple: true,
+    options: [option("Apple"), option("Fig")],
+  };
+  const sent = (api: FakeApi) =>
+    api.calls.filter((call) => call.startsWith("approvals.answer"));
+  const afterDelay = () =>
+    act(() => new Promise((resolve) => setTimeout(resolve, 550)));
+  const card = () => screen.getByRole("group", { name: /^Which/ });
+  const choice = (name: RegExp) => screen.getByRole("button", { name });
+
+  async function asked(...questions: (typeof colour)[]) {
+    const context = await chatting();
+    context.emit(
+      {
+        kind: "tool_call",
+        toolUseId: "t1",
+        toolName: "AskUserQuestion",
+        input: {},
+      },
+      {
+        kind: "approval_request",
+        requestId: "r1",
+        toolUseId: "t1",
+        toolName: "AskUserQuestion",
+        input: {},
+        canAlwaysAllow: false,
+        questions,
+      },
+      { kind: "status", status: "waiting_approval" },
+    );
+    return context;
+  }
+
+  it("shows the question as choices, not as a step or as raw input", async () => {
+    await asked(colour);
+
+    expect(card().textContent).toContain("about Red");
+    expect(screen.queryByRole("button", { name: "Allow once" })).toBeNull();
+    expect(screen.queryByText("AskUserQuestion")).toBeNull();
+  });
+
+  it("can send nothing for 500 ms, and nothing is chosen for the user", async () => {
+    await asked(colour);
+
+    expect(choice(/Red/).hasAttribute("disabled")).toBe(true);
+    await afterDelay();
+    expect(button("Send").disabled).toBe(true);
+    expect(document.activeElement).toBe(card());
+  });
+
+  it("sends the one chosen on a click of Send, never from the keyboard", async () => {
+    const { user, api } = await asked(colour);
+    await afterDelay();
+
+    await user.click(choice(/Blue/));
+    expect(sent(api)).toEqual([]);
+    button("Send").focus();
+    await user.keyboard("{Enter} ");
+    expect(sent(api)).toEqual([]);
+    await user.click(button("Send"));
+
+    expect(sent(api)).toEqual([
+      'approvals.answer r1 answer {"Which colour?":"Blue"}',
+    ]);
+  });
+
+  it("moves on after one choice, and joins several with the user's own words", async () => {
+    const { user, api, emit } = await asked(colour, fruit);
+    await afterDelay();
+
+    await user.click(choice(/Red/));
+    await user.click(screen.getByRole("checkbox", { name: /Fig/ }));
+    await user.click(screen.getByRole("checkbox", { name: /Apple/ }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Something else" }),
+      "Mango{Enter}",
+    );
+    expect(sent(api)).toEqual([]);
+    expect(card().textContent).toContain("3 selected");
+    await user.click(button("Send all"));
+
+    expect(sent(api)).toEqual([
+      'approvals.answer r1 answer {"Which colour?":"Red","Which fruit?":"Apple, Fig, Mango"}',
+    ]);
+    emit({
+      kind: "approval_answer",
+      requestId: "r1",
+      decision: "allow",
+      answers: { "Which colour?": "Red" },
+    });
+    expect(screen.queryByRole("group", { name: /^Which/ })).toBeNull();
+    expect(screen.getByText("Red")).toBeDefined();
+    expect(screen.getByText("Skipped")).toBeDefined();
+  });
+
+  it("leaves a skipped question out of the answer", async () => {
+    const { user, api } = await asked(colour, fruit);
+    await afterDelay();
+
+    await user.click(button("Skip"));
+    await user.click(button("Skip"));
+
+    expect(sent(api)).toEqual(["approvals.answer r1 answer {}"]);
+  });
+
+  it("chooses nothing on the second click of a double click", async () => {
+    const { user } = await asked(colour, fruit);
+    await afterDelay();
+
+    await user.click(choice(/Red/));
+    // The second click of a double click, which lands on the next question.
+    fireEvent.click(screen.getByRole("checkbox", { name: /Fig/ }), {
+      detail: 2,
+    });
+
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box.getAttribute("aria-checked")).toBe("false");
+    }
+  });
+
+  it("skips one question for a double click on Skip", async () => {
+    const { user } = await asked(colour, fruit, {
+      ...colour,
+      question: "Which size?",
+    });
+    await afterDelay();
+
+    await user.dblClick(button("Skip"));
+
+    expect(card().getAttribute("aria-label")).toBe("Which fruit?");
+  });
+
+  it("records a skipped question named like a built-in", async () => {
+    const { emit } = await asked({ ...colour, question: "constructor" });
+
+    emit({
+      kind: "approval_answer",
+      requestId: "r1",
+      decision: "allow",
+      answers: {},
+    });
+
+    expect(screen.getByText("Skipped")).toBeDefined();
+  });
+
+  it("shows text that could mislead as escapes (S25)", async () => {
+    await asked({ ...colour, question: "Which\u202e colour?" });
+
+    expect(card().textContent).toContain("\\u{202E}");
+  });
+});
+
 describe("an approval out of view (05 §5)", () => {
   it("offers a way to it", async () => {
     const { emit } = await chatting();

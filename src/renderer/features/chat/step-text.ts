@@ -75,6 +75,13 @@ const KINDS: Readonly<Record<string, Kind>> = {
     one: "searched the web",
     many: () => "searched the web",
   },
+  AskUserQuestion: {
+    now: "Asking",
+    past: "Asked",
+    field: "question",
+    one: "asked a question",
+    many: (count) => `asked ${String(count)} questions`,
+  },
   Task: agent,
   Agent: agent,
 };

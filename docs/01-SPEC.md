@@ -474,6 +474,23 @@ keeping the two in step; and sending chats back to the terminal.
 - Commands the app carries out itself (F23) are carried out at once.
 - The list is kept in memory only, like unsent text (F2), and goes with a deleted chat.
 
+### F36 · Claude's questions
+When Claude asks a question with choices (`AskUserQuestion`), in any permission mode, a
+question card stands in place of the approval card. The step has no row of its own.
+
+- One question at a time, with "n of m" and arrows when there are several.
+- A single choice shows its options with letters and their descriptions; a multiple choice
+  shows checkboxes and how many are selected. Every question also has "Something else", a
+  box for the user's own words.
+- Choosing a single option moves to the next question. Nothing is sent by choosing.
+- **Skip** leaves the question unanswered. **Send** ("Send all" for several) is on the last
+  one; Skip on the last one sends what was answered before.
+- Nothing is chosen or focused by default, the card can do nothing for half a second, and
+  sending takes a mouse click (S23, S26).
+- Once answered, each question stays in the chat with its answer, or "Skipped". Stop denies
+  the question like any request.
+- Previews that Claude attaches to an option are not shown.
+
 ## 8. Later features (agreed, not in the first release)
 
 `@file` suggestions in the input; a task-list panel; several chats

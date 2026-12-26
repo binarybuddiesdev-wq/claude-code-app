@@ -121,6 +121,7 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | Text turn, deltas, second turn | yes | `interrupt`, `approval-denied` |
 | Image input | yes | none: it is an outgoing message, covered by `protocol` |
 | Approval allow and deny | yes | `approval-denied` |
+| Question and its answer | yes | none: the scripted CLI and `protocol` hold the shape |
 | Interrupt | yes | `interrupt` |
 | Set mode, set model | yes | none: replies are checked live |
 | Resume, lost session | yes | `lost-session` |
@@ -160,5 +161,6 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F26 | `app-commands`, component, e2e `settings` |
 | F32 | `services/section-service` (order, taken names, limit, damaged file), `arrange`, `data-service`, channels, component (menu, dialog, rename, delete, focus), e2e `sidebar` (kept on disk, long name, whole menu in a low window), e2e `windows` (made in a chat's own window) |
 | F33 | component (hide, More menu, open page, Done and Escape), e2e `sidebar` (every page hidden, still reached, kept after a reload) |
+| F36 | `claude/protocol` (questions read, unusable input left to the plain card), `claude/session` (answers added, unasked question refused), component (delay, mouse only, several questions, skip, escapes), e2e `questions`, contract (the answer reaches Claude) |
 | S46 | none yet: Phase 8b |
 | F34 | contract (a copy is continued, the first session is unchanged); the rest not yet: Phase 8b |

@@ -28,7 +28,7 @@ is in `docs/RELEASING.md`.
 
 ### Needed for 1.0
 
-1. Claude's questions with choices can be answered (section 1).
+1. Claude's questions with choices can be answered: done, not yet tried by the owner.
 2. Import terminal sessions (section 2).
 3. Check for updates (section 7), or nobody on 1.0 hears of 1.1.
 4. Faults a new user would meet (section 3): Electron's default keys, dialogs behind the
@@ -42,10 +42,8 @@ is in `docs/RELEASING.md`.
 
 ## 1. Chat, first
 
-**Do this one before the rest.** Claude's own questions cannot be answered. The app has no
-handling for the `AskUserQuestion` tool: by the code it shows as a card of raw JSON and
-"Allow once" sends no answer. Observe it with a contract test, then show the choices.
-
+Claude's questions can be answered (F36). Left: the previews an option can carry are not
+shown, and the desktop app's dictation button in "Something else" is part of section 8.
 
 1. **Attached files, what is left.** PDF pages have
    no text selection or search. Slide charts show no category labels. The "+" menu's

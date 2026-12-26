@@ -12,7 +12,9 @@ export function notify(
     event.kind === "turn_end" && wanted.isNotifyingReplies
       ? "Claude has replied"
       : event.kind === "approval_request" && wanted.isNotifyingApprovals
-        ? "Claude is waiting for your approval"
+        ? event.questions === undefined
+          ? "Claude is waiting for your approval"
+          : "Claude has a question for you"
         : undefined;
   if (body === undefined || window.isFocused()) return;
   const note = new Notification({ title: "Claude Code App", body });

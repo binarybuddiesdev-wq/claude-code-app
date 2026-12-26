@@ -1,4 +1,5 @@
 import type {
+  Answers,
   ApprovalDecision,
   Catalog,
   ChatEvent,
@@ -45,6 +46,15 @@ const DENIED_SAYING = `${DENIED} To say what to do instead, the user wrote:\n`;
 /** 2.1.355 also reports this in `result`; older versions only on stderr. */
 const LOST_SESSION = /No conversation found with session ID/;
 const STDERR_LIMIT = 4000;
+
+/** Every answer must be to a question of this request (S24). */
+function answersAll(ask: Ask, answers: Answers): boolean {
+  const asked = new Set(ask.questions?.map((each) => each.question));
+  return (
+    ask.questions !== undefined &&
+    Object.keys(answers).every((question) => asked.has(question))
+  );
+}
 
 /** The conversation state machine of 02-ARCHITECTURE §7. */
 export class Session implements ChatSession {
@@ -179,6 +189,9 @@ export class Session implements ChatSession {
       sessionUpdates(ask.toolName, ask.input, ask.suggestions).length === 0
     ) {
       return err("NOT_FOUND", "Always allow is not offered for this request");
+    }
+    if (decision.behavior === "answer" && !answersAll(ask, decision.answers)) {
+      return err("NOT_FOUND", "That question was not asked");
     }
     this.answer(ask, decision);
     if (this.pending.size === 0) {
@@ -329,7 +342,7 @@ export class Session implements ChatSession {
   private ask(request: Ask): void {
     this.pending.set(request.requestId, request);
     this.state = "waiting_approval";
-    const { requestId, toolUseId, toolName, input } = request;
+    const { requestId, toolUseId, toolName, input, questions } = request;
     // Before the request goes out, so an immediate answer is not overwritten.
     this.setStatus("waiting_approval");
     this.emit({
@@ -340,6 +353,7 @@ export class Session implements ChatSession {
       input,
       canAlwaysAllow:
         sessionUpdates(toolName, input, request.suggestions).length > 0,
+      ...(questions === undefined ? {} : { questions }),
     });
   }
 
@@ -353,8 +367,18 @@ export class Session implements ChatSession {
           : decision.behavior === "allowAlways"
             ? sessionUpdates(ask.toolName, ask.input, ask.suggestions)
             : [];
-      this.transport?.write(allowLine(requestId, input, updates));
-      this.emit({ kind: "approval_answer", requestId, decision: "allow" });
+      const answers =
+        decision.behavior === "answer" ? { answers: decision.answers } : {};
+      // What was asked goes back as it came; only the answers are added (S25).
+      this.transport?.write(
+        allowLine(requestId, { ...input, ...answers }, updates),
+      );
+      this.emit({
+        kind: "approval_answer",
+        requestId,
+        decision: "allow",
+        ...answers,
+      });
       for (const update of updates) {
         if (update.type !== "setMode") continue;
         // Kept, so a restarted process is in the mode the chat now shows.

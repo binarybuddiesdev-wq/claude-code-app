@@ -1,7 +1,9 @@
 import type {
+  Answers,
   Attachment,
   ChatEvent,
   ChatStatus,
+  Question,
   Retry,
   Scripts,
 } from "../../shared/chat";
@@ -50,6 +52,9 @@ export type Item = { readonly id: number } & (
       readonly input: Readonly<Record<string, unknown>>;
       readonly canAlwaysAllow: boolean;
       readonly decision?: "allow" | "deny";
+      /** Set when Claude asks rather than wants to act (F36). */
+      readonly questions?: readonly Question[];
+      readonly answers?: Answers;
     }
 );
 
@@ -177,13 +182,22 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
         toolName: event.toolName,
         input: event.input,
         canAlwaysAllow: event.canAlwaysAllow,
+        ...(event.questions === undefined
+          ? {}
+          : { questions: event.questions }),
       });
     case "approval_answer":
       return {
         ...view,
         items: view.items.map((item) =>
           item.kind === "approval" && item.requestId === event.requestId
-            ? { ...item, decision: event.decision }
+            ? {
+                ...item,
+                decision: event.decision,
+                ...(event.answers === undefined
+                  ? {}
+                  : { answers: event.answers }),
+              }
             : item,
         ),
       };
