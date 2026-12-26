@@ -7,7 +7,8 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   workers: 1,
-  reporter: "dot",
+  // In CI each failure is also an annotation, readable without signing in to read the log.
+  reporter: process.env["CI"] === undefined ? "dot" : [["dot"], ["github"]],
   // Electron's cold start on Windows takes a few seconds; 30 s leaves room without hiding a hang.
   timeout: 30_000,
   // Assertions wait for UI that is already loaded locally; 5 s is ample and fails fast.
