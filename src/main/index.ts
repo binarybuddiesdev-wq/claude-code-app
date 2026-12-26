@@ -16,6 +16,7 @@ import {
   shell,
   type IpcMainInvokeEvent,
 } from "electron";
+import { slowIpc } from "../../tests/fakes/slow-ipc";
 import { scriptedTransports } from "../../tests/fakes/scripted-transport";
 import type { Theme } from "../shared/chat";
 import { DEFAULT_PREFERENCES, type Preferences } from "../shared/preferences";
@@ -238,7 +239,9 @@ function main(): void {
     ...(devServerOrigin === undefined ? [] : [devServerOrigin]),
   ];
   const handle = createHandle<IpcMainInvokeEvent>({
-    ipc: ipcMain,
+    ipc: __E2E__
+      ? slowIpc(ipcMain, Number(process.env["E2E_IPC_DELAY_MS"] ?? 0))
+      : ipcMain,
     logger,
     isTrustedSender: (event) =>
       appWindows().some((window) =>

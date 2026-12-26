@@ -1,2 +1,3 @@
 #!/bin/sh
-exec node scripts/check-commit.mjs push
+node scripts/check-commit.mjs push || exit 1
+exec node scripts/check-ci-like.mjs

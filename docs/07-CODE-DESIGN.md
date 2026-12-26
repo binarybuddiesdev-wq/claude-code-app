@@ -238,6 +238,10 @@ No state library. One small helper and the stores built on it.
   asserts the packaged build does not contain the fake. The same
   constant fakes `--version`, and the tests' home holds an empty `claude.exe`, so the suite
   runs on a PC without Claude Code, as CI is.
+- **CI-like check before a push.** `scripts/check-ci-like.mjs`, run by the pre-push hook,
+  runs the gate and the end-to-end suite on a fresh clone with no Claude Code on the path
+  and every request answered 300 ms late (the e2e build only), so ignored files, installed
+  programs and this PC's speed cannot hide a failure.
 - **Test first for logic.** Write the failing test before the code for every pure
   module, the session state machine, the services and the reducer.
 - **Coverage.** At least 90% of lines in `main/claude/`, `main/services/`,
