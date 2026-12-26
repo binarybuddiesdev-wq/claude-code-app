@@ -35,7 +35,6 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - Since then: a sent message's files open previews from the chat's copy, checked against a
   record made on send (S33); and "Edit sidebar" (F33) is built. The task-list panel is
   blocked: see `docs/NEXT.md`.
-- Committed locally on 2026-12-26, not pushed.
 
 ## Next
 
