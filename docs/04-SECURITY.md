@@ -242,7 +242,7 @@ These cannot be removed by the app. The owner should know them.
 | A trusted folder that is hostile | Its hooks and settings run as the user | The trust prompt; only trust your own projects |
 | The user's own plugins, hooks and MCP servers | They run inside every chat, as in the terminal | Same exposure as terminal Claude Code |
 | Undocumented CLI protocol | A Claude Code update can change it | Defensive parsing, the contract tests, the fallback in `03` §9 |
-| Unsigned installer | Windows SmartScreen warns; the binary's origin is not provable | Build it locally from this source; do not download builds |
+| Unsigned installer | Windows SmartScreen warns; the binary's origin is not provable | Download only from this repository's releases, or build from source. `SHA256SUMS.txt` comes from the same place as the installer, so it does not prove who made it |
 | Imported terminal sessions (F34) | The app then holds a second copy of what they contain, including any secret typed or read in them, and keeps it after Claude Code deletes its own | Only sessions the user ticks; deleting the chat removes the copy (S40) |
 | Plan visibility | Usage counts against the Claude plan and is visible there; what a plan administrator can see is unchecked | Outside the app's control |
 | Other Windows users or admins of this PC | They can read the profile folder | Windows account security, BitLocker |

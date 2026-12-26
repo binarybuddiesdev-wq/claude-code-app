@@ -382,6 +382,9 @@ Keeping output small:
 - **Project skills:** the skills in `.claude/skills/` are mandatory at the moments
   listed in `CLAUDE.md`. They are short working checklists that point back to these
   documents; the documents stay the source of truth.
+- **CI and releases:** `.github/workflows/ci.yml` runs the gate and the end-to-end suite on
+  every push to `main` and every pull request. `release.yml` builds a draft release from a
+  `v*` tag (`docs/RELEASING.md`). Actions are pinned to a commit.
 - `pnpm gate` = format check + lint + type-check + unit, integration and component
   tests, over the whole repo. It runs once per phase at hand-over (§8.2), not per change.
 - `pnpm check:changed` = the same checks limited to what the change touches (§8.2).

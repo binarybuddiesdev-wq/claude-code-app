@@ -35,6 +35,10 @@ scripts/check-docs.mjs` prints nothing, and `docs/HANDOFF.md` is right for the n
    never to a file. Author addresses must end in `users.noreply.github.com`.
 2. `git push` without `--force` or `--no-verify`; the pre-push hook checks the documents. If it is rejected, stop and tell the owner.
 
+## Publishing a version
+
+Follow `docs/RELEASING.md`: a `v*` tag makes a draft release; only the owner publishes it.
+
 ## Version
 
 Set `version` in `package.json` and move the `CHANGELOG.md` entries under that number in
