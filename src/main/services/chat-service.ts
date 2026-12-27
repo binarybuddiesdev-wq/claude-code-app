@@ -972,9 +972,10 @@ export class ChatService {
     const session = this.deps.manager.acquire(start, start.executable);
     session.onEvent((said) => {
       const event = this.deps.history.stamp(said);
-      const current = this.chats.get(chat.chatId);
+      let current = this.chats.get(chat.chatId);
       if (event.kind === "mode_changed" && current !== undefined) {
-        this.chats.set(chat.chatId, { ...current, mode: event.mode });
+        current = { ...current, mode: event.mode };
+        this.chats.set(chat.chatId, current);
       }
       // Claude Code holds the session from its first line, also when no word of a reply
       // comes: the process may then end at any time. An imported chat is copied again
@@ -985,7 +986,8 @@ export class ChatService {
         current?.forkFrom === undefined &&
         current?.isIncognito !== true;
       if (isHeld && current !== undefined && !current.isResume) {
-        this.chats.set(chat.chatId, { ...current, isResume: true });
+        current = { ...current, isResume: true };
+        this.chats.set(chat.chatId, current);
         if (current.isSaved) {
           this.deps.history.change(chat.chatId, { isHeld: true });
         }

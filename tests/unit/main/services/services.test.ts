@@ -1580,6 +1580,30 @@ describe("ChatService with the real session manager", () => {
       expect(again?.start.isResume).toBe(true);
     });
 
+    it("keeps a stricter mode reported with the session's first line (F5)", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      await context.service.send(chatId, "hi");
+      context.started[0]?.say({
+        type: "system",
+        subtype: "init",
+        permissionMode: "plan",
+      });
+      context.started[0]?.say({
+        type: "system",
+        subtype: "status",
+        permissionMode: "plan",
+      });
+      await context.manager.release(chatId);
+
+      await context.service.send(chatId, "again");
+
+      const again = context.started.find((each) =>
+        each.written.join().includes("again"),
+      );
+      expect(again?.start.mode).toBe("plan");
+    });
+
     it("never resumes an incognito chat stopped before any text (F31)", async () => {
       const context = await setup();
       const made = await context.service.create(null, null, true);
