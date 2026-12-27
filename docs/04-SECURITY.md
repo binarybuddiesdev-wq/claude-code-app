@@ -191,7 +191,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   frame that runs no script, with embedded HTML off and link targets removed, PowerPoint
   slides as DOM that takes no pointer, with outside pictures and media blocked and the
   library's own unpacking limits on and more than 500 slides refused before any is drawn,
-  Excel sheets as text in a table, at most 20 sheets of 500 rows and 50 columns of 1,000 characters each. An Excel
+  Excel sheets as text in a table, at most 20 sheets of 500 rows and 50 columns of 1,000 characters each, 2 million characters
+  in all, and names of 31. An Excel
   file is read in a worker of the app's own, ended after 10 seconds, as the library can be
   made to work, or set memory aside, without end. A download writes the unchanged bytes where the user
   picks in a Windows dialog. The content policy (S3) is not loosened for them.

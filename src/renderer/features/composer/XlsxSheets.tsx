@@ -35,7 +35,8 @@ export function XlsxSheets(props: {
       <div role="tablist" aria-label="Sheets" className={styles["tabs"]}>
         {sheets.map((each, index) => (
           <button
-            key={each.name}
+            // By place: names cut short may be alike.
+            key={index}
             type="button"
             role="tab"
             aria-selected={index === at}

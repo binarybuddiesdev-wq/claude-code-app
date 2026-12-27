@@ -6,6 +6,10 @@ const MAX_ROWS = 500;
 const MAX_COLUMNS = 50;
 // One long text shared by every cell would be hundreds of megabytes to lay out.
 const MAX_CHARACTERS = 1000;
+// Over all sheets, as the cells together are what is copied to the window and laid out.
+const MAX_ALL_CHARACTERS = 2_000_000;
+// Excel's own limit for a sheet's name, which a crafted file need not keep.
+const MAX_NAME = 31;
 
 export interface Sheet {
   readonly name: string;
@@ -33,8 +37,10 @@ export function sheetsOf(bytes: Uint8Array): Sheet[] {
     sheetRows: MAX_ROWS + 1,
     sheets: [...Array(MAX_SHEETS).keys()],
   });
-  return book.SheetNames.slice(0, MAX_SHEETS).map((name) => {
-    const sheet = book.Sheets[name];
+  let left = MAX_ALL_CHARACTERS;
+  return book.SheetNames.slice(0, MAX_SHEETS).map((fullName) => {
+    const sheet = book.Sheets[fullName];
+    const name = fullName.slice(0, MAX_NAME);
     const shown = sheet?.["!ref"];
     if (sheet === undefined || shown === undefined) {
       return { name, rows: [], isCut: false };
@@ -49,16 +55,20 @@ export function sheetsOf(bytes: Uint8Array): Sheet[] {
           textOf(cells[r]?.[c]),
         ),
     );
-    const isLong = whole.some((row) =>
-      row.some((text) => text.length > MAX_CHARACTERS),
-    );
     const rows = whole.map((row) =>
-      row.map((text) => text.slice(0, MAX_CHARACTERS)),
+      row.map((text) => {
+        const kept = text.slice(0, Math.min(MAX_CHARACTERS, left));
+        left -= kept.length;
+        return kept;
+      }),
+    );
+    const isShortened = whole.some((row, r) =>
+      row.some((text, c) => text !== rows[r]?.[c]),
     );
     return {
       name,
       rows,
-      isCut: isLong || last.r + 1 > MAX_ROWS || last.c + 1 > MAX_COLUMNS,
+      isCut: isShortened || last.r + 1 > MAX_ROWS || last.c + 1 > MAX_COLUMNS,
     };
   });
 }

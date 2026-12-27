@@ -66,6 +66,19 @@ describe("an Excel preview (F41, S47)", () => {
     expect(screen.getByText("Only the start is shown.")).not.toBeNull();
   });
 
+  it("holds a whole workbook to a budget of characters, names included", async () => {
+    const long = "y".repeat(1000);
+    const rows = Array.from({ length: 500 }, () => [long, long, long]);
+    const sheets = sheetsOf(
+      await xlsxFile({ ["n".repeat(5000)]: rows, b: rows, c: [["z"]] }),
+    );
+
+    const shown = sheets.flatMap((sheet) => sheet.rows.flat()).join("");
+    expect(shown.length).toBe(2_000_000);
+    expect(sheets.every((sheet) => sheet.name.length <= 31)).toBe(true);
+    expect(sheets.map((sheet) => sheet.isCut)).toEqual([false, true, true]);
+  });
+
   it("reports a file it cannot read", async () => {
     const onFail = vi.fn();
     render(
