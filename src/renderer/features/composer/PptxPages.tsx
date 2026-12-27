@@ -1,5 +1,6 @@
 import type { PptxViewer } from "@aiden0z/pptx-renderer";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { withPlainCategories } from "./chart-labels";
 import styles from "./preview.module.css";
 import type { Zoom } from "./zoom";
 
@@ -53,6 +54,9 @@ export function PptxPages(props: {
           Uint8Array.from(bytes).buffer,
           library.RECOMMENDED_ZIP_LIMITS,
         );
+        for (const [path, xml] of files.charts) {
+          files.charts.set(path, withPlainCategories(xml));
+        }
         const deckFile = library.buildPresentation(files, { lazySlides: true });
         const count = deckFile.slides.length;
         if (count === 0 || count > MAX_SLIDES) throw new Error("slide count");

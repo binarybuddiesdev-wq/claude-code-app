@@ -46,7 +46,7 @@ Claude's questions can be answered (F36). Left: the previews an option can carry
 shown, and the desktop app's dictation button in "Something else" is part of section 8.
 
 1. **Attached files, what is left.** PDF pages have
-   no text selection or search. Slide charts show no category labels. The "+" menu's
+   no text selection or search. The "+" menu's
    connectors have no switches.
 2. **Waiting before and after each message.** Processes are now started ahead (02 §3), so
    the start-up scripts (about 9 s) are waited for only right after opening the app or

@@ -186,7 +186,8 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   no zip64 sizes are taken, and an Excel file holds nothing that another format's reader
   would take first. This parsing also happens without a click, when the panel shows a new
   file (F41). A slide is read once however often it is listed, and at most 200,000
-  characters of slide text are shown. Nothing in it runs or is fetched and no link can be followed:
+  characters of slide text are shown. Grouped chart labels are
+  flattened for at most 10,000 places of 8 levels, 200 characters each. Nothing in it runs or is fetched and no link can be followed:
   PDF pages are drawn on a canvas without WebAssembly or a link layer, Word pages in a
   frame that runs no script, with embedded HTML off and link targets removed, PowerPoint
   slides as DOM that takes no pointer, with outside pictures and media blocked and the
