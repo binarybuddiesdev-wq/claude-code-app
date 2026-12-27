@@ -67,9 +67,14 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   hidden Excel running. PowerPoint (121 s) and Excel (97 s) were timed before that change.
   Not tried: "Open in …" in a real program, the installed app, a PC without Office.
 
-- Version 1.0.0: every 1.0 item in `docs/NEXT.md` is built. All of it is pushed and CI passed
-  on 2026-12-26. Not released: tagging, trying the installer and publishing are the owner's
-  (`RELEASING.md` steps 5 to 9).
+- Added for 1.0 on 2026-12-27 (owner): connector switches (F22), PDF select and search, find
+  in chat (F42), export (F43), chat keys and the shortcut list (F44), files after "@" (F45),
+  unsent files kept with their chat, chat menu icons. Each was tested with the scripted
+  Claude Code and reviewed for security. With the real one: the connector switch request
+  and `@"path"`. Not tried by hand in the running app.
+
+- Version 1.0.0: every 1.0 item in `docs/NEXT.md` is built. Not released: pushing, tagging,
+  trying the installer and publishing wait for the owner (`RELEASING.md` steps 5 to 9).
 
 ## Next
 
@@ -90,6 +95,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - The new chat parts at 200% zoom; the skills offer and tab in the light theme, in a small
   window and by keyboard.
 - The installer in `dist/`: it is older than the current code.
+- Find, export, the new keys and "@" in the installed app; export opened in a markdown viewer.
 
 ## Releases
 

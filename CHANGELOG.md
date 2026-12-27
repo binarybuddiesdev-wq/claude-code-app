@@ -3,7 +3,7 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). No version has been
 released yet.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-27
 
 ### Added
 
@@ -22,48 +22,17 @@ released yet.
 - A PowerPoint chart with grouped categories shows its labels.
 - The installer brings Python with the libraries for these files, so a PC without Python can
   make them.
-
-### Changed
-
-- Every chat is told to save such files in its folder, not to search the drive for a missing
-  library, and to ask before installing one.
-
-### Fixed
-
-- A chat stopped before any reply could fail to continue after sitting idle.
-
-## [1.0.0] - 2026-12-26
-
-### Added
-
 - Each answer ends with the files it changed, with lines added and removed; a row opens the
   differences.
 - Anthropic's skills can be added from the new-chat screen; they are kept up to date once
   a day.
 - The line under the box shows how full the context is and how much of the 5-hour and weekly
   limits is used.
-
-### Changed
-
-- Code and file changes have syntax colours; a change is shown with line numbers, coloured
-  bars and the words that differ, on an approval card inside its file.
-- The approval card matches the desktop app's: a title naming the file, "Add note", "Deny"
-  (at once) and "Allow once", with "Always allow in this chat" behind its chevron.
-- Tool steps have no icons, show lines added and removed, and fold into one box from two
-  steps on. A waiting card has "Needs your input" above it.
-- Claude's replies are in a serif font unless Sans serif is chosen in Settings; headings are
-  small and tables have row lines only.
-
-### Added
-
 - "Check for updates": the app looks, downloads and installs a newer version, each on your
   click. It never checks by itself.
 - Import conversations held with Claude Code in a terminal, to read, search and continue
   them.
 - "Claude is AI and can make mistakes." under the box of a chat.
-- Fixed: Electron's own keys could reload the window; file dialogs could open behind the app;
-  a chat's own window had the same title as the main one; the smallest window scrolled
-  sideways at 200% zoom.
 - Claude's questions can be answered: choices, several choices or your own words, one
   question at a time, and the answers stay in the chat. Before, they showed as raw data and
   Claude heard no answer.
@@ -87,13 +56,18 @@ released yet.
 - One window per chat ("Open in new window") and chat links ("Copy link").
 - Per-user Windows installer.
 
-### Fixed
-
-- With no connection the chat says so and which try it is on, instead of "Starting…".
-- Showing Claude Code's settings opens the file under `CLAUDE_CONFIG_DIR` when that is set.
-
 ### Changed
 
+- Every chat is told to save such files in its folder, not to search the drive for a missing
+  library, and to ask before installing one.
+- Code and file changes have syntax colours; a change is shown with line numbers, coloured
+  bars and the words that differ, on an approval card inside its file.
+- The approval card matches the desktop app's: a title naming the file, "Add note", "Deny"
+  (at once) and "Allow once", with "Always allow in this chat" behind its chevron.
+- Tool steps have no icons, show lines added and removed, and fold into one box from two
+  steps on. A waiting card has "Needs your input" above it.
+- Claude's replies are in a serif font unless Sans serif is chosen in Settings; headings are
+  small and tables have row lines only.
 - Attached files are tiles as in the desktop app: a drawing per file type, the line count or
   size, and one row that scrolls.
 - The first reply comes much sooner: the app starts no other Claude Code process while a
@@ -106,12 +80,12 @@ released yet.
 
 ### Fixed
 
+- A chat stopped before any reply could fail to continue after sitting idle.
+- With no connection the chat says so and which try it is on, instead of "Starting…".
+- Showing Claude Code's settings opens the file under `CLAUDE_CONFIG_DIR` when that is set.
 - Stop works at once while Claude Code is still starting.
 - Claude follows the reason given with Deny instead of taking it for an error.
 - A chat's menu in the sidebar is no longer cut off at the top of the list.
-
-### Security
-
-- A second window shows only its own chat.
-- A removed folder asks for trust again when it is added back.
-- Plugin icons are read only from ordinary local PNG files within size limits.
+- Electron's own keys could reload the window; file dialogs could open behind the app;
+  a chat's own window had the same title as the main one; the smallest window scrolled
+  sideways at 200% zoom.

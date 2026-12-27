@@ -90,6 +90,10 @@ stdin through a queue. stderr is plain text for diagnostics.
 types: `image/png`, `image/jpeg`, `image/gif`, `image/webp`. Size limits are not
 documented; the spec's 5 MB limit is the app's own.
 
+Claude Code reads `@path` and `@"path with spaces"` in the text itself: the file is in the
+reply's context with no tool call and no approval card (Tested 2.1.358, relative to the
+working folder). So the app suggests only names that stay inside the chat's folder (F45).
+
 ### Approval answer (Tested)
 
 Allow:
