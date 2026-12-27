@@ -46,6 +46,10 @@ skill tells you which ones your change is responsible for.
   output, file content or chat file paths.
 - Never call `shell.openPath` on anything that came from chat content.
 
+- What changes the user's files (Undo, S51): copy before, never move, so a failure halfway
+  loses nothing. Take "what Claude wrote" only from a write that succeeded, when it did: a
+  denied call once made a hand edit pass for Claude's. While it runs the chat is busy.
+
 ## 3. Prove it
 
 For each control your change implements or could weaken:
