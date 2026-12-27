@@ -13,6 +13,8 @@ export interface Panel {
   readonly active: string;
   /** Over the chat as well. */
   readonly isWide: boolean;
+  /** A card came to wait: where the panel would cover it, the panel stays back. */
+  readonly isSetAside?: boolean;
 }
 
 export const MAX_TABS = 8;

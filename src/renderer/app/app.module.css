@@ -223,7 +223,12 @@
 
 /* Where the panel covers the chat, nothing behind it takes a click or the keyboard. */
 @media (max-width: 900px) {
-  .split > .chat:has(+ aside) {
+  .split > .chat:has(+ aside:not([data-set-aside])) {
     visibility: hidden;
+  }
+
+  /* A card waits for an answer: the chat shows, and the panel waits instead. */
+  .split > aside[data-set-aside] {
+    display: none;
   }
 }

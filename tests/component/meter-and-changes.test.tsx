@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/renderer/app/App";
 import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
@@ -352,5 +352,78 @@ describe("undo (F49)", () => {
     emit(...edit, { kind: "status", status: "idle" });
 
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+});
+
+describe("a card that waits while the panel is open (F4, F47)", () => {
+  const card: ChatEvent = {
+    kind: "approval_request",
+    requestId: "r1",
+    toolUseId: "t9",
+    toolName: "Bash",
+    input: { command: "dir" },
+    canAlwaysAllow: false,
+  };
+  const panel = () =>
+    screen.getByRole("complementary", { name: "File preview" });
+  const isSetAside = () => panel().hasAttribute("data-set-aside");
+
+  async function open() {
+    const chat = await chatting();
+    chat.emit({ kind: "user_message", text: "go" });
+    await chat.user.click(
+      screen.getByRole("button", { name: "Environment and outputs" }),
+    );
+    return chat;
+  }
+
+  it("sets the panel aside until the card is answered", async () => {
+    const { emit } = await open();
+    expect(isSetAside()).toBe(false);
+
+    emit(card);
+    expect(isSetAside()).toBe(true);
+
+    emit({ kind: "approval_answer", requestId: "r1", decision: "allow" });
+    expect(isSetAside()).toBe(false);
+  });
+
+  it("leaves a panel the user brought back when another card comes", async () => {
+    const { emit, store } = await open();
+    emit(card);
+    act(() => {
+      store.showStepFile("t1", "C:\\work\\notes.txt");
+      store.toggleWide();
+    });
+
+    // Hiding it now would put the first card, already live, under the pointer (S26).
+    emit({ ...card, requestId: "r2", toolUseId: "t10" });
+
+    expect(isSetAside()).toBe(false);
+    expect(store.getState().panel?.isWide).toBe(true);
+  });
+
+  it("shows a hidden panel from the header button, not closes it", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const { emit, user } = await open();
+    emit(card);
+
+    await user.click(
+      screen.getByRole("button", { name: "Environment and outputs" }),
+    );
+
+    expect(isSetAside()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it("brings it back when the user opens something", async () => {
+    const { emit, store } = await open();
+    emit(card);
+
+    act(() => {
+      store.showStepFile("t1", "C:\\work\\notes.txt");
+    });
+
+    expect(isSetAside()).toBe(false);
   });
 });

@@ -222,6 +222,27 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   const plugins = createPluginStore(api);
   const skills = createSkillsStore(api);
   let waiting: ChatEvent[] = [];
+  /** By chat: the cards that wait for an answer, also of chats not on show. */
+  const cards = new Map<string, Set<string>>();
+  /** True when this card is the first to wait in its chat. */
+  function noteCard(chatId: string, event: ChatEvent): boolean {
+    const open = cards.get(chatId) ?? new Set<string>();
+    if (event.kind === "approval_request") {
+      cards.set(chatId, open.add(event.requestId));
+      return open.size === 1;
+    }
+    if (event.kind === "approval_answer") open.delete(event.requestId);
+    const isOver =
+      event.kind === "turn_end" ||
+      (event.kind === "status" && event.status === "idle");
+    if (isOver || open.size === 0) cards.delete(chatId);
+    return false;
+  }
+  /** Set aside for a card, and the window so narrow that this hides it. */
+  const isHidden = (panel: Panel) =>
+    panel.isSetAside === true &&
+    cards.has(panel.chatId) &&
+    window.matchMedia("(max-width: 900px)").matches;
   /** Numbers the queued messages. */
   let queued = 0;
   /** The chat created ahead of the first message, so Claude Code is already starting. */
@@ -415,15 +436,12 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         void setFlag([chatId], "isUnread", true);
       }
     }
-    // A card that waits for an answer is not left behind a full-width panel, also in a
-    // chat that is not on show just now.
+    // A card that waits for an answer is not left behind the panel, also in a chat that
+    // is not on show just now. Opening a tab brings the panel back, and a further card
+    // leaves it: hiding it again would put a live card under the pointer (S26).
     const { panel } = getState();
-    if (
-      event.kind === "approval_request" &&
-      panel?.chatId === chatId &&
-      panel.isWide
-    ) {
-      setState({ panel: { ...panel, isWide: false } });
+    if (noteCard(chatId, event) && panel?.chatId === chatId) {
+      setState({ panel: { ...panel, isWide: false, isSetAside: true } });
     }
     if (chatId !== getState().chatId) return;
     // The newest file shows itself (F41); one that cannot be previewed stays a card.
@@ -1355,7 +1373,9 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     /** The header's button: shows the outputs, or closes them when on show (F48). */
     toggleOutputs: () => {
       const { panel, chatId } = getState();
-      if (panel?.chatId === chatId && panel.active === OUTPUTS_TAB.key) {
+      const isShown =
+        panel?.chatId === chatId && panel.active === OUTPUTS_TAB.key;
+      if (isShown && !isHidden(panel)) {
         setState({ panel: closeTab(panel) });
         return;
       }

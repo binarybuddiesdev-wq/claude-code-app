@@ -20,6 +20,8 @@ export function SidePanel(props: {
   readonly onSelect: (key: string) => void;
   readonly onClose: () => void;
   readonly onToggleWide: () => void;
+  /** A card waits for an answer. */
+  readonly isWaiting: boolean;
 }) {
   const { panel, onClose } = props;
   const tab = panel.tabs.find((each) => each.key === panel.active);
@@ -37,6 +39,9 @@ export function SidePanel(props: {
   return (
     <aside
       aria-label="File preview"
+      data-set-aside={
+        (panel.isSetAside === true && props.isWaiting) || undefined
+      }
       className={`${styles["panel"] ?? ""} ${panel.isWide ? (styles["wide"] ?? "") : ""}`}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;

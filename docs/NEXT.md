@@ -91,7 +91,6 @@ tried: a session over 100 MB.
   Code may also update the source by itself. A skill install is not queued behind a change
   made on the Plugins page, and switching screens can clear a failed install's message.
 
-- A card that waits for an answer is hidden while the panel covers a narrow window.
 - The memory setting is not sent to other windows until they restart.
 - An incognito chat cannot continue once its process has ended (idle for 10 minutes, or the
   limit of three): nothing of it is on disk to resume.

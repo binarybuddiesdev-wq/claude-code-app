@@ -714,13 +714,18 @@ export class ChatService {
       return work({
         cwd: chat.cwd,
         events: loaded.value.events,
-        rewind: (checkpoint, isDryRun) =>
+        rewind: (checkpoint, isDryRun) => {
+          // As it is now, not as it was before the history was read: a mode or setting
+          // chosen meanwhile must be the one its process starts with (S28).
+          const now = this.chats.get(chatId);
           // Quit, deleted or its folder removed meanwhile: nothing starts (S22, S29).
-          this.isQuitting() ||
-          this.deleting.has(chatId) ||
-          this.isWithdrawn(chat)
+          return now === undefined ||
+            this.isQuitting() ||
+            this.deleting.has(chatId) ||
+            this.isWithdrawn(now)
             ? Promise.resolve(err("NOT_FOUND", "There is nothing to undo"))
-            : this.sessionFor(chat).rewind(checkpoint, isDryRun),
+            : this.sessionFor(now).rewind(checkpoint, isDryRun);
+        },
         abandon: () => void this.deps.manager.release(chatId),
         undone: (checkpoint) => {
           const event = { kind: "files_undone" as const, checkpoint };

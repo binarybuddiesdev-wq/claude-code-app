@@ -69,5 +69,19 @@ test("a file Claude wrote opens beside the chat with line numbers (F47)", async 
   await page.screenshot({ path: "test-results/outputs.png" });
   await outputs.click();
   await expect(panel).toHaveCount(0);
+  // A card that comes while the panel is open is not left behind it, however narrow.
+  await outputs.click();
+  await box.fill("approve this");
+  await page.keyboard.press("Enter");
+  const deny = page.getByRole("button", { name: "Deny" });
+  await expect(deny).toBeVisible();
+  await resize([760, 560]);
+  await expect(deny).toBeInViewport();
+  await expect(panel).toBeHidden();
+  await page.screenshot({ path: "test-results/card-over-panel.png" });
+  await deny.click();
+  await expect(panel).toBeVisible();
+  await resize([1200, 800]);
+  await outputs.click();
   await page.getByRole("button", { name: "New", exact: true }).click();
 });

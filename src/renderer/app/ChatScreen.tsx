@@ -315,6 +315,9 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
           onSelect={store.selectTab}
           onClose={store.closeTab}
           onToggleWide={store.toggleWide}
+          isWaiting={items.some(
+            (item) => item.kind === "approval" && item.decision === undefined,
+          )}
         />
       )}
     </div>

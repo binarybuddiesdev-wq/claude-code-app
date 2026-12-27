@@ -1937,6 +1937,22 @@ describe("ChatService with the real session manager", () => {
       ).toBe(false);
     });
 
+    it("starts Undo's process in the mode chosen meanwhile, not the older one", async () => {
+      const { service, manager, started, chatId } = await wrote();
+      await service.setMode("auto");
+      await manager.release(chatId);
+      const before = started.length;
+
+      await service.whileIdle(chatId, async (idle) => {
+        // Chosen after the chat was looked up, with no process to tell.
+        await service.setMode("manual");
+        void idle.rewind("u", true);
+        return ok(undefined);
+      });
+
+      expect(started.slice(before).at(-1)?.start.mode).toBe("manual");
+    });
+
     it("gives an incognito chat no checkpoint", async () => {
       const { own, sink, service, chatId } = await wrote(true);
 
