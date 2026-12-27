@@ -73,7 +73,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   Claude Code and reviewed for security. With the real one: the connector switch request
   and `@"path"`. Not tried by hand in the running app.
 
-- Version 1.1 (owner, 2026-12-27) is on branch `v1.1`, not pushed: "Open in editor" (F46),
+- Version 1.1 (owner, 2026-12-27) is on branch `v1.1`, pushed, not merged: "Open in editor" (F46),
   text files beside the chat (F47), environment and outputs (F48), Undo (F49, S51). `main`
   stays what 1.0.0 is released from until `v1.0.0` is tagged. Not tried by hand: the editor
   buttons (no editor was started) and Undo on a real project.
