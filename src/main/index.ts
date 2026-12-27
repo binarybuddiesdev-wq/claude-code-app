@@ -30,6 +30,8 @@ import { createClaudeLocator } from "./claude/locate";
 import { DefaultSessionManager } from "./claude/manager";
 import { createTransportFactory } from "./claude/transport";
 import { registerChatChannels } from "./ipc/chats";
+import { exportChat } from "./services/chat-export";
+import { suggestedName } from "./attachments/safe-name";
 import { registerFolderChannels } from "./ipc/folders";
 import { createCommandRunner, createInventoryReader } from "./claude/inventory";
 import { createSkillSource } from "./claude/skill-source";
@@ -345,9 +347,24 @@ function main(): void {
     history,
     folders: new FolderService(folders, dialogs),
   });
-  registerChatChannels(handle, chats, history, (chatId) => {
-    chatWindows.open(chatId);
-  });
+  registerChatChannels(
+    handle,
+    chats,
+    history,
+    (chatId) => {
+      chatWindows.open(chatId);
+    },
+    (chatId) =>
+      exportChat(
+        {
+          store: chatStore,
+          dialogs,
+          files: createDataFiles(),
+          nameFor: suggestedName,
+        },
+        chatId,
+      ),
+  );
   const inventory = createInventoryReader({
     locator,
     workspace,

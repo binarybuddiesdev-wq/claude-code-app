@@ -477,12 +477,14 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
 
   async function linkChat(
     chatId: string,
-    action: "copyLink" | "openWindow",
+    action: "copyLink" | "openWindow" | "export",
   ): Promise<void> {
-    const done =
-      action === "copyLink"
-        ? await api.shell.copyText(chatLink(chatId))
-        : await api.chats.openWindow(chatId);
+    const run = {
+      copyLink: () => api.shell.copyText(chatLink(chatId)),
+      openWindow: () => api.chats.openWindow(chatId),
+      export: () => api.chats.export(chatId),
+    };
+    const done = await run[action]();
     if (!done.ok) report(done.error);
   }
 
@@ -1248,7 +1250,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     addKnownFolder,
     removeKnownFolder,
     showClaudeSettings: () => void showClaudeSettings(),
-    linkChat: (chatId: string, action: "copyLink" | "openWindow") =>
+    linkChat: (chatId: string, action: "copyLink" | "openWindow" | "export") =>
       void linkChat(chatId, action),
     renameChat: (chatId: string, title: string) =>
       void renameChat(chatId, title),

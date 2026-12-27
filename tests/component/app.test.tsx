@@ -96,6 +96,35 @@ const reply = (text: string): ChatEvent => ({
   text,
 });
 
+describe("exporting a chat (F43)", () => {
+  it("is asked for from the chat's menu, by its id", async () => {
+    const ID = "33333333-3333-4333-8333-333333333333";
+    const api = new FakeApi();
+    api.saved = [
+      {
+        chatId: ID,
+        title: "One",
+        updatedAt: new Date().toISOString(),
+        isPinned: false,
+        isArchived: false,
+        isUnread: false,
+        sectionId: null,
+        isScheduled: false,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        projectId: null,
+      },
+    ];
+    const { user } = await open(api);
+    await user.click(button("One"));
+    await user.click(button("Chat menu"));
+    await user.click(
+      screen.getByRole("menuitem", { name: "Export as Markdown" }),
+    );
+
+    expect(api.calls).toContain(`chats.export:${ID}`);
+  });
+});
+
 describe("find in chat (F42)", () => {
   const found = async (text: string) => {
     const bar = screen.getByRole("search");

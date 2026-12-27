@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, writeFileSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "@playwright/test";
 import { docxFile, pdfFile, pptxFile, xlsxFile } from "../support/documents";
@@ -102,6 +102,27 @@ test("a web link opens outside the window (S12)", async ({
     )
     .toBe("https://example.com/");
   expect(page.url()).toBe(before);
+});
+
+test("a chat is exported to the file the user picks (F43)", async ({
+  appPage: page,
+  electronApp: app,
+  sandbox,
+}) => {
+  const target = `${sandbox.project}\\exported.md`;
+  // The native save dialog cannot be driven; it answers with this file.
+  await app.evaluate(({ dialog }, filePath) => {
+    dialog.showSaveDialog = () =>
+      Promise.resolve({ canceled: false, filePath });
+  }, target);
+
+  await page.getByRole("button", { name: "Chat menu" }).click();
+  await page.getByRole("menuitem", { name: "Export as Markdown" }).click();
+
+  await expect
+    .poll(() => (existsSync(target) ? readFileSync(target, "utf8") : ""))
+    .toContain("## Claude");
+  unlinkSync(target);
 });
 
 test("code and messages can be copied although S5 denies every permission", async ({

@@ -19,7 +19,7 @@ export function chatMenu(
     readonly move: (projectId: string | null) => void;
     readonly section: (sectionId: string | null) => void;
     readonly newSection: () => void;
-    readonly link: (action: "copyLink" | "openWindow") => void;
+    readonly link: (action: "copyLink" | "openWindow" | "export") => void;
   },
 ) {
   const action = (
@@ -55,6 +55,14 @@ export function chatMenu(
       isAction: true,
       onSelect: () => {
         on.link("copyLink");
+      },
+    },
+    {
+      id: "export",
+      label: "Export as Markdown",
+      isAction: true,
+      onSelect: () => {
+        on.link("export");
       },
     },
   ];

@@ -348,6 +348,8 @@ export class FakeApi implements Api {
       ),
     open: (chatId: string) =>
       this.record(`chats.open ${chatId}`, ok(this.opened)),
+    export: (chatId: string) =>
+      this.record(`chats.export:${chatId}`, ok(undefined)),
     openWindow: (chatId: string) =>
       this.record(`chats.openWindow ${chatId}`, ok(undefined)),
     rename: (chatId: string, title: string) =>

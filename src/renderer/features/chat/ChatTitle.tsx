@@ -18,7 +18,10 @@ export function ChatTitle(props: {
   readonly sectionActions: SectionActions;
   readonly onRename: (chatId: string, title: string) => void;
   readonly onDelete: (chatIds: readonly string[]) => void;
-  readonly onLink: (chatId: string, action: "copyLink" | "openWindow") => void;
+  readonly onLink: (
+    chatId: string,
+    action: "copyLink" | "openWindow" | "export",
+  ) => void;
   readonly onFlag: (
     chatIds: readonly string[],
     flag: ChatFlag,

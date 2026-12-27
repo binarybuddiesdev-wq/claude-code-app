@@ -558,6 +558,13 @@ So that Claude is equipped for a task without the user knowing what a skill is (
   Programs some skills need, such as Python, are not installed by the app: Claude asks.
   Skills also synced from a claude.ai account are then listed twice.
 
+### F43 · Export a chat
+"Export as Markdown" in a chat's menu saves what was said in it, with the names of attached
+files, to a `.md` file the user picks. Steps, thinking and approval cards are left out. So
+that a preview of the file loads nothing (S11), a space is put inside every `<tag` and `![`,
+code blocks included, so HTML in the file reads `< div>`. An
+incognito chat is never saved, so it has no menu (added by the owner, 2026-12-27).
+
 ### F42 · Find in chat
 Ctrl+F opens "Find in chat" over the chat on show: every place the words stand is marked,
 "2 of 5" says where you are, Enter or "Next" goes on, Shift+Enter or "Previous" goes back,

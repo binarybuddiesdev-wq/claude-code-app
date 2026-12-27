@@ -39,6 +39,7 @@ export const CHANNELS = {
   chatsOpen: "chats:open",
   chatsRename: "chats:rename",
   chatsDelete: "chats:delete",
+  chatsExport: "chats:export",
   chatsSetFlag: "chats:set-flag",
   chatsChooseFolder: "chats:choose-folder",
   chatsSetFolder: "chats:set-folder",
@@ -578,6 +579,8 @@ export interface Api {
     open(chatId: string): Promise<Result<OpenedChat>>;
     /** A window of its own for a saved chat; focused if already open. */
     openWindow(chatId: string): Promise<Result<void>>;
+    /** Saves the chat as a markdown file the user picks (F43). */
+    export(chatId: string): Promise<Result<void>>;
     rename(chatId: string, title: string): Promise<Result<void>>;
     delete(chatId: string): Promise<Result<void>>;
     setProject(chatId: string, projectId: string | null): Promise<Result<void>>;

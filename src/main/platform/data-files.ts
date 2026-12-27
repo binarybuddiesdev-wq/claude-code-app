@@ -14,6 +14,14 @@ export function createDataFiles(): DataFiles {
         return err("IO_ERROR", "The export could not be written");
       }
     },
+    async write(path, text) {
+      try {
+        await writeFile(path, text);
+        return ok(undefined);
+      } catch {
+        return err("IO_ERROR", "The export could not be written");
+      }
+    },
     async size(folder) {
       try {
         const entries = await readdir(folder, {

@@ -28,7 +28,7 @@ export function ChatRow(props: {
   readonly onRename: (title: string) => void;
   readonly onDelete: () => void;
   readonly onFlag: (flag: ChatFlag, value: boolean) => void;
-  readonly onLink: (action: "copyLink" | "openWindow") => void;
+  readonly onLink: (action: "copyLink" | "openWindow" | "export") => void;
 }) {
   const { chat, activity } = props;
   const [isRenaming, setRenaming] = useState(false);

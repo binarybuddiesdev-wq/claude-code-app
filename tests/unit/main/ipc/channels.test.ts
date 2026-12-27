@@ -151,6 +151,7 @@ function setup() {
     (chatId) => {
       opened.push(chatId);
     },
+    () => Promise.resolve(ok(undefined)),
   );
   registerThemeChannels(handle, new FakeSettingsStore(), () => {});
   registerShellChannels(handle, shell, "C:\\data", "C:\\claude\\settings.json");
@@ -264,6 +265,7 @@ const CASES: [string, unknown, unknown][] = [
     { chatId: ID, title: "a" },
     { chatId: ID, title: " " },
   ],
+  [CHANNELS.chatsExport, { chatId: ID }, { chatId: ID, path: "C:\\x.md" }],
   [CHANNELS.chatsDelete, { chatId: ID }, { chatId: ".." }],
   [CHANNELS.openExternal, { url: "https://example.com/" }, { url: 1 }],
   [

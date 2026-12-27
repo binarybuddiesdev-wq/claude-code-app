@@ -27,7 +27,7 @@ export function Sidebar(
       readonly onDelete: (chatIds: readonly string[]) => void;
       readonly onLink: (
         chatId: string,
-        action: "copyLink" | "openWindow",
+        action: "copyLink" | "openWindow" | "export",
       ) => void;
       readonly onFlag: (
         chatIds: readonly string[],

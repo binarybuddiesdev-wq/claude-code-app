@@ -115,6 +115,7 @@ const api: Api = {
     search: (query) => call(CHANNELS.chatsSearch, { query }),
     open: (chatId) => call(CHANNELS.chatsOpen, { chatId }),
     openWindow: (chatId) => call(CHANNELS.chatsOpenWindow, { chatId }),
+    export: (chatId) => call(CHANNELS.chatsExport, { chatId }),
     rename: (chatId, title) => call(CHANNELS.chatsRename, { chatId, title }),
     delete: (chatId) => call(CHANNELS.chatsDelete, { chatId }),
     setProject: (chatId, projectId) =>

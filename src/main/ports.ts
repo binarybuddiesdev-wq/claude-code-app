@@ -185,6 +185,8 @@ export interface Dialogs {
 export interface DataFiles {
   /** Writes a new file in a folder the user picked. */
   save(folder: string, name: string, text: string): Promise<Result<void>>;
+  /** Writes the file the user picked in a save dialog, replacing what is there. */
+  write(path: string, text: string): Promise<Result<void>>;
   /** Bytes of every file below `folder`; 0 when there is none. */
   size(folder: string): Promise<Result<number>>;
 }
