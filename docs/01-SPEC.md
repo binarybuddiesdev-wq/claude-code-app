@@ -158,6 +158,8 @@ stays visible, marked as stopped.
   message open the same way, from the chat's own copy.
 - A PDF tile shows its first page and its page count. A PDF, Word or PowerPoint preview
   has a zoom menu and a download button, which saves a copy where the user says.
+- Words in a PDF can be selected and copied, and "Find in document" marks each place a word
+  stands, with Previous and Next (Enter and Shift+Enter).
 
 ### F8 · Chat history
 - The left sidebar lists the app's chats, newest first: pinned ones under "Pinned",

@@ -45,27 +45,25 @@ is in `docs/RELEASING.md`.
 Claude's questions can be answered (F36). Left: the previews an option can carry are not
 shown, and the desktop app's dictation button in "Something else" is part of section 8.
 
-1. **Attached files, what is left.** PDF pages have
-   no text selection or search.
-2. **Waiting before and after each message.** Processes are now started ahead (02 §3), so
+1. **Waiting before and after each message.** Processes are now started ahead (02 §3), so
    the start-up scripts (about 9 s) are waited for only right after opening the app or
    changing folder, or when new chats follow each other faster than that. The closing
    scripts still take 3 to 6 s after each reply. Find which plugins take the time and show
    it, so the user can decide to turn one off. The app must not skip them.
-3. **Steering.** A message written ahead waits for the reply to end. Find out whether Claude
+2. **Steering.** A message written ahead waits for the reply to end. Find out whether Claude
    Code takes one in the middle of its work, with a contract test first.
-4. **Sub-agents.** Only one row is shown for all their work. Show what they are doing.
-5. **Task list.** Show Claude's to-do list while it works. Blocked: Claude Code 2.1.358 run
+3. **Sub-agents.** Only one row is shown for all their work. Show what they are doing.
+4. **Task list.** Show Claude's to-do list while it works. Blocked: Claude Code 2.1.358 run
    as the app runs it offered no task or to-do tool on 2026-12-26 (Sonnet, and Haiku with
    `CLAUDE_CODE_ENABLE_TASKS=1`), so there is nothing to observe. Find how the desktop app
    gets one first.
-6. **`@file` suggestions** in the box, from the chat's folder.
-7. **"Open in editor"** for a file in a step (path checked in main, S13).
-8. **Edit an earlier message**, not only the last. Continuing a session as a copy is proven
+5. **`@file` suggestions** in the box, from the chat's folder.
+6. **"Open in editor"** for a file in a step (path checked in main, S13).
+7. **Edit an earlier message**, not only the last. Continuing a session as a copy is proven
     (03 "Terminal sessions"); needs a design.
-9. **Export a chat** to markdown.
-10. **More than three chats running at once.**
-11. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
+8. **Export a chat** to markdown.
+9. **More than three chats running at once.**
+10. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
     "Always allow" as the main button and "Allow and switch to Auto": each makes allowing
     easier than S26 and S27 permit. A written file reads "Wrote"; the desktop says "Created"
     for a new one, which needs a protocol field.

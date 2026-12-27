@@ -351,6 +351,23 @@ test("a PDF shows its first page and count, and PDF and Word files open as pages
   const pdf = page.getByRole("dialog", { name: "two.pdf" });
   await expect(pdf).toContainText("PDF · 2 pages ·");
   await expect(pdf).toBeInViewport({ ratio: 1 });
+  // Its words can be found and selected (F7).
+  const find = pdf.getByRole("searchbox", { name: "Find in document" });
+  await find.fill("NUMBER");
+  await expect(pdf.getByRole("search")).toContainText("1 of 2");
+  await find.press("Enter");
+  await expect(pdf.getByRole("search")).toContainText("2 of 2");
+  const marked = () =>
+    page.evaluate(() => {
+      const [range] = [...(CSS.highlights.get("pdf-current") ?? [])];
+      return range instanceof Range ? range.toString() : "";
+    });
+  await expect.poll(marked).toBe("number");
+  await pdf.getByText("Page number 2").selectText();
+  expect(await page.evaluate(() => String(window.getSelection()))).toBe(
+    "Page number 2",
+  );
+  await find.fill("");
   const first = pdf.getByRole("img", { name: "Page 1 of 2" });
   // Drawn, not only held open: some pixel of the white page is dark.
   await expect

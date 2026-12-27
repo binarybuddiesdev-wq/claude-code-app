@@ -22,7 +22,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   text on purpose (S25).
 - Attachment tiles and click previews match the desktop app's (captures in
   `docs/reference/screenshots/attachments/`): image, text, PDF, Word and PowerPoint
-  slides, with download. The "+" menu has Upload, Add folder, Plugins (with a Connectors list that switches each one, F22) and Memory. `docs/NEXT.md` item 1 lists what is left.
+  slides, with download. The "+" menu has Upload, Add folder, Plugins (with a Connectors list that switches each one, F22) and Memory. PDF words can be selected and searched, and grouped slide charts show their labels.
 - Git hooks in `.githooks/` now refuse commits and pushes that leave documents behind
   (`CLAUDE.md` rule 15). Code commits also need a security review by a fresh agent and a
   `Security-reviewed:` line (rule 16, `commit-security-review` skill). On a clone that has not run `pnpm install` since, run it once.

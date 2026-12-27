@@ -188,7 +188,9 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   file (F41). A slide is read once however often it is listed, and at most 200,000
   characters of slide text are shown. Grouped chart labels are
   flattened for at most 10,000 places of 8 levels, 200 characters each. Nothing in it runs or is fetched and no link can be followed:
-  PDF pages are drawn on a canvas without WebAssembly or a link layer, Word pages in a
+  PDF pages are drawn on a canvas without WebAssembly or a link layer, their words laid
+  over them as plain text (at most 2 million characters in 200,000 pieces are read for a search, or laid over the
+  pages in view; 1,000 places are marked), Word pages in a
   frame that runs no script, with embedded HTML off and link targets removed, PowerPoint
   slides as DOM that takes no pointer, with outside pictures and media blocked and the
   library's own unpacking limits on and more than 500 slides refused before any is drawn,
