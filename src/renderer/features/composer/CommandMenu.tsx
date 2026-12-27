@@ -22,9 +22,12 @@ export function matching(
   ];
 }
 
-/** F23. The keys are handled by the box, which keeps the focus. */
+/** F23, F45. The keys are handled by the box, which keeps the focus. */
 export function CommandMenu(props: {
   readonly commands: readonly Command[];
+  readonly label: string;
+  /** Shown before each name: "/" for a command. */
+  readonly prefix: string;
   readonly at: number;
   readonly opens: "up" | "down";
   readonly onPick: (name: string) => void;
@@ -35,14 +38,14 @@ export function CommandMenu(props: {
       className={styles[props.opens === "up" ? "commandsUp" : "commandsDown"]}
       id="commands"
       role="listbox"
-      aria-label="Commands"
+      aria-label={props.label}
     >
       {props.commands.slice(from, from + SHOWN).map((command, index) => (
         <button
           key={command.name}
           type="button"
           role="option"
-          id={`command-${command.name}`}
+          id={`command-${String(from + index)}`}
           aria-selected={from + index === props.at}
           // The box must not lose the focus to a click.
           onMouseDown={(event) => {
@@ -52,7 +55,10 @@ export function CommandMenu(props: {
             props.onPick(command.name);
           }}
         >
-          <strong>/{command.name}</strong>
+          <strong>
+            {props.prefix}
+            {command.name}
+          </strong>
           <span>{command.description}</span>
         </button>
       ))}

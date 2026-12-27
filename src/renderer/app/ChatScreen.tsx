@@ -50,6 +50,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   const project = useSelector(store, (state) => state.project);
   const text = useSelector(store, (state) => shownText(state.drafts));
   const edits = useSelector(store, (state) => state.edits);
+  const mentions = useSelector(store, (state) => state.mentions);
   const attachments = useSelector(store, (state) => state.attachments);
   const attachError = useSelector(store, (state) => state.attachError);
   const chatId = useSelector(store, (state) => state.chatId);
@@ -147,6 +148,8 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         commands={catalog.commands ?? reported?.skills ?? NONE}
         sendKey={sendKey}
         onSlash={store.plugins.loadCommands}
+        files={mentions}
+        onMention={store.suggestFiles}
         skills={reported?.skills ?? NONE}
         connectors={
           ofChat?.connectors.length

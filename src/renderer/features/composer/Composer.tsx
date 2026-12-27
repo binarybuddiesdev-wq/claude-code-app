@@ -11,6 +11,9 @@ import { CommandMenu, matching, type Command } from "./CommandMenu";
 import styles from "./composer.module.css";
 import { PlusMenu } from "./PlusMenu";
 
+/** "@" at the start of a word, so an address is left alone. */
+const MENTION = /(?:^|\s)@([^\s@"]{0,100})$/;
+
 export function Composer(props: {
   /** Two rows on the new-chat screen, one row inside a chat. */
   readonly layout: "new" | "reply";
@@ -34,6 +37,9 @@ export function Composer(props: {
   /** Claude Code's commands and skills (F23); empty until asked for. */
   readonly commands: readonly Command[];
   readonly onSlash: () => void;
+  /** Files of the chat's folder that match what follows "@" (F45). */
+  readonly files: readonly string[];
+  readonly onMention: (query: string) => void;
   /** Installed skills, for the "+" menu; asked for when it opens. */
   readonly skills: readonly Command[];
   /** The "+" menu was opened. */
@@ -66,13 +72,21 @@ export function Composer(props: {
   const hasContent = text.trim() !== "" || props.attachments.length > 0;
   const isReady = hasContent && (!props.isBusy || props.canQueue);
   const typed = /^\/(\S*)$/.exec(text)?.[1];
+  const mention = MENTION.exec(text)?.[1];
   const commands =
-    typed === undefined || closed === text
+    closed === text
       ? []
-      : matching(props.commands, typed);
+      : typed !== undefined
+        ? matching(props.commands, typed)
+        : mention === undefined
+          ? []
+          : props.files.map((name) => ({ name, description: "" }));
   const chosen = commands[Math.min(at, commands.length - 1)];
   const pick = (name: string) => {
-    onText(`/${name} `);
+    if (typed === undefined && mention !== undefined) {
+      const path = name.includes(" ") ? `"${name}"` : name;
+      onText(`${text.slice(0, text.length - mention.length)}${path} `);
+    } else onText(`/${name} `);
     box.current?.focus();
   };
   /** True when the key belonged to the command list. */
@@ -90,7 +104,9 @@ export function Composer(props: {
     } else if (
       // A command typed in full is sent by Enter.
       event.key === "Tab" ||
-      (event.key === "Enter" && !event.shiftKey && chosen.name !== typed)
+      (event.key === "Enter" &&
+        !event.shiftKey &&
+        chosen.name !== (typed ?? mention))
     ) {
       pick(chosen.name);
     } else return false;
@@ -123,6 +139,8 @@ export function Composer(props: {
       {chosen !== undefined && (
         <CommandMenu
           commands={commands}
+          label={typed === undefined ? "Files" : "Commands"}
+          prefix={typed === undefined ? "" : "/"}
           at={commands.indexOf(chosen)}
           opens={props.layout === "new" ? "down" : "up"}
           onPick={pick}
@@ -157,11 +175,15 @@ export function Composer(props: {
         value={text}
         aria-controls={chosen === undefined ? undefined : "commands"}
         aria-activedescendant={
-          chosen === undefined ? undefined : `command-${chosen.name}`
+          chosen === undefined
+            ? undefined
+            : `command-${String(commands.indexOf(chosen))}`
         }
         onChange={(event) => {
           const next = event.target.value;
           if (next.startsWith("/")) props.onSlash();
+          const asked = MENTION.exec(next)?.[1];
+          if (asked !== undefined) props.onMention(asked);
           onText(next);
           setAt(0);
         }}

@@ -148,6 +148,7 @@ export class FakeApi implements Api {
     isCut: false,
   });
   openResult: Result<void> = ok(undefined);
+  files: readonly string[] = [];
   readonly attachments = {
     open: (attachmentId: string) =>
       this.record(`attachments.open ${attachmentId}`, this.openResult),
@@ -348,6 +349,11 @@ export class FakeApi implements Api {
       ),
     open: (chatId: string) =>
       this.record(`chats.open ${chatId}`, ok(this.opened)),
+    files: (_chatId: string, query: string) =>
+      this.record(
+        `chats.files ${query}`,
+        ok(this.files.filter((path) => path.includes(query))),
+      ),
     export: (chatId: string) =>
       this.record(`chats.export:${chatId}`, ok(undefined)),
     openWindow: (chatId: string) =>

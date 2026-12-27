@@ -216,6 +216,12 @@ export class FakeSettingsStore implements SettingsStore {
 }
 
 export class FakeTextFiles implements TextFiles {
+  found: readonly string[] = [];
+  readonly listed: string[] = [];
+  list(folder: string, query: string): Promise<readonly string[]> {
+    this.listed.push(`${folder} ${query}`);
+    return Promise.resolve(this.found);
+  }
   content: string | null = null;
   isThere = true;
   isFolder(): Promise<boolean> {

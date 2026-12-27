@@ -40,6 +40,7 @@ export const CHANNELS = {
   chatsRename: "chats:rename",
   chatsDelete: "chats:delete",
   chatsExport: "chats:export",
+  chatsFiles: "chats:files",
   chatsSetFlag: "chats:set-flag",
   chatsChooseFolder: "chats:choose-folder",
   chatsSetFolder: "chats:set-folder",
@@ -127,6 +128,11 @@ export const ProjectSaveRequestSchema = z.strictObject({
 export type ProjectDraft = z.infer<typeof ProjectSaveRequestSchema>;
 export const ProjectIdRequestSchema = z.strictObject({ projectId: z.uuid() });
 export const ChatIdRequestSchema = z.strictObject({ chatId: z.uuid() });
+export const ChatFilesRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  query: z.string().max(100),
+});
+
 export const SendRequestSchema = z
   .strictObject({
     chatId: z.uuid(),
@@ -581,6 +587,8 @@ export interface Api {
     openWindow(chatId: string): Promise<Result<void>>;
     /** Saves the chat as a markdown file the user picks (F43). */
     export(chatId: string): Promise<Result<void>>;
+    /** Files of the chat's folder whose path has `query`, relative to it (F45). */
+    files(chatId: string, query: string): Promise<Result<readonly string[]>>;
     rename(chatId: string, title: string): Promise<Result<void>>;
     delete(chatId: string): Promise<Result<void>>;
     setProject(chatId: string, projectId: string | null): Promise<Result<void>>;

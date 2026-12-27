@@ -1,4 +1,4 @@
-import { lstat, readFile, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { err, ok } from "../../shared/errors";
 import type { TextFiles } from "../ports";
@@ -15,6 +15,42 @@ const isSecret = (path: string) =>
 const isDisguised = (part: string) => part.includes(":") || /[. ]$/.test(part);
 
 const refused = () => err("IO_ERROR", "This file cannot be shown");
+
+// Bounds on one search: the folder may be anything, a home folder included.
+const MAX_SEEN = 5000;
+const MAX_FOUND = 20;
+const SKIPPED = new Set([".git", "node_modules"]);
+
+// The path goes into the message after "@", where Claude Code reads what it takes for a
+// path without asking: "~" is the home folder there, space before "@" starts another, and
+// what follows "#" is dropped, so "..#x" would be the parent folder.
+const isMisread = (name: string) =>
+  name.startsWith("~") || /#|[^\S ]|\s@/.test(name);
+
+/** The names below `folder`, nearest first. A link is never followed or listed. */
+async function walk(folder: string): Promise<string[]> {
+  const found: string[] = [];
+  const folders = [""];
+  let seen = 0;
+  for (const below of folders) {
+    let entries;
+    try {
+      entries = await readdir(join(folder, below), { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      seen += 1;
+      if (seen > MAX_SEEN) return found;
+      if (isMisread(entry.name)) continue;
+      const path = below === "" ? entry.name : `${below}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (!SKIPPED.has(entry.name)) folders.push(path);
+      } else if (entry.isFile() && !isSecret(entry.name)) found.push(path);
+    }
+  }
+  return found;
+}
 
 /** The parts below `folder`, or undefined for a path outside it. */
 function partsBelow(folder: string, path: string): string[] | undefined {
@@ -34,6 +70,34 @@ export function createTextFiles(): TextFiles {
       } catch {
         return false;
       }
+    },
+    async list(folder, query) {
+      if (isRemote(folder)) return [];
+      const wanted = query.toLowerCase().replaceAll("\\", "/");
+      const starts = (path: string) =>
+        path
+          .slice(path.lastIndexOf("/") + 1)
+          .toLowerCase()
+          .startsWith(wanted);
+      const matching = (await walk(folder))
+        .filter((path) => path.toLowerCase().includes(wanted))
+        .toSorted(
+          (a, b) =>
+            Number(starts(b)) - Number(starts(a)) ||
+            a.length - b.length ||
+            a.localeCompare(b),
+        );
+      const found: string[] = [];
+      for (const path of matching) {
+        if (found.length === MAX_FOUND) break;
+        // A second hard link could be the credentials file under another name.
+        const only = await lstat(join(folder, path)).then(
+          (stats) => stats.nlink === 1,
+          () => false,
+        );
+        if (only) found.push(path);
+      }
+      return found;
     },
     // Only inside the chat's folder, so a request cannot reach other files or shares.
     async read(folder, path) {

@@ -546,6 +546,19 @@ export class ChatService {
     return saved;
   }
 
+  /** Files of the chat's own folder, for "@" in the box (F45). */
+  async files(
+    chatId: string,
+    query: string,
+  ): Promise<Result<readonly string[]>> {
+    const chat = this.chats.get(chatId);
+    // A folder removed since is not looked into (S29).
+    if (chat === undefined || this.isWithdrawn(chat)) {
+      return err("NOT_FOUND", "No such chat");
+    }
+    return ok(await this.deps.files.list(chat.cwd, query));
+  }
+
   /** The connectors as this chat's process has them; empty when none runs. */
   async connectors(chatId: string): Promise<Result<Reported["connectors"]>> {
     if (!this.chats.has(chatId)) return err("NOT_FOUND", "No such chat");

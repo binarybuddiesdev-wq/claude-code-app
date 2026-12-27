@@ -514,6 +514,21 @@ describe("ChatService with the real session manager", () => {
     expect(started).toHaveLength(0);
   });
 
+  it("suggests files only from an open chat's own folder (F45)", async () => {
+    const context = await setup();
+    context.files.found = ["a.ts"];
+    const chatId = await context.create();
+
+    expect(await context.service.files(chatId, "a")).toEqual({
+      ok: true,
+      value: ["a.ts"],
+    });
+    expect(context.files.listed).toEqual(["C:\\dev\\app a"]);
+    expect(await context.service.files("nope", "a")).toMatchObject({
+      error: { code: "NOT_FOUND" },
+    });
+  });
+
   it("refuses an unknown folder and an unknown chat", async () => {
     const { service } = await setup();
 

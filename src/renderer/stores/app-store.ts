@@ -121,6 +121,8 @@ export interface AppState {
   /** The file Claude made that is shown beside its chat (F41). */
   readonly panel: { readonly chatId: string; readonly item: Attachment } | null;
   readonly drafts: Drafts;
+  /** Files matching what follows "@" in the box (F45). */
+  readonly mentions: readonly string[];
   /** Counts messages put into the box to be changed, which moves the keys there (F18). */
   readonly edits: number;
 }
@@ -160,6 +162,7 @@ const initial: AppState = {
   project: null,
   panel: null,
   drafts: noDrafts,
+  mentions: [],
   edits: 0,
   pageError: null,
   preferences: DEFAULT_PREFERENCES,
@@ -277,6 +280,9 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   }
 
   function prepare(): void {
+    // Another folder may be asked about now: what was listed is not offered for it.
+    asked += 1;
+    setState({ mentions: [] });
     const { folderId, projectId, isIncognito, key } = target();
     const held = ahead?.key === key ? ahead.created : undefined;
     const created = create();
@@ -303,6 +309,18 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const { key } = target();
     const made = await (ahead?.key === key ? ahead.created : undefined);
     return made?.ok === true ? made.value.chatId : null;
+  }
+
+  /** Only the newest question's answer is shown; none for a chat left meanwhile. */
+  let asked = 0;
+  async function suggestFiles(query: string): Promise<void> {
+    const at = view;
+    const mine = ++asked;
+    const chatId = await shownChatId();
+    if (chatId === null) return;
+    const listed = await api.chats.files(chatId, query);
+    if (at !== view || mine !== asked) return;
+    setState({ mentions: listed.ok ? listed.value : [] });
   }
 
   /** Model versions come from the started process, so they arrive a little later. */
@@ -612,7 +630,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
    */
   function changeFiles(to: string): void {
     const { drafts, attachments } = getState();
-    setState({ attachError: null });
+    setState({ attachError: null, mentions: [] });
     if (drafts.at === to) return;
     if (drafts.at === INCOGNITO) discard(attachments);
     else if (attachments.length > 0) boxFiles.set(drafts.at, attachments);
@@ -1225,6 +1243,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     ...store,
     plugins,
     /** The "+" menu was opened (F22). */
+    suggestFiles: (query: string) => void suggestFiles(query),
     openAddMenu: () => {
       plugins.loadCommands();
       void plugins.loadOfChat(shownChatId());

@@ -141,6 +141,7 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | S4, S5, S10, S16, S18, S21, S22, S28, S40 | named tests in `docs/SECURITY-CHECK.md` |
 | F14, F15, F16, F17 | `renderer/navigation`, `renderer/ago`, `store/chat-store`, channels, ui |
 | F18, F22 | `services/services` (message times), ui |
+| F45 | `platform/text-files` (links, secrets, limits), `services/services`, component `app` |
 | F44 | `renderer/next-chat`, component `app` (keys and list) |
 | F43 | `services/chat-markdown`, component `app` (menu item), e2e `chat` (file written) |
 | F42 | component `app` (count, next, Escape), e2e `chat` shares its marking |

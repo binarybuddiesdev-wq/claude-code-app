@@ -186,6 +186,65 @@ describe("keys between chats (F44)", () => {
   });
 });
 
+describe("files after @ (F45)", () => {
+  const withFiles = async () => {
+    const context = await chatting();
+    context.api.files = ["src/app.ts", "my notes.txt"];
+    context.emit({ kind: "turn_end", outcome: "done" });
+    return context;
+  };
+
+  it("suggests the folder's files and puts the chosen path in the box", async () => {
+    const { user } = await withFiles();
+
+    await user.type(box(), "read @app");
+    await user.click(await screen.findByRole("option", { name: "src/app.ts" }));
+
+    expect(box().value).toBe("read @src/app.ts ");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("takes one by Enter without sending, and quotes a path with a space", async () => {
+    const { user, api } = await withFiles();
+    const sends = () =>
+      api.calls.filter((call) => call.startsWith("chats.send")).length;
+    const before = sends();
+
+    await user.type(box(), "@my");
+    await screen.findByRole("option", { name: "my notes.txt" });
+    await user.keyboard("{Enter}");
+
+    expect(box().value).toBe('@"my notes.txt" ');
+    expect(sends()).toBe(before);
+  });
+
+  it("forgets the list when another folder is chosen", async () => {
+    const api = new FakeApi();
+    api.files = ["src/app.ts"];
+    const { user } = await open(api);
+    await user.type(box(), "@app");
+    await screen.findByRole("option", { name: "src/app.ts" });
+
+    await chooseFolder(user);
+    await user.click(button("Trust this folder"));
+
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("closes on Escape, and is not shown for an address", async () => {
+    const { user } = await withFiles();
+
+    await user.type(box(), "a@app");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await user.type(box(), " @app");
+    await screen.findByRole("listbox");
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(box().value).toBe("a@app @app");
+  });
+});
+
 describe("exporting a chat (F43)", () => {
   it("is asked for from the chat's menu, by its id", async () => {
     const ID = "33333333-3333-4333-8333-333333333333";

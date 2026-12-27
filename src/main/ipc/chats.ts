@@ -9,6 +9,7 @@ import {
   ModelSetRequestSchema,
   NoRequestSchema,
   ChatCreateRequestSchema,
+  ChatFilesRequestSchema,
   ChatFlagRequestSchema,
   ChatIdRequestSchema,
   ChatProjectRequestSchema,
@@ -28,6 +29,9 @@ export function registerChatChannels(
   openWindow: (chatId: string) => void,
   exportChat: (chatId: string) => Promise<Result<void>>,
 ): void {
+  handle(CHANNELS.chatsFiles, ChatFilesRequestSchema, ({ chatId, query }) =>
+    chats.files(chatId, query),
+  );
   handle(CHANNELS.chatsExport, ChatIdRequestSchema, ({ chatId }) =>
     exportChat(chatId),
   );

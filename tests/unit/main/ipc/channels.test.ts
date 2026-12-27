@@ -266,6 +266,11 @@ const CASES: [string, unknown, unknown][] = [
     { chatId: ID, title: " " },
   ],
   [CHANNELS.chatsExport, { chatId: ID }, { chatId: ID, path: "C:\\x.md" }],
+  [
+    CHANNELS.chatsFiles,
+    { chatId: ID, query: "a" },
+    { chatId: ID, query: "a", folder: "C:\\x" },
+  ],
   [CHANNELS.chatsDelete, { chatId: ID }, { chatId: ".." }],
   [CHANNELS.openExternal, { url: "https://example.com/" }, { url: 1 }],
   [

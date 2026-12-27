@@ -270,6 +270,8 @@ export interface TextFiles {
   /** Null when there is no such file; an error outside `folder` or if unsafe. */
   read(folder: string, path: string): Promise<Result<string | null>>;
   isFolder(path: string): Promise<boolean>;
+  /** Up to twenty files below `folder` whose path has `query`, relative, with "/". */
+  list(folder: string, query: string): Promise<readonly string[]>;
 }
 
 /** A conversation held in a terminal, as listed for import (F34). */

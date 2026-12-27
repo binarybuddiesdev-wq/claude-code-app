@@ -57,13 +57,11 @@ shown, and the desktop app's dictation button in "Something else" is part of sec
    as the app runs it offered no task or to-do tool on 2026-12-26 (Sonnet, and Haiku with
    `CLAUDE_CODE_ENABLE_TASKS=1`), so there is nothing to observe. Find how the desktop app
    gets one first.
-5. **`@file` suggestions** in the box, from the chat's folder.
-6. **"Open in editor"** for a file in a step (path checked in main, S13).
-7. **Edit an earlier message**, not only the last. Continuing a session as a copy is proven
+5. **"Open in editor"** for a file in a step (path checked in main, S13).
+6. **Edit an earlier message**, not only the last. Continuing a session as a copy is proven
     (03 "Terminal sessions"); needs a design.
-8. **Export a chat** to markdown.
-9. **More than three chats running at once.**
-10. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
+7. **More than three chats running at once.**
+8. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
     "Always allow" as the main button and "Allow and switch to Auto": each makes allowing
     easier than S26 and S27 permit. A written file reads "Wrote"; the desktop says "Created"
     for a new one, which needs a protocol field.
@@ -139,12 +137,11 @@ with the app. Capture a screen again before building it.
    its greeting, "Pick up in <folder>" and chats that are waiting for an answer.
 2. **Group by folder**, "+" on a group to start a chat there, and "Reset to defaults" in the
    list's filter.
-3. **Status labels** on chats (working, waiting, done).
-4. **Search** with tabs by type, results for projects and scheduled messages, a "⋯" on a row,
+3. **Search** with tabs by type, results for projects and scheduled messages, a "⋯" on a row,
    and Tab to write a message from it.
-5. **Projects:** search, sort, pin (listed under "Pinned"), "+" on the sidebar row, and search
+4. **Projects:** search, sort, pin (listed under "Pinned"), "+" on the sidebar row, and search
    and "New project" in the folder menu under the box.
-6. **A page of files Claude made**, across chats (the local part of "Your library").
+5. **A page of files Claude made**, across chats (the local part of "Your library").
 
 ### Menus, keys, window
 

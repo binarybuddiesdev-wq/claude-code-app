@@ -561,6 +561,14 @@ So that Claude is equipped for a task without the user knowing what a skill is (
   Programs some skills need, such as Python, are not installed by the app: Claude asks.
   Skills also synced from a claude.ai account are then listed twice.
 
+### F45 · Files after "@"
+Typing "@" at the start of a word lists up to twenty files of the chat's folder whose path has
+what follows; choosing one puts `@path` in the box, quoted when it has a space. Names that
+start with it come first. Links are not followed or listed, nor hard links, nor a name Claude Code would read as another
+path (starting with "~", with a space before "@", or holding "#"), and `.git`, `node_modules` and Claude's
+credentials are left out, and at most 5000 entries are looked at. On the new-chat screen it
+works once the chat's process has been started ahead (added by the owner, 2026-12-27).
+
 ### F44 · Keys between chats
 Ctrl+Shift+[ and Ctrl+Shift+] open the previous and next chat in the sidebar's order, going
 round. Ctrl+W closes the open chat (the new-chat screen shows; a running reply goes on).
