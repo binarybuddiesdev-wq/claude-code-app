@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1251,6 +1252,133 @@ describe("ChatService with the real session manager", () => {
     expect((await context.service.setEffort("max", chatId)).ok).toBe(true);
 
     expect(context.started[0]?.written.at(-1)).toContain('"effortLevel":"max"');
+  });
+
+  describe("connector switches (F22)", () => {
+    /** Each process answers what it is asked about connectors. */
+    const answer = async (
+      started: {
+        written: string[];
+        say: (message: unknown) => void;
+      }[],
+    ) => {
+      for (const each of started) {
+        for (const line of each.written) {
+          const sent = z
+            .object({
+              request_id: z.string().optional(),
+              request: z.object({ subtype: z.string() }).optional(),
+            })
+            .parse(JSON.parse(line));
+          const response =
+            sent.request?.subtype === "mcp_status"
+              ? { mcpServers: [{ name: "files", status: "connected" }] }
+              : sent.request?.subtype === "mcp_toggle"
+                ? {}
+                : undefined;
+          if (response === undefined) continue;
+          each.say({
+            type: "control_response",
+            response: {
+              subtype: "success",
+              request_id: sent.request_id,
+              response,
+            },
+          });
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    };
+    const toggles = (each: { written: string[] }) =>
+      each.written.filter((line) => line.includes('"mcp_toggle"'));
+    const switchOff = async (
+      context: Awaited<ReturnType<typeof setup>>,
+      chatId: string,
+      name: string,
+    ) => {
+      const done = context.service.switchConnector(chatId, name, false);
+      await answer(context.started.slice(0, 1));
+      await answer(context.started.slice(0, 1));
+      return done;
+    };
+
+    it("switches the chat's own and renews every other process", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      const spare = context.started[1];
+
+      expect(await switchOff(context, chatId, "files")).toMatchObject({
+        ok: true,
+      });
+      expect(context.started[0]?.isKilled).toBe(false);
+      expect(toggles(context.started[0] ?? { written: [] })).toHaveLength(1);
+      expect(spare?.isKilled).toBe(true);
+    });
+
+    it("leaves an incognito chat's process, which could not come back", async () => {
+      const context = await setup();
+      const made = await context.service.create(null, null, true);
+      const hidden = made.ok ? made.value.chatId : "";
+      await context.service.send(hidden, "secret");
+      context.started[0]?.say({ type: "result", is_error: false, result: "" });
+      await context.service.settled();
+      const chatId = await context.create();
+      const at = context.started.findIndex(
+        (each) => !each.isKilled && each.start.cwd === "C:\\dev\\app",
+      );
+
+      const done = context.service.switchConnector(chatId, "files", false);
+      await answer(context.started.slice(at, at + 1));
+      await answer(context.started.slice(at, at + 1));
+
+      expect(await done).toMatchObject({ ok: true });
+      expect(context.started[0]?.isKilled).toBe(false);
+    });
+
+    it("resumes a chat whose first reply had not said a word", async () => {
+      const context = await setup();
+      const first = await context.create();
+      await context.service.send(first, "hi");
+      context.started[0]?.say({ type: "system", subtype: "init" });
+      context.started[0]?.say({ type: "result", is_error: false, result: "" });
+      const second = await context.create();
+      const at = context.started.findIndex(
+        (each, index) => index > 0 && !each.isKilled,
+      );
+
+      const done = context.service.switchConnector(second, "files", false);
+      await answer(context.started.slice(at, at + 1));
+      await answer(context.started.slice(at, at + 1));
+      await done;
+      await context.service.send(first, "again");
+
+      const again = context.started.find((each) =>
+        each.written.join().includes("again"),
+      );
+      expect(again?.start.isResume).toBe(true);
+    });
+
+    it("refuses a name the process did not give (S16)", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+
+      expect(await switchOff(context, chatId, "other")).toMatchObject({
+        ok: false,
+        error: { code: "NOT_FOUND" },
+      });
+      expect(context.started.flatMap(toggles)).toEqual([]);
+    });
+
+    it("refuses an unknown chat", async () => {
+      const context = await setup();
+
+      expect(await context.service.connectors("nope")).toMatchObject({
+        ok: false,
+      });
+      expect(
+        await context.service.switchConnector("nope", "files", false),
+      ).toMatchObject({ ok: false });
+    });
   });
 
   it("lists the models the started process reports, and keeps them", async () => {

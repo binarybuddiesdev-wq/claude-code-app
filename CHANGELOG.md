@@ -11,6 +11,7 @@ released yet.
   answer and open beside the chat, with "Open in Word" (or Excel, PowerPoint), "Save as"
   and "Show in Explorer".
 - Excel files can be previewed.
+- Connectors can be switched off and on in the "+" menu.
 - A PowerPoint chart with grouped categories shows its labels.
 - The installer brings Python with the libraries for these files, so a PC without Python can
   make them.

@@ -14,6 +14,11 @@ export interface PluginState {
   readonly installed: InstalledList | null;
   readonly discover: DiscoverList | null;
   readonly reported: Reported | null;
+  /** The shown chat's own, which can be switched; null until asked for. */
+  readonly ofChat: {
+    readonly chatId: string;
+    readonly connectors: Reported["connectors"];
+  } | null;
   readonly query: string;
   /** The item being changed, so its buttons wait. */
   readonly busy: string | null;
@@ -28,6 +33,7 @@ export function createPluginStore(api: Api) {
     installed: null,
     discover: null,
     reported: null,
+    ofChat: null,
     query: "",
     busy: null,
     isUpdating: false,
@@ -52,6 +58,38 @@ export function createPluginStore(api: Api) {
     if (getState().query !== query) return;
     if (listed.ok) setState({ discover: listed.value });
     else setState({ error: listed.error.code });
+  }
+
+  /** Counts the chats asked about, so a late answer is not shown for another. */
+  let asked = 0;
+
+  /** `chat`: the one the "+" menu is for, which on a new chat is still being made. */
+  async function loadOfChat(chat: Promise<string | null>): Promise<void> {
+    // Another chat's must not be shown, or switched, while this one is asked.
+    setState({ ofChat: null });
+    const mine = ++asked;
+    const chatId = await chat;
+    if (chatId !== null) await refreshOfChat(chatId, mine);
+  }
+
+  async function refreshOfChat(chatId: string, mine: number): Promise<void> {
+    const listed = await api.connectors.list(chatId);
+    if (mine !== asked) return;
+    if (listed.ok) {
+      setState({ ofChat: { chatId, connectors: listed.value } });
+    } else setState({ error: listed.error.code });
+  }
+
+  async function switchConnector(
+    chatId: string,
+    name: string,
+    isOn: boolean,
+  ): Promise<void> {
+    const mine = asked;
+    const switched = await api.connectors.switch(chatId, name, isOn);
+    if (!switched.ok) setState({ error: switched.error.code });
+    // What it is now, whether or not it could be switched.
+    await refreshOfChat(chatId, mine);
   }
 
   async function loadReported(isFresh: boolean): Promise<boolean> {
@@ -105,6 +143,8 @@ export function createPluginStore(api: Api) {
   }
 
   return {
+    loadOfChat,
+    switchConnector,
     ...store,
     load: () => void load(),
     /**

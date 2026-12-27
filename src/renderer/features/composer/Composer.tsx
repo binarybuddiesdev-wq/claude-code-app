@@ -36,6 +36,11 @@ export function Composer(props: {
   readonly onSlash: () => void;
   /** Installed skills, for the "+" menu; asked for when it opens. */
   readonly skills: readonly Command[];
+  /** The "+" menu was opened. */
+  readonly onPlus: () => void;
+  /** Absent until the chat's own connectors are known. */
+  readonly onSwitchConnector:
+    ((name: string, isOn: boolean) => void) | undefined;
   readonly connectors: readonly {
     readonly name: string;
     readonly status: string;
@@ -128,9 +133,10 @@ export function Composer(props: {
           opens={props.layout === "new" ? "down" : "up"}
           skills={props.skills}
           connectors={props.connectors}
+          onSwitchConnector={props.onSwitchConnector}
           isMemoryOn={props.isMemoryOn}
           onMemory={props.onMemory}
-          onOpen={props.onSlash}
+          onOpen={props.onPlus}
           onUpload={props.onAttach}
           onAddFolder={props.onAddFolder}
           onShowPlugins={props.onShowPlugins}

@@ -2,6 +2,8 @@ import {
   ApprovalAnswerRequestSchema,
   ApprovalFileRequestSchema,
   CHANNELS,
+  ConnectorListRequestSchema,
+  ConnectorSwitchRequestSchema,
   EffortSetRequestSchema,
   ModeSetRequestSchema,
   ModelSetRequestSchema,
@@ -83,6 +85,14 @@ export function registerChatChannels(
     chats.setModel(model, chatId),
   );
   handle(CHANNELS.modelList, NoRequestSchema, () => chats.listModels());
+  handle(CHANNELS.connectorsList, ConnectorListRequestSchema, ({ chatId }) =>
+    chats.connectors(chatId),
+  );
+  handle(
+    CHANNELS.connectorsSwitch,
+    ConnectorSwitchRequestSchema,
+    ({ chatId, name, isOn }) => chats.switchConnector(chatId, name, isOn),
+  );
   handle(CHANNELS.effortGet, NoRequestSchema, () => chats.getEffort());
   handle(CHANNELS.effortSet, EffortSetRequestSchema, ({ effort, chatId }) =>
     chats.setEffort(effort, chatId),

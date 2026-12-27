@@ -1,7 +1,8 @@
 /**
  * Contract tests: the real claude.exe, through the app's own modules. They use the
  * owner's plan quota, so prompts are tiny and the model is haiku. `--safe-mode` is
- * added here only, to keep the user's hooks and plugins out of the run.
+ * added here only, to keep the user's hooks and plugins out of the run, except where
+ * connectors are what is tested.
  */
 import {
   existsSync,
@@ -61,7 +62,7 @@ class TrackedTransport extends ChildProcessTransport {
   ) {
     super(
       executable,
-      [...buildArgs(start), "--safe-mode", ...extra],
+      [...buildArgs(start), ...extra],
       start.cwd,
       buildEnv(env),
     );
@@ -73,6 +74,8 @@ class TrackedTransport extends ChildProcessTransport {
 function chat(
   options: Partial<SessionStart> = {},
   extra: readonly string[] = [],
+  /** Without the user's hooks and plugins; a run about connectors needs them. */
+  isSafe = true,
 ) {
   const start: SessionStart = {
     cwd,
@@ -86,7 +89,12 @@ function chat(
   };
   const lines: string[] = [];
   const session = new Session(
-    (next) => new TrackedTransport(next, lines, extra),
+    (next) =>
+      new TrackedTransport(
+        next,
+        lines,
+        isSafe ? ["--safe-mode", ...extra] : extra,
+      ),
     start,
     new FakeLogger(),
   );
@@ -275,6 +283,27 @@ describe("claude.exe contract", () => {
     await later.session.dispose();
     expect(transcript(main.sessionId)).toBe(before);
   });
+
+  // Needs one connector in use. The test's folder is its own, so nothing the user works
+  // in is changed.
+  it("switches a connector off and on for its folder (F22)", async () => {
+    const { session, turn } = chat({}, [], false);
+    await turn("Reply with exactly: ok");
+    const inUse = (await session.connectors()).find(
+      (each) => each.status === "connected",
+    );
+    if (inUse === undefined) throw new Error("Set up a connector to test with");
+    const status = async () =>
+      (await session.connectors()).find((each) => each.name === inUse.name)
+        ?.status;
+
+    expect((await session.switchConnector(inUse.name, false)).ok).toBe(true);
+    expect(await status()).toBe("disabled");
+    expect((await session.switchConnector(inUse.name, true)).ok).toBe(true);
+    expect((await session.switchConnector("no-such-one", false)).ok).toBe(
+      false,
+    );
+  }, 120_000);
 
   it("asks a question and takes the answer (F36)", async () => {
     const asking = chat();

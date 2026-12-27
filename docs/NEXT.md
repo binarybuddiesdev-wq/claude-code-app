@@ -46,8 +46,7 @@ Claude's questions can be answered (F36). Left: the previews an option can carry
 shown, and the desktop app's dictation button in "Something else" is part of section 8.
 
 1. **Attached files, what is left.** PDF pages have
-   no text selection or search. The "+" menu's
-   connectors have no switches.
+   no text selection or search.
 2. **Waiting before and after each message.** Processes are now started ahead (02 §3), so
    the start-up scripts (about 9 s) are waited for only right after opening the app or
    changing folder, or when new chats follow each other faster than that. The closing
@@ -97,6 +96,10 @@ tried: a session over 100 MB.
   complete (S48); if it keeps being got round, offer updates for one click instead. Claude
   Code may also update the source by itself. A skill install is not queued behind a change
   made on the Plugins page, and switching screens can clear a failed install's message.
+
+- A chat stopped before any reply text, whose process the session manager then ends (idle
+  for 10 minutes, or the limit of three), may fail to resume: those releases do not mark
+  it resumable as the chat service's do. Found by review on 2026-12-27; not reproduced.
 
 ## 4. Before a release
 

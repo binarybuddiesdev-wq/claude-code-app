@@ -141,6 +141,7 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | S4, S5, S10, S16, S18, S21, S22, S28, S40 | named tests in `docs/SECURITY-CHECK.md` |
 | F14, F15, F16, F17 | `renderer/navigation`, `renderer/ago`, `store/chat-store`, channels, ui |
 | F18, F22 | `services/services` (message times), ui |
+| F22 | `services/services` (connector switches: other processes renewed, only a listed name), component `app` (tick), contract `cli` |
 | F19 | `store/chat-store` (project store), `claude` session instructions, ui |
 | F20, S16 | `claude/inventory`, `ipc/plugin-add` (https only, native confirm for add and install), channels, ui, e2e S14, e2e `plugins` (the question belongs to the window) |
 | F20 icons | `attachments/plugin-icon` (PNG only, size and pixel caps, junctions and network folders refused), `claude/inventory` |

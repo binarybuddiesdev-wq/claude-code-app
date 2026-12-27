@@ -325,6 +325,12 @@ Because only `src/main/claude/` knows the protocol, either change stays inside i
   (`name`, `description`): skills and commands together. The control request `mcp_status`
   gives `mcpServers` (`name`, `status`; `pending` while still connecting). Its other fields
   can hold connection settings and are not read.
+- **Tested (2026-12-27, CLI 2.1.358):** the control request `mcp_toggle` (`serverName`,
+  `enabled`) turns a connector off or on and answers success with nothing in it, or an
+  error for an unknown name. It works while the connector is still `pending`. The choice is
+  kept for the process's Git repository (or folder, outside one), so new processes there
+  start with it; one already running
+  does not notice another's change.
 
 - **Tested (2026-12-23):** `plugin list --json --available` gives `{ installed, available }`
   in about 3 s; `available` leaves out installed ones. `installed[].scope` is `user`,

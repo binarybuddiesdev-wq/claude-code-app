@@ -1,3 +1,4 @@
+import type { Reported } from "../../shared/ipc";
 import { sep } from "node:path";
 import type {
   ApprovalDecision,
@@ -417,13 +418,24 @@ export class ChatService {
     const released = [...this.chats.values()]
       .filter((chat) => chat.folderId === folderId)
       .map((chat) => {
-        // Kept before the process goes: a first reply may not have said a word.
-        if (this.deps.manager.find(chat.chatId)?.isResumable === true) {
-          this.chats.set(chat.chatId, { ...chat, isResume: true });
-        }
-        return this.deps.manager.release(chat.chatId);
+        return this.renew(chat.chatId);
       });
     await Promise.all([dropped, ...released]);
+  }
+
+  /**
+   * Ends a chat's process, so that its next message starts another. What Claude Code
+   * has is resumed, also when a first reply had not said a word.
+   */
+  private renew(chatId: string): Promise<void> {
+    const chat = this.chats.get(chatId);
+    if (
+      chat !== undefined &&
+      this.deps.manager.find(chatId)?.isResumable === true
+    ) {
+      this.chats.set(chatId, { ...chat, isResume: true });
+    }
+    return this.deps.manager.release(chatId);
   }
 
   private removalsOf(folderId: string | null): number {
@@ -496,7 +508,7 @@ export class ChatService {
       if (chat.isMemoryOff === isMemoryOff) continue;
       this.chats.set(chatId, { ...chat, isMemoryOff });
       if (this.isBusy(chatId)) this.outdated.add(chatId);
-      else ended.push(this.deps.manager.release(chatId));
+      else ended.push(this.renew(chatId));
     }
     await Promise.all(ended);
     void this.fill();
@@ -532,6 +544,51 @@ export class ChatService {
       session.setEffort(effort);
     });
     return saved;
+  }
+
+  /** The connectors as this chat's process has them; empty when none runs. */
+  async connectors(chatId: string): Promise<Result<Reported["connectors"]>> {
+    if (!this.chats.has(chatId)) return err("NOT_FOUND", "No such chat");
+    return ok((await this.deps.manager.find(chatId)?.connectors()) ?? []);
+  }
+
+  /**
+   * Claude Code keeps the choice for the chat's repository. Which other chats that
+   * covers is its business, so each other process is renewed and reads its own.
+   */
+  async switchConnector(
+    chatId: string,
+    name: string,
+    isOn: boolean,
+  ): Promise<Result<void>> {
+    const chat = this.chats.get(chatId);
+    const session = this.deps.manager.find(chatId);
+    if (chat === undefined || session === undefined) {
+      return err("NOT_FOUND", "No Claude Code is running for this chat");
+    }
+    // Only a name this process gave (S16).
+    const listed = await session.connectors();
+    if (!listed.some((each) => each.name === name)) {
+      return err("NOT_FOUND", "No such connector");
+    }
+    const switched = await session.switchConnector(name, isOn);
+    if (!switched.ok) return switched;
+    await this.renewOthers(chatId);
+    return switched;
+  }
+
+  /** One that is replying finishes, and is renewed at its next send. */
+  private async renewOthers(chatId: string): Promise<void> {
+    const ended: Promise<void>[] = [];
+    for (const [otherId, other] of this.chats) {
+      if (otherId === chatId || this.waiting.includes(otherId)) continue;
+      // Nothing of an incognito chat could be resumed (F31): it keeps what it has.
+      if (other.isIncognito) continue;
+      if (this.isBusy(otherId)) this.outdated.add(otherId);
+      else ended.push(this.renew(otherId));
+    }
+    ended.push(this.drop((other) => other.chatId !== chatId));
+    await Promise.all(ended);
   }
 
   /** Names with versions, from the process waiting for its first message. */
@@ -800,7 +857,9 @@ export class ChatService {
     }
     if (!this.isBusy(chatId) && this.outdated.delete(chatId)) {
       // Gone from the manager at once; the old process ends by itself.
-      void this.deps.manager.release(chatId);
+      void this.renew(chatId);
+      // From the top, with the chat as it is now.
+      return this.send(chatId, text, attachmentIds, isChecked);
     }
     const session = this.sessionFor(chat);
     const isBusy = session.state !== "idle" && session.state !== "stopped";

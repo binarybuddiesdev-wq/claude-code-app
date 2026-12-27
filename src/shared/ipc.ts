@@ -87,6 +87,8 @@ export const CHANNELS = {
   modelGet: "model:get",
   modelSet: "model:set",
   modelList: "model:list",
+  connectorsList: "connectors:list",
+  connectorsSwitch: "connectors:switch",
   effortGet: "effort:get",
   effortSet: "effort:set",
   usageGet: "usage:get",
@@ -215,6 +217,14 @@ export const ModeSetRequestSchema = z.strictObject({
 export const ModelSetRequestSchema = z.strictObject({
   model: ModelChoiceSchema,
   chatId: z.uuid().nullable(),
+});
+export const ConnectorListRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+});
+export const ConnectorSwitchRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  name: z.string().min(1).max(200),
+  isOn: z.boolean(),
 });
 export const EffortSetRequestSchema = z.strictObject({
   effort: EffortChoiceSchema,
@@ -539,6 +549,12 @@ export interface Api {
     cancel(): Promise<Result<void>>;
     /** Returns the function that stops listening. */
     onProgress(listener: (progress: ImportProgress) => void): () => void;
+  };
+  readonly connectors: {
+    /** As the chat's Claude Code has them; empty when none runs. */
+    list(chatId: string): Promise<Result<Reported["connectors"]>>;
+    /** Off or on for the chat's folder; Claude Code keeps the choice. */
+    switch(chatId: string, name: string, isOn: boolean): Promise<Result<void>>;
   };
   readonly chats: {
     /** The Windows folder dialog, opened where the session was held (F34). */

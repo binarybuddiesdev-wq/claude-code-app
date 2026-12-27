@@ -22,8 +22,14 @@ import type {
 } from "../ports";
 import { TO_MANUAL, sessionUpdates } from "./always-allow";
 import { CatalogRequest } from "./catalog-request";
+import { ConnectorRequests } from "./connector-requests";
+import type { Reported } from "../../shared/ipc";
 import {
   allowLine,
+  mcpStatusLine,
+  LIST_ID,
+  SWITCH_ID,
+  toggleConnectorLine,
   denyLine,
   getSettingsLine,
   initializeLine,
@@ -77,6 +83,7 @@ export class Session implements ChatSession {
   private isSessionLost = false;
   private controlCount = 0;
   private asked: CatalogRequest | undefined;
+  private readonly requests = new ConnectorRequests();
   /** A process stopped while it was starting, which quitting must wait for. */
   private leaving: Promise<void> | undefined;
 
@@ -135,6 +142,7 @@ export class Session implements ChatSession {
     const starting = this.transport;
     this.transport = undefined;
     this.asked?.finish();
+    this.requests.finish();
     this.state = "idle";
     this.endTurn({ kind: "turn_end", outcome: "stopped" });
     this.leaving = starting?.kill().then(() => {
@@ -155,6 +163,27 @@ export class Session implements ChatSession {
   setEffort(effort: EffortChoice): void {
     this.start = { ...this.start, effort };
     this.transport?.write(setEffortLine(this.nextControlId(), effort));
+  }
+
+  connectors(): Promise<Reported["connectors"]> {
+    if (this.transport === undefined) return Promise.resolve([]);
+    this.controlCount += 1;
+    const id = `${LIST_ID}${String(this.controlCount)}`;
+    // Waited for before it is written, as an answer may come at once.
+    const listed = this.requests.list(id);
+    this.transport.write(mcpStatusLine(id));
+    return listed;
+  }
+
+  switchConnector(name: string, isOn: boolean): Promise<Result<void>> {
+    if (this.transport === undefined) {
+      return Promise.resolve(err("NOT_FOUND", "No Claude Code is running"));
+    }
+    this.controlCount += 1;
+    const id = `${SWITCH_ID}${String(this.controlCount)}`;
+    const switched = this.requests.switched(id);
+    this.transport.write(toggleConnectorLine(id, name, isOn));
+    return switched;
   }
 
   catalog(): Promise<Catalog> {
@@ -213,6 +242,7 @@ export class Session implements ChatSession {
     // Let go first, so the exit this causes is not reported as a crash.
     this.transport = undefined;
     this.asked?.finish();
+    this.requests.finish();
     if (this.isTurnActive()) {
       this.endTurn({ kind: "turn_end", outcome: "stopped" });
     }
@@ -313,6 +343,12 @@ export class Session implements ChatSession {
       case "models":
       case "applied":
         this.asked?.receive(message);
+        break;
+      case "listed":
+        this.requests.listed(message.requestId, message.connectors);
+        break;
+      case "switched":
+        this.requests.answered(message.requestId, message.error);
         break;
       case "connectors":
       case "usage":
@@ -462,6 +498,7 @@ export class Session implements ChatSession {
     // The process is gone, so the denials are recorded but not written.
     this.transport = undefined;
     this.asked?.finish();
+    this.requests.finish();
     this.denyPending();
     const wasActive = this.isTurnActive();
     this.state = "stopped";

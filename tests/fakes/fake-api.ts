@@ -451,6 +451,23 @@ export class FakeApi implements Api {
   };
   currentEffort: EffortChoice = "default";
   currentCatalog: Catalog = { models: [] };
+  /** The shown chat's own connectors; switching changes them. */
+  ofChat = [
+    { name: "files", status: "connected", canRemove: true },
+    { name: "notes", status: "disabled", canRemove: true },
+  ];
+  readonly connectors = {
+    list: () => this.record("connectors.list", ok(this.ofChat)),
+    switch: (_chatId: string, name: string, isOn: boolean) => {
+      this.ofChat = this.ofChat.map((each) =>
+        each.name === name
+          ? { ...each, status: isOn ? "connected" : "disabled" }
+          : each,
+      );
+      const call = `connectors.switch ${name} ${String(isOn)}`;
+      return this.record(call, ok(undefined));
+    },
+  };
   readonly effort = {
     get: () => this.record("effort.get", ok(this.currentEffort)),
     set: (effort: EffortChoice, chatId: string | null) =>

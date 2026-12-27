@@ -22,6 +22,8 @@ export function PlusMenu(of: {
     readonly name: string;
     readonly status: string;
   }[];
+  readonly onSwitchConnector:
+    ((name: string, isOn: boolean) => void) | undefined;
   readonly isMemoryOn: boolean;
   readonly onMemory: (isOn: boolean) => void;
   readonly onOpen: () => void;
@@ -85,16 +87,34 @@ export function PlusMenu(of: {
           (a, b) =>
             Number(b.status === "connected") - Number(a.status === "connected"),
         )
-        .map((each) => ({
-          ...page(
+        .map((each): MenuItem => {
+          const row = page(
             `connector-${each.name}`,
             shortName(each.name),
             <Icon name="plug" />,
-          ),
-          ...(each.status === "connected"
-            ? {}
-            : { detail: STATUS_WORDS[each.status] ?? each.status }),
-        })),
+          );
+          const isOn = each.status === "connected";
+          // With no switch the list is not this chat's own, so "Off" may be untrue.
+          const isUnsaid = each.status === "disabled" && !of.onSwitchConnector;
+          const detail =
+            isOn || isUnsaid
+              ? {}
+              : { detail: STATUS_WORDS[each.status] ?? each.status };
+          const onSwitch = of.onSwitchConnector;
+          // One waiting for something else cannot be switched; its page says more.
+          if (onSwitch === undefined || !(isOn || each.status === "disabled")) {
+            return { ...row, ...detail };
+          }
+          return {
+            ...row,
+            ...detail,
+            isAction: false,
+            isSelected: isOn,
+            onSelect: () => {
+              onSwitch(each.name, !isOn);
+            },
+          };
+        }),
       {
         ...page("tools", "Manage connectors", <Icon name="gear" />),
         detail: "↗",

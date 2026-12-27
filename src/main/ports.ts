@@ -126,6 +126,10 @@ export interface ChatSession {
   setEffort(effort: EffortChoice): void;
   /** Asked once per process; empty when none is running. */
   catalog(): Promise<Catalog>;
+  /** As the process has them now; empty when none is running. */
+  connectors(): Promise<Reported["connectors"]>;
+  /** Turns one off or on; Claude Code keeps the choice for the process's folder. */
+  switchConnector(name: string, isOn: boolean): Promise<Result<void>>;
   /** NOT_FOUND unless the id is pending; each request is answered once (S24). */
   answerApproval(requestId: string, decision: ApprovalDecision): Result<void>;
   /** The file a pending request would change; undefined once it is answered. */

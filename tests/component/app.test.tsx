@@ -2626,8 +2626,35 @@ describe("chat actions (F18, F22)", () => {
     expect(memory().getAttribute("aria-checked")).toBe("false");
   });
 
+  it("switches a connector of the shown chat off and on", async () => {
+    const { user, api } = await open(new FakeApi());
+    const show = async () => {
+      await user.click(button("Add files or folder"));
+      await user.click(screen.getByRole("menuitem", { name: "Plugins" }));
+      await user.click(
+        await screen.findByRole("menuitem", { name: "Connectors" }),
+      );
+      return screen.findByRole("menu", { name: "Connectors" });
+    };
+    const item = async (name: RegExp) =>
+      within(await show()).findByRole("menuitemradio", { name });
+
+    const files = await item(/^files/);
+    expect(files.getAttribute("aria-checked")).toBe("true");
+    await user.click(files);
+    expect(api.calls).toContain("connectors.switch files false");
+
+    const off = await item(/^files/);
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    await user.click(off);
+    expect(api.calls).toContain("connectors.switch files true");
+  });
+
   it("lists the connectors beside the Plugins list, by keyboard too", async () => {
-    const { user } = await open(new FakeApi());
+    const api = new FakeApi();
+    // With nothing from the chat's own process, the folder's are listed.
+    api.ofChat = [];
+    const { user } = await open(api);
 
     await user.click(button("Add files or folder"));
     await user.click(screen.getByRole("menuitem", { name: "Plugins" }));

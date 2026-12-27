@@ -289,6 +289,15 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     if (ahead === undefined) prepare();
   }
 
+  /** The shown chat, or the one made ahead for the new-chat screen. */
+  async function shownChatId(): Promise<string | null> {
+    const { chatId } = getState();
+    if (chatId !== null) return chatId;
+    const { key } = target();
+    const made = await (ahead?.key === key ? ahead.created : undefined);
+    return made?.ok === true ? made.value.chatId : null;
+  }
+
   /** Model versions come from the started process, so they arrive a little later. */
   async function loadCatalog(): Promise<void> {
     const listed = await api.model.list();
@@ -1151,6 +1160,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   return {
     ...store,
     plugins,
+    /** The "+" menu was opened (F22). */
+    openAddMenu: () => {
+      plugins.loadCommands();
+      void plugins.loadOfChat(shownChatId());
+    },
     skills,
     copy,
     currentFile,

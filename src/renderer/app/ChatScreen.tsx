@@ -76,6 +76,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   // Chosen once per screen, so the greeting does not change while you type.
   const [pick] = useState(() => Math.random());
   const reported = useSelector(store.plugins, (state) => state.reported);
+  const ofChat = useSelector(store.plugins, (state) => state.ofChat);
   const isChatWindow = useSelector(store, (state) => state.isChatWindow);
   // Messages are memoised; a new object each time would draw them all again.
   const files = useMemo(
@@ -146,7 +147,18 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         sendKey={sendKey}
         onSlash={store.plugins.loadCommands}
         skills={reported?.skills ?? NONE}
-        connectors={reported?.connectors ?? NO_CONNECTORS}
+        connectors={
+          ofChat?.connectors.length
+            ? ofChat.connectors
+            : (reported?.connectors ?? NO_CONNECTORS)
+        }
+        onPlus={store.openAddMenu}
+        onSwitchConnector={
+          !ofChat?.connectors.length
+            ? undefined
+            : (name, isOn) =>
+                void store.plugins.switchConnector(ofChat.chatId, name, isOn)
+        }
         isMemoryOn={isMemoryOn}
         onMemory={(isOn) => {
           store.setPreferences({ isMemoryOn: isOn });

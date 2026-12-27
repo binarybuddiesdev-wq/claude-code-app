@@ -176,6 +176,11 @@ const api: Api = {
     list: () => call(CHANNELS.modelList),
     set: (model, chatId) => call(CHANNELS.modelSet, { model, chatId }),
   },
+  connectors: {
+    list: (chatId) => call(CHANNELS.connectorsList, { chatId }),
+    switch: (chatId, name, isOn) =>
+      call(CHANNELS.connectorsSwitch, { chatId, name, isOn }),
+  },
   effort: {
     get: () => call(CHANNELS.effortGet),
     set: (effort, chatId) => call(CHANNELS.effortSet, { effort, chatId }),

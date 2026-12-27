@@ -49,6 +49,17 @@ export type CliMessage =
   | { readonly kind: "unsupported_request"; readonly requestId: string }
   | { readonly kind: "control_error"; readonly text: string }
   | {
+      readonly kind: "listed";
+      readonly requestId: string;
+      readonly connectors: Reported["connectors"];
+    }
+  | {
+      readonly kind: "switched";
+      readonly requestId: string;
+      /** Absent when the connector was switched. */
+      readonly error?: string;
+    }
+  | {
       readonly kind: "models";
       readonly models: readonly CliModel[];
       /** Skills and commands, from the same reply. */
@@ -199,6 +210,7 @@ function questionsOf(
 const ControlResponse = z.object({
   response: z.object({
     subtype: z.string(),
+    request_id: z.string().optional(),
     error: z.string().optional(),
     response: z.unknown().optional(),
   }),
@@ -495,8 +507,32 @@ function parseControlRequest(json: unknown): CliMessage | undefined {
   };
 }
 
+/** Starts the id of a switch, so that its answer, which says nothing, is known. */
+export const SWITCH_ID = "switch-";
+/** Starts the id of a session's question, so that each gets its own answer. */
+export const LIST_ID = "list-";
+
 function parseControlResponse(json: unknown): CliMessage {
   const response = ControlResponse.safeParse(json).data?.response;
+  const id = response?.request_id;
+  if (id?.startsWith(LIST_ID) === true) {
+    // Refused or unreadable: no connectors, rather than a wait without end.
+    const answer = parseAnswer(response?.response);
+    return {
+      kind: "listed",
+      requestId: id,
+      connectors: answer?.kind === "connectors" ? answer.connectors : [],
+    };
+  }
+  if (id?.startsWith(SWITCH_ID) === true) {
+    return {
+      kind: "switched",
+      requestId: id,
+      ...(response?.subtype === "success"
+        ? {}
+        : { error: response?.error ?? "Request refused" }),
+    };
+  }
   if (response?.subtype === "error") {
     return { kind: "control_error", text: response.error ?? "Request refused" };
   }
@@ -778,5 +814,18 @@ export function setEffortLine(requestId: string, effort: EffortChoice): string {
   return requestLine(requestId, {
     subtype: "apply_flag_settings",
     settings: { effortLevel: effort === "default" ? null : effort },
+  });
+}
+
+/** Turns a connector off or on for the process's folder; Claude Code keeps the choice. */
+export function toggleConnectorLine(
+  requestId: string,
+  serverName: string,
+  enabled: boolean,
+): string {
+  return requestLine(requestId, {
+    subtype: "mcp_toggle",
+    serverName,
+    enabled,
   });
 }

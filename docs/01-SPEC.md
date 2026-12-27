@@ -284,8 +284,14 @@ list of them with what each is waiting for, and "Manage connectors". "Memory", t
 default, is Claude Code's own memory across chats; unticked, no later message reaches a
 process that reads or writes it (a reply in progress finishes first). An incognito chat
 (F31) never does. The desktop app's "Your artifacts", Google Drive, "Record a
-skill", "Design system", "Research" and "Tool access" need claude.ai and are left out, as
-are its switches per connector.
+skill", "Design system", "Research" and "Tool access" need claude.ai and are left out.
+
+A connector in use or switched off is shown ticked or not, and picking it switches it (the
+owner's word, 2026-12-27). Claude Code keeps this choice for the chat's folder (its
+whole Git repository, if it is in one), so it holds in the terminal there too. Other chats
+take it up before their next message, except an incognito one, which could not be resumed
+and keeps what it started with until it ends. A connector
+waiting for something else opens "Manage connectors" instead.
 
 ### F23 · Commands
 Typing `/` at the start of a message lists Claude Code's commands and skills, filtered as
