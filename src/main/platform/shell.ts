@@ -8,6 +8,7 @@ export function createShell(shell: ElectronShell, clipboard: Clipboard): Shell {
     openFolder: async (path) => {
       await shell.openPath(path);
     },
+    openFile: async (path) => (await shell.openPath(path)) === "",
     // Existence only: the file's content is never opened here.
     showFile: async (path) => {
       if (existsSync(path)) shell.showItemInFolder(path);

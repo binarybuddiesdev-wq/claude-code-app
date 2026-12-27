@@ -697,24 +697,37 @@ export function setModelLine(requestId: string, model: ModelChoice): string {
  * Told to every chat (F41): a search of the whole disk for a library once took five
  * minutes, and a card is shown only for a file in the working folder.
  */
-export const FILE_HABITS =
-  "When asked for a file such as a Word, Excel, PowerPoint or PDF file, save it in the " +
-  "working folder. To find a library or program, ask the package tools once; never " +
-  "search the whole drive or the user's folders for it. If what is needed is missing, " +
-  "say what it is and ask before installing it. This is Windows: for these files, first " +
-  "try Python's python-docx, python-pptx, openpyxl or reportlab with one import; " +
-  "listing npm's packages is slow here. An Office program used to check a file can stall: " +
-  "give that command a one-minute time limit, close only what you started, and never end or " +
-  "quit an Office program the user already had open.";
+function fileHabits(python: string | undefined): string {
+  const first =
+    python === undefined
+      ? "This is Windows: for these files, first try Python's python-docx, python-pptx, " +
+        "openpyxl or reportlab with one import; listing npm's packages is slow here."
+      : // Forward slashes work in both shells; `-X utf8` or a script reads files as cp1252.
+        `For these files use the Python that comes with this app, "${python.replaceAll("\\", "/")}", ` +
+        "run as that path then -X utf8 and your script file (in PowerShell, put & first). " +
+        "It has python-docx, python-pptx, openpyxl, XlsxWriter, reportlab, pypdf, Pillow, " +
+        "lxml and defusedxml, and no pip. Use it first, also where a skill suggests Node or another " +
+        "library, and use the user's own tools for their own projects.";
+  return (
+    "When asked for a file such as a Word, Excel, PowerPoint or PDF file, save it in the " +
+    "working folder. To find a library or program, ask the package tools once; never " +
+    "search the whole drive or the user's folders for it. If what is needed is missing, " +
+    `say what it is and ask before installing it. ${first} Check a file by reading it ` +
+    "back with the same libraries. Do not start Word, Excel or PowerPoint to check or " +
+    "render it, which is slow and can leave them running, unless the user asks; the app " +
+    "shows the file to the user. Never end or quit an Office program the user has open."
+  );
+}
 
 export function initializeLine(
   requestId: string,
   instructions?: string,
+  python?: string,
 ): string {
   return requestLine(requestId, {
     subtype: "initialize",
     // The user's own instructions come last, so they win.
-    appendSystemPrompt: [FILE_HABITS, instructions]
+    appendSystemPrompt: [fileHabits(python), instructions]
       .filter(Boolean)
       .join("\n\n"),
   });

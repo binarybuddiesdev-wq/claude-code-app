@@ -170,7 +170,11 @@ export class Session implements ChatSession {
     }));
     this.asked = asked;
     transport.write(
-      initializeLine(this.nextControlId(), this.start.instructions),
+      initializeLine(
+        this.nextControlId(),
+        this.start.instructions,
+        this.start.python,
+      ),
     );
     transport.write(getSettingsLine(this.nextControlId()));
     return asked;

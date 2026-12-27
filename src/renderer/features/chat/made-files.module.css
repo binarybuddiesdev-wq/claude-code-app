@@ -76,3 +76,70 @@ button.face:hover {
   padding: 0 8px;
   color: var(--danger);
 }
+
+.open {
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.open:hover {
+  background: var(--bg-hover);
+}
+
+.panel {
+  display: flex;
+  flex: 0 0 min(50%, 720px);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 16px 16px;
+  border-left: 1px solid var(--border);
+  background: var(--bg-input);
+}
+
+.panel header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel pre {
+  flex: 1;
+  min-height: 0;
+  margin: 8px 0 0;
+  overflow: auto;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-code);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A narrow window has no room for both (F41). */
+@media (max-width: 900px) {
+  .panel {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    border-left: 0;
+  }
+}

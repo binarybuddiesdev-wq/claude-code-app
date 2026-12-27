@@ -1,33 +1,21 @@
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import type { Attachment } from "../../../shared/chat";
 import type { Result } from "../../../shared/errors";
 import { Icon } from "../../ui/icons";
 import { Menu } from "../../ui/Menu";
 import { visible } from "../approvals/visible";
-import { AttachmentPreview } from "../composer/AttachmentPreview";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import styles from "./made-files.module.css";
+import { describeMade } from "./made-kinds";
 import type { SentFileActions } from "./SentFiles";
-
-const KINDS: Readonly<Record<string, string>> = {
-  docx: "Document",
-  pdf: "Document",
-  xlsx: "Spreadsheet",
-  csv: "Spreadsheet",
-  pptx: "Presentation",
-};
 
 function Card(props: {
   readonly item: Attachment;
   readonly actions: SentFileActions;
-  readonly onOpen: () => void;
 }) {
   const { item, actions } = props;
   const [failure, setFailure] = useState<string>();
-  const dot = item.name.lastIndexOf(".");
-  const ending = item.name.slice(dot + 1);
-  const name = visible(item.name.slice(0, dot));
+  const { title, kind, openLabel } = describeMade(item.name);
   const report = (done: Result<void>) => {
     setFailure(done.ok ? undefined : ERROR_MESSAGES[done.error.code]);
   };
@@ -35,12 +23,8 @@ function Card(props: {
     <>
       <Icon name="file" />
       <span className={styles["words"]}>
-        <span className={styles["name"]}>{name}</span>
-        <span className={styles["kind"]}>
-          {[KINDS[ending.toLowerCase()] ?? "File", ending.toUpperCase()].join(
-            " · ",
-          )}
-        </span>
+        <span className={styles["name"]}>{visible(title)}</span>
+        <span className={styles["kind"]}>{kind}</span>
       </span>
     </>
   );
@@ -51,13 +35,23 @@ function Card(props: {
           type="button"
           className={styles["face"]}
           aria-label={`Preview ${item.name}`}
-          onClick={props.onOpen}
+          onClick={() => {
+            actions.show(item);
+          }}
         >
           {face}
         </button>
       ) : (
         <span className={styles["face"]}>{face}</span>
       )}
+      <button
+        type="button"
+        className={styles["open"]}
+        aria-label={`${openLabel}: ${item.name}`}
+        onClick={() => void actions.open(item.attachmentId).then(report)}
+      >
+        {openLabel}
+      </button>
       <button
         type="button"
         className={styles["action"]}
@@ -93,39 +87,18 @@ function Card(props: {
   );
 }
 
-/** The documents an answer made (F41). Nothing here opens a file (S13). */
+/** The documents an answer made (F41). */
 export function MadeFiles(props: {
   readonly items: readonly Attachment[];
   readonly actions: SentFileActions;
 }) {
-  const [opened, setOpened] = useState<Attachment | null>(null);
-  const { load, save } = props.actions;
   return (
     <section aria-label="Files made">
       <ul className={styles["list"]}>
         {props.items.map((item) => (
-          <Card
-            key={item.attachmentId}
-            item={item}
-            actions={props.actions}
-            onOpen={() => {
-              setOpened(item);
-            }}
-          />
+          <Card key={item.attachmentId} item={item} actions={props.actions} />
         ))}
       </ul>
-      {opened !== null &&
-        createPortal(
-          <AttachmentPreview
-            item={opened}
-            load={load}
-            save={save}
-            onClose={() => {
-              setOpened(null);
-            }}
-          />,
-          document.body,
-        )}
     </section>
   );
 }

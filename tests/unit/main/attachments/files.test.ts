@@ -9,6 +9,7 @@ import {
   writeFileSync,
   linkSync,
   symlinkSync,
+  realpathSync,
 } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,8 +21,14 @@ import {
   suggestedName,
 } from "../../../../src/main/attachments/safe-name";
 import { FileAttachments } from "../../../../src/main/attachments/files";
+import JSZip from "jszip";
 import { documentType } from "../../../../src/main/attachments/document-type";
-import { docxFile, pdfFile, pptxFile } from "../../../support/documents";
+import {
+  docxFile,
+  pdfFile,
+  pptxFile,
+  xlsxFile,
+} from "../../../support/documents";
 
 const CHAT = "11111111-1111-4111-8111-111111111111";
 /** A PNG header that declares these dimensions. */
@@ -394,7 +401,9 @@ describe("document previews (F7, S47)", () => {
     const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
     // Every stated size says ten bytes.
     for (let at = zip.readUInt32LE(end + 16); at < end; at += 1) {
-      if (zip.readUInt32LE(at) === 0x02014b50) zip.writeUInt32LE(10, at + 24);
+      if (zip.readUInt32LE(at) !== 0x02014b50) continue;
+      zip.writeUInt32LE(10, at + 24);
+      zip.writeUInt32LE(10, zip.readUInt32LE(at + 42) + 22);
     }
 
     expect(await documentType("a.docx", zip, 100_000)).toBe("docx");
@@ -623,7 +632,10 @@ describe("a document Claude made (F41, S49)", () => {
       ok: true,
       value: { kind: "text" },
     });
-    expect(await kept.origin(chatId, id)).toEqual({ ok: true, value: made });
+    expect(await kept.origin(chatId, id)).toEqual({
+      ok: true,
+      value: realpathSync.native(made),
+    });
   });
 
   it("has no place to show once the file is gone, or for a made-up id", async () => {
@@ -652,5 +664,196 @@ describe("a document Claude made (F41, S49)", () => {
     const made = join(picked, "sub", "a.csv");
 
     expect((await attachments().keep(chatId, made, picked)).ok).toBe(false);
+  });
+});
+
+describe("opening a document Claude made (F41, S13)", () => {
+  const chatId = "11111111-1111-4111-8111-111111111111";
+
+  async function kept(name: string, content: string | Buffer) {
+    const made = file(name, content).path;
+    const store = attachments();
+    const info = await store.keep(chatId, made, picked);
+    if (!info.ok) throw new Error(info.error.message);
+    const id = info.value.attachmentId;
+    return { made, store, id, open: () => store.openable(chatId, id) };
+  }
+
+  it("gives the recorded place of a document whose bytes agree", async () => {
+    const sheet = await kept(
+      "p.xlsx",
+      Buffer.from(await xlsxFile({ a: [["x"]] })),
+    );
+    const table = await kept("p.csv", "a,b\n");
+
+    expect(await sheet.open()).toEqual({
+      ok: true,
+      value: realpathSync.native(sheet.made),
+    });
+    expect((await table.open()).ok).toBe(true);
+  });
+
+  it("follows the file as it is now, edits included", async () => {
+    const { made, open } = await kept("p.pdf", Buffer.from(pdfFile(1)));
+    writeFileSync(made, pdfFile(2));
+
+    expect((await open()).ok).toBe(true);
+  });
+
+  it.each(["setup.exe", "run.bat", "notes.txt", "macro.docm", "link.lnk"])(
+    "refuses %s, whatever recorded it",
+    async (name) => {
+      const { open } = await kept(name, "x");
+
+      expect(await open()).toMatchObject({ error: { code: "OPEN_FAILED" } });
+    },
+  );
+
+  it.each([
+    ["p.docx", "MZ this is a program"],
+    ["p.pdf", "MZ this is a program"],
+    ["p.csv", "a\0b"],
+  ])("refuses %s when its first bytes disagree", async (name, content) => {
+    const { open } = await kept(name, content);
+
+    expect(await open()).toMatchObject({ error: { code: "OPEN_FAILED" } });
+  });
+
+  it("refuses a second hard link put in its place", async () => {
+    const { made, open } = await kept("p.csv", "a");
+    const other = file("other.csv", "b").path;
+    rmSync(made);
+    linkSync(other, made);
+
+    expect((await open()).ok).toBe(false);
+  });
+
+  it("says so when the file is gone, and knows no made-up id", async () => {
+    const { made, store, open } = await kept("p.csv", "a");
+    rmSync(made);
+
+    expect(await open()).toMatchObject({ error: { code: "FILE_GONE" } });
+    expect((await store.openable(chatId, "..\\..\\x")).ok).toBe(false);
+  });
+
+  it("never opens a file the user attached", async () => {
+    const store = attachments();
+    const added = await store.add(file("mine.csv", "a"));
+    if (!added.ok) throw new Error(added.error.message);
+    await store.place(chatId, [added.value.attachmentId]);
+
+    expect((await store.openable(chatId, added.value.attachmentId)).ok).toBe(
+      false,
+    );
+  });
+});
+
+describe("an Excel file (F41, S47)", () => {
+  it("is previewed by the window, from its bytes", async () => {
+    const bytes = await xlsxFile({ a: [["x"]] });
+
+    expect(await documentType("a.xlsx", bytes)).toBe("xlsx");
+    expect(await documentType("a.xlsx", Buffer.from("hello"))).toBeUndefined();
+  });
+
+  it("is refused when the sizes its list states are over the limit", async () => {
+    const zip = Buffer.from(await xlsxFile({ a: [["x"]] }));
+    // The first entry of the list claims far more than it holds.
+    zip.writeUInt32LE(
+      0xf000_0000,
+      zip.indexOf(Buffer.from([0x50, 0x4b, 1, 2])) + 24,
+    );
+
+    expect(await documentType("a.xlsx", zip)).toBeUndefined();
+  });
+});
+
+// SheetJS reads each entry's own header, not the list main measures by.
+describe("a zip that tells its two headers apart (S47)", () => {
+  const sheet = async () => Buffer.from(await xlsxFile({ a: [["x"]] }));
+  const listAt = (zip: Buffer) => zip.indexOf(Buffer.from([0x50, 0x4b, 1, 2]));
+
+  it.each([
+    ["method", (zip: Buffer) => zip.writeUInt16LE(0, 8)],
+    ["packed size", (zip: Buffer) => zip.writeUInt32LE(5, 18)],
+    ["unpacked size", (zip: Buffer) => zip.writeUInt32LE(0xf000_0000, 22)],
+    ["name", (zip: Buffer) => zip.write("!", 30)],
+  ])("is refused when the %s differs", async (_, change) => {
+    const zip = await sheet();
+    change(zip);
+
+    expect(await documentType("a.xlsx", zip)).toBeUndefined();
+  });
+
+  it.each(["local", "list"])(
+    "is refused with zip64 sizes in the %s header",
+    async (where) => {
+      const zip = await sheet();
+      // An extra field 0x0001 overrides the sizes a reader trusts.
+      const at = where === "local" ? 0 : listAt(zip);
+      const header = where === "local" ? 30 : 46;
+      const nameLength = zip.readUInt16LE(at + (where === "local" ? 26 : 28));
+      const extra = Buffer.from([1, 0, 0, 0]);
+      const split = at + header + nameLength;
+      const changed = Buffer.concat([
+        zip.subarray(0, split),
+        extra,
+        zip.subarray(split),
+      ]);
+      changed.writeUInt16LE(4, at + (where === "local" ? 28 : 30));
+      const end = changed.length - 22;
+      // Everything after the insertion moved by four bytes.
+      if (where === "list") {
+        changed.writeUInt32LE(changed.readUInt32LE(end + 12) + 4, end + 12);
+      }
+
+      expect(await documentType("a.xlsx", changed)).toBeUndefined();
+    },
+  );
+
+  it("is refused when it does not start as a zip", async () => {
+    const zip = await sheet();
+    const prefixed = Buffer.concat([Buffer.from("a,b\n1,2\n"), zip]);
+
+    expect(await documentType("a.xlsx", prefixed)).toBeUndefined();
+  });
+
+  it.each([
+    "Index/Document.iwa",
+    "Index.zip",
+    "META-INF/manifest.xml",
+    // SheetJS reads each of these as the name without the extra part.
+    "/META-INF/manifest.xml",
+    "META-INF//manifest.xml",
+    "META-INF\\manifest.xml",
+    "Root Entry/objectdata.xml",
+  ])(
+    "is refused as Excel when it holds %s, which another reader would take",
+    async (name) => {
+      const inside = await JSZip.loadAsync(await sheet());
+      inside.file(name, "x");
+      const zip = await inside.generateAsync({ type: "uint8array" });
+
+      expect(await documentType("a.xlsx", zip)).toBeUndefined();
+    },
+  );
+
+  it("is refused as Excel without the part that says it is Office", async () => {
+    const inside = await JSZip.loadAsync(await sheet());
+    inside.remove("[Content_Types].xml");
+    const zip = await inside.generateAsync({ type: "uint8array" });
+
+    expect(await documentType("a.xlsx", zip)).toBeUndefined();
+  });
+
+  it("still takes a zip that puts sizes after each entry", async () => {
+    const inside = await JSZip.loadAsync(await sheet());
+    const zip = await inside.generateAsync({
+      type: "uint8array",
+      streamFiles: true,
+      compression: "DEFLATE",
+    });
+
+    expect(await documentType("a.xlsx", zip)).toBe("xlsx");
   });
 });

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FilePanel } from "../features/chat/FilePanel";
 import { greeting } from "../features/chat/greeting";
 import { MessageList } from "../features/chat/MessageList";
 import { Composer } from "../features/composer/Composer";
@@ -81,9 +82,15 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     () => ({
       load: store.previewSentAttachment,
       save: store.saveSentAttachment,
+      show: store.showMadeFile,
+      open: store.openMadeFile,
       reveal: store.revealMadeFile,
     }),
     [store],
+  );
+
+  const panel = useSelector(store, (state) =>
+    state.panel?.chatId === state.chatId ? state.panel.item : undefined,
   );
 
   const statusLine = (
@@ -206,52 +213,62 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     );
   }
   return (
-    <main className={styles["chat"]}>
-      <MessageList
-        items={items}
-        status={status}
-        scripts={scripts}
-        retry={retry}
-        onOpenLink={store.openLink}
-        onRetry={store.retry}
-        onEdit={store.editMessage}
-        onCopy={store.copy}
-        onAnswer={store.answer}
-        readFile={store.currentFile}
-        files={files}
-        scrollsOnSend={scrollsOnSend}
-        view={view}
-      />
-      {wantedFolder !== null ? (
-        <ContinueInFolder
-          key={chatId}
-          wantedFolder={wantedFolder}
-          onChoose={store.chooseChatFolder}
-          onTrust={store.folders.trust}
-          onChosen={store.setChatFolder}
+    <div className={styles["split"]}>
+      <main className={styles["chat"]}>
+        <MessageList
+          items={items}
+          status={status}
+          scripts={scripts}
+          retry={retry}
+          onOpenLink={store.openLink}
+          onRetry={store.retry}
+          onEdit={store.editMessage}
+          onCopy={store.copy}
+          onAnswer={store.answer}
+          readFile={store.currentFile}
+          files={files}
+          scrollsOnSend={scrollsOnSend}
+          view={view}
         />
-      ) : isReadOnly ? (
-        <div className={styles["readOnly"]}>
-          <p>
-            This chat can be read but not continued: Claude Code no longer has
-            the conversation, or its folder is gone.
-          </p>
-          <button type="button" onClick={() => void store.newChat()}>
-            Start a new chat in this folder
-          </button>
-        </div>
-      ) : (
-        <>
-          {composer}
-          <div className={styles["foot"]}>
-            <span className={styles["disclaimer"]}>
-              Claude is AI and can make mistakes.
-            </span>
-            <UsageMeter store={store} />
-            {modeMenu}
+        {wantedFolder !== null ? (
+          <ContinueInFolder
+            key={chatId}
+            wantedFolder={wantedFolder}
+            onChoose={store.chooseChatFolder}
+            onTrust={store.folders.trust}
+            onChosen={store.setChatFolder}
+          />
+        ) : isReadOnly ? (
+          <div className={styles["readOnly"]}>
+            <p>
+              This chat can be read but not continued: Claude Code no longer has
+              the conversation, or its folder is gone.
+            </p>
+            <button type="button" onClick={() => void store.newChat()}>
+              Start a new chat in this folder
+            </button>
           </div>
-        </>
+        ) : (
+          <>
+            {composer}
+            <div className={styles["foot"]}>
+              <span className={styles["disclaimer"]}>
+                Claude is AI and can make mistakes.
+              </span>
+              <UsageMeter store={store} />
+              {modeMenu}
+            </div>
+          </>
+        )}
+      </main>
+      {panel !== undefined && (
+        <FilePanel
+          key={panel.attachmentId}
+          item={panel}
+          actions={files}
+          onClose={store.hideMadeFile}
+        />
       )}
-    </main>
+    </div>
   );
 }

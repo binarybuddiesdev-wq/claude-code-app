@@ -40,8 +40,8 @@ Then:
 To get a newer version later, use "Check for updates" in the account menu.
 
 Documents that Claude makes (Word, Excel, PowerPoint, PDF, CSV) show as cards under the
-answer, to preview, save or show in Explorer. Making them needs what the task needs, such
-as Python; Claude says what is missing and asks before installing it.
+answer and open beside the chat, to read, open in their program, save or show in Explorer.
+The app brings its own Python for making them, so nothing else needs installing.
 
 The app offers to add Anthropic's skills (documents, presentations and more). That needs
 [Git](https://git-scm.com/downloads/win); once added, Claude Code updates them once a day.
@@ -58,7 +58,7 @@ Needs Node 24 or newer and pnpm 11.15.1.
 
 ```
 pnpm install --frozen-lockfile
-pnpm package
+pnpm package   # also downloads the pinned Python for documents from python.org and PyPI
 ```
 
 The installer is then in `dist/`.

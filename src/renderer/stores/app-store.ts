@@ -118,6 +118,8 @@ export interface AppState {
   readonly appVersion: string;
   /** Something that is not the shown chat's turn went wrong. */
   readonly pageError: AppErrorCode | null;
+  /** The file Claude made that is shown beside its chat (F41). */
+  readonly panel: { readonly chatId: string; readonly item: Attachment } | null;
   readonly drafts: Drafts;
   /** Counts messages put into the box to be changed, which moves the keys there (F18). */
   readonly edits: number;
@@ -156,6 +158,7 @@ const initial: AppState = {
   queues: {},
   tasks: [],
   project: null,
+  panel: null,
   drafts: noDrafts,
   edits: 0,
   pageError: null,
@@ -364,6 +367,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       }
     }
     if (chatId !== getState().chatId) return;
+    // The newest file shows itself (F41); one that cannot be previewed stays a card.
+    if (event.kind === "made_files") {
+      const item = event.files.find((each) => each.isPreviewable === true);
+      if (item !== undefined) setState({ panel: { chatId, item } });
+    }
     // Deltas are batched per frame; anything else applies them first, in order.
     waiting.push(event);
     if (event.kind !== "assistant_text_delta") flush();
@@ -1203,6 +1211,15 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       api.attachments.preview(attachmentId, getState().chatId ?? undefined),
     saveSentAttachment: (attachmentId: string) =>
       api.attachments.save(attachmentId, getState().chatId ?? undefined),
+    showMadeFile: (item: Attachment) => {
+      const { chatId } = getState();
+      if (chatId !== null) setState({ panel: { chatId, item } });
+    },
+    hideMadeFile: () => {
+      setState({ panel: null });
+    },
+    openMadeFile: (attachmentId: string) =>
+      api.attachments.open(attachmentId, getState().chatId ?? ""),
     revealMadeFile: (attachmentId: string) =>
       api.attachments.reveal(attachmentId, getState().chatId ?? ""),
     addFiles: (files: readonly File[]) => void addFiles(files),

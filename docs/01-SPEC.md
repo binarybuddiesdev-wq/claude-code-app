@@ -555,9 +555,16 @@ A Word, Excel, PowerPoint, PDF or CSV file that appears or changes in the chat's
 while Claude answers gets a card under the answer, however it was made (2026-12-27, to match
 the desktop app; the owner asked for it). The card shows the name and the kind.
 
-- A click shows a preview of a PDF, Word, PowerPoint or CSV file. Excel has none yet.
+- A panel beside the chat shows the newest of them by itself when the answer ends, and any
+  card's file on a click (owner, 2026-12-27). Closing it, or changing chat, hides it. A
+  narrow window shows it over the chat. It does not take the keyboard from the message box.
+- PDF, Word, PowerPoint, Excel and CSV are all previewed. An Excel file shows its sheets as
+  tables: values, percentages and money as formatted, and a formula where the file holds no
+  value for it. Colours, merged cells and charts are not drawn.
+- "Open in Word", "Open in PowerPoint" or "Open in Excel" (a PDF: "Open") opens the file
+  where Claude made it in the program Windows uses for it (S13, owner, 2026-12-27).
 - "Save as" writes a copy where the user says. "Show in Explorer" selects the file where
-  Claude made it. There is no "Open in Word" (S13).
+  Claude made it.
 - The card keeps the file as it was when the answer ended, also after reopening the chat.
 - At most ten cards an answer, the newest first. Not looked for: deeper than two folders,
   dot folders, `node_modules`, and files over 20 MB. In a shared folder, a file the user
@@ -565,7 +572,10 @@ the desktop app; the owner asked for it). The card shows the name and the kind.
   an answer during which an incognito chat answered in the same folder (F31).
 - Every chat is told to save such files in its folder, not to search the drive for a
   missing library, and to ask before installing one. It is also told what is quick on
-  Windows, and to limit a check made with an Office program to a minute.
+  Windows, and to check a file with the same libraries, not by starting an Office program.
+- The app brings its own Python with the libraries for Word, PowerPoint, Excel and PDF
+  files, so a PC without Python can make them (owner, 2026-12-27). Claude is told where it
+  is; the user's own Python is left as it is (S50).
 
 ## 8. Later features (agreed, not in the first release)
 

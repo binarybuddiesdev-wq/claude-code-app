@@ -24,5 +24,8 @@ export const ERROR_MESSAGES: Readonly<Record<AppErrorCode, string>> = {
     "Git is needed first. Install it from git-scm.com/downloads/win, then restart the app.",
   CHANGE_FAILED:
     "Claude Code could not do that. Try it in a terminal to see why.",
+  OPEN_FAILED:
+    "The app could not open this file. Use Show in Explorer to check it.",
+  FILE_GONE: "The file is not there any more.",
   INTERNAL: "Something went wrong.",
 };

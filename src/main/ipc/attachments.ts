@@ -1,5 +1,5 @@
 import type { AppError, Result } from "../../shared/errors";
-import { ok } from "../../shared/errors";
+import { err, ok } from "../../shared/errors";
 import {
   AttachmentBytesRequestSchema,
   AttachmentCopyRequestSchema,
@@ -32,7 +32,7 @@ export function registerAttachmentChannels(
   handle: Handle,
   attachments: Attachments,
   dialogs: Dialogs,
-  shell: Pick<Shell, "showFile">,
+  shell: Pick<Shell, "showFile" | "openFile">,
 ): void {
   handle(CHANNELS.attachmentsPick, NoRequestSchema, () =>
     pickAll(attachments, dialogs),
@@ -67,6 +67,17 @@ export function registerAttachmentChannels(
       if (!found.ok) return found;
       await shell.showFile(found.value);
       return ok(undefined);
+    },
+  );
+  handle(
+    CHANNELS.attachmentsOpen,
+    MadeFileRequestSchema,
+    async ({ attachmentId, chatId }) => {
+      const found = await attachments.openable(chatId, attachmentId);
+      if (!found.ok) return found;
+      return (await shell.openFile(found.value))
+        ? ok(undefined)
+        : err("OPEN_FAILED", "Windows could not open the file");
     },
   );
   handle(

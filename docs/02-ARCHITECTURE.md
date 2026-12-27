@@ -31,7 +31,8 @@ Revisit when it does.
 | Styling | Plain CSS with CSS variables for design tokens, CSS modules per component |
 | Markdown | react-markdown + remark-gfm (no `rehype-raw`) |
 | Code highlighting | highlight.js, languages loaded on demand |
-| File previews | pdfjs-dist (PDF), docx-preview (Word), @aiden0z/pptx-renderer (slides; brings echarts and jszip), each loaded on first use; bundled, so dev dependencies |
+| File previews | pdfjs-dist (PDF), docx-preview (Word), @aiden0z/pptx-renderer (slides; brings echarts and jszip), xlsx (Excel; from SheetJS's own site, as S41 says), each loaded on first use; bundled, so dev dependencies |
+| Document runtime | Python (embeddable package from python.org) with python-docx, python-pptx, openpyxl, XlsxWriter, reportlab, pypdf, Pillow, lxml and defusedxml, shipped beside the app (F41, S50) |
 | Diff | `diff` package for line diffs, rendered by an own component |
 | Validation | zod |
 | Tests | Vitest (unit, contract), Playwright for Electron (end to end) |
@@ -323,9 +324,16 @@ On `turn_end`, `ChatService` asks the port `MadeSince` (`attachments/made-files.
 documents in the chat's folder written since the message was sent, and `Attachments.keep`
 copies each into the chat's attachment folder with its place recorded beside it. A
 `made_files` event carries them to the window and into the history. Preview and save go the
-way of attachments; `attachments:reveal` shows the recorded place. No CLI output is read for
+way of attachments; `attachments:reveal` shows the recorded place and `attachments:open`
+opens it after the checks of S13. In the window, `made_files` of the shown chat also sets
+the file panel. No CLI output is read for
 this, so a file made by a script is found like one made by the Write tool. Deleting a chat
 waits for a copy that is running.
+
+`scripts/fetch-python.mjs` builds `vendor/python` (not committed) from the pinned files of
+`scripts/python-runtime.json` (S50); `pnpm package` runs it and electron-builder puts the
+folder into `resources/python`. `platform/bundled-python.ts` finds it, in the installed app
+or in `vendor/`, and `claude/protocol.ts` adds its path to what every chat is told.
 
 ## Anthropic's skills (F40)
 

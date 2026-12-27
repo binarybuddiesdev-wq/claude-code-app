@@ -55,13 +55,17 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   test. Claude used one in a chat to make a PowerPoint. Not yet tried: in the owner's own
   app or a PC without Git.
 
-- Files Claude makes (F41, S49, 2026-12-27): documents that appear in the chat's folder get
-  a card with preview, "Save as" and "Show in Explorer". Asked for by the owner, who holds
-  the release for it. Open questions for them: `docs/NEXT.md` section 5. Run with the real
-  Claude Code (Sonnet, Medium, Auto) on their PC: cards and previews for all four kinds;
-  PowerPoint about 2 minutes, Word 2.5 to 3, Excel and PDF about 1. The desktop app made
-  Word in under half a minute. The rest of the time is Claude's own work and its visual
-  check with Office; a PC without Python or Office has not been tried.
+- Files Claude makes (F41, S49, S50; 2026-12-27, the owner holds the release for it):
+  documents that appear in the chat's folder get a card and open beside the chat by
+  themselves; PDF, Word, Excel, PowerPoint and CSV are previewed; "Open in Word" and the
+  like (S13's one exception, the owner's word), "Save as", "Show in Explorer". The installer
+  brings Python 3.14 with the document libraries (`scripts/fetch-python.mjs`, pinned in
+  `python-runtime.json`; `pnpm fetch:python` once to have it while developing), and every
+  chat is told its path. Excel is read by SheetJS from its own site (S41). Run with the
+  real Claude Code (Sonnet, Medium, Auto): the bundled Python was used every time; Word 37
+  and 86 s, after 215 s while Claude still checked files through Office, which also left a
+  hidden Excel running. PowerPoint (121 s) and Excel (97 s) were timed before that change.
+  Not tried: "Open in …" in a real program, the installed app, a PC without Office.
 
 - Version 1.0.0: every 1.0 item in `docs/NEXT.md` is built. All of it is pushed and CI passed
   on 2026-12-26. Not released: tagging, trying the installer and publishing are the owner's

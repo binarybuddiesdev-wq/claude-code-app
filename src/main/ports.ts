@@ -66,6 +66,8 @@ export interface SessionStart {
   readonly isIncognito?: boolean;
   /** A project's standing instructions (F19). */
   readonly instructions?: string;
+  /** The app's own Python, which Claude is told about (S50). */
+  readonly python?: string;
   /** Claude Code neither reads nor writes its memory. */
   readonly isMemoryOff?: boolean;
 }
@@ -195,6 +197,8 @@ export interface Shell {
   /** The caller has already checked the scheme (S12). */
   openExternal(url: URL): Promise<void>;
   copyText(text: string): Promise<void>;
+  /** Only for a path `Attachments.openable` gave (S13); false when Windows could not. */
+  openFile(path: string): Promise<boolean>;
   /** For the app's own data folder only, never a path from a chat (S13). */
   openFolder(path: string): Promise<void>;
   /** Selects the file in Explorer, or opens its folder when there is no such file. */
@@ -509,6 +513,8 @@ export interface Attachments {
     /** Where it was looked for: a link leading out of it is refused (S49). */
     folder: string,
   ): Promise<Result<Attachment>>;
+  /** The recorded place of a made file, when it is still safe to open (S13). */
+  openable(chatId: string, attachmentId: string): Promise<Result<string>>;
   /** Where such a file was made, if it is still there. */
   origin(chatId: string, attachmentId: string): Promise<Result<string>>;
 }

@@ -33,6 +33,8 @@ export class DefaultSessionManager implements SessionManager {
     private readonly factoryFor: (executable: string) => TransportFactory,
     private readonly logger: Logger,
     private readonly timers: Timers,
+    /** The app's own Python, told to every chat (S50). */
+    private readonly python?: string,
   ) {}
 
   acquire(chat: SessionChat, executable: string): ChatSession {
@@ -52,6 +54,7 @@ export class DefaultSessionManager implements SessionManager {
         ...(chat.forkFrom === undefined ? {} : { forkFrom: chat.forkFrom }),
         isIncognito: chat.isIncognito === true,
         isMemoryOff: chat.isMemoryOff === true,
+        ...(this.python === undefined ? {} : { python: this.python }),
         ...(chat.instructions === undefined
           ? {}
           : { instructions: chat.instructions }),

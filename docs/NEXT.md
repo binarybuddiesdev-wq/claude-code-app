@@ -106,18 +106,6 @@ tried: a session over 100 MB.
 
 ## 5. For the owner
 
-Files Claude makes (F41), to decide before 1.0 goes out:
-
-- "Open in Word / PowerPoint / Excel" on a card, as the desktop app has. S13 forbids
-  opening a path that came from a chat; it would need a change to that control.
-- A preview for Excel files. It needs a new package.
-- A PC without Python or Node cannot make these files quickly, or at all: the desktop app
-  brings its own. Shipping a runtime with its libraries in the installer would fix that; it
-  is a new dependency and makes the installer much larger.
-- The desktop app opens a side panel with the finished file by itself; here a click opens it.
-
-And:
-
 - Turn on two-step login on GitHub and protect the `v*` tags.
 - Turn on private vulnerability reporting in the GitHub repository's settings.
 
@@ -128,8 +116,9 @@ with the app. Capture a screen again before building it.
 
 ### Code work
 
-1. **Panel beside the chat** showing a file with line numbers, with tabs, copy, full width and
-   close. A file named in a reply or a step opens there.
+1. **The panel beside the chat** shows the files Claude made (F41). Still to do: a text file
+   with line numbers, tabs, copy and full width, and a file named in a reply or a step
+   opening there.
 2. **Environment and outputs panel**, opened from the header: the folder, Memory, connectors
    needing attention, and the files Claude made in this chat.
 3. **Undo** of a turn's file changes, on the changed-files card (F38). Needs a design: it

@@ -68,12 +68,19 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 - **S12 MUST** Links never navigate the window. A click calls `shell.openExternal` in
   main only after the URL parses and its scheme is `https:` or `http:`. The full URL is
   shown on hover. `file:`, `javascript:`, `data:` and every other scheme are refused.
-- **S13 MUST** `shell.openPath` is never called on a path that came from chat content.
-  (Why: it executes the file.) "Open data folder" opens one fixed folder.
+- **S13 MUST** `shell.openPath` is never called on a path that came from chat content,
+  with one exception (owner, 2026-12-27): "Open in Word" and the like on the card of a
+  file Claude made (F41). (Why the rule: it can execute the file.) For the exception, all of
+  these hold: the user clicked; the window named the card by id; the path is the one the app
+  recorded itself; it still leads to that same plain file with no second hard link; its
+  ending is `.docx`, `.xlsx`, `.pptx`, `.pdf` or `.csv`, none of which can hold a macro
+  that runs; and its first bytes agree with the ending. "Open data folder" opens one fixed
+  folder.
 - **S49 MUST** Files Claude made (F41) are looked for only in the chat's own folder, links
   not followed, and only document endings are taken. The window names them by id; "Show in
-  Explorer" uses the path the app recorded and selects the file without opening it. The
-  copy that is previewed and saved is held to the recorded content (S33).
+  Explorer" uses the path the app recorded and selects the file without opening it; "Open
+  in" follows S13. The copy that is previewed and saved is held to the recorded content
+  (S33).
 
 ### 3.3 Renderer-to-main messaging
 
@@ -171,15 +178,21 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   not yet sent, or those it reads again from the chat's folder for a sent one (S33): an image
   as an image, a document as S47 says, anything else as plain text.
   The window names it by its id.
-- **S47 MUST** A PDF, Word or PowerPoint file is parsed in the window as untrusted content:
+- **S47 MUST** A PDF, Word, Excel or PowerPoint file is parsed in the window as untrusted content:
   only when its first bytes agree with its ending, and, for a zip, only when main has
-  unpacked it, not trusting the sizes it states, to at most 200 MB from a plainly laid out
-  list of entries. A slide is read once however often it is listed, and at most 200,000
+  unpacked it, not trusting the sizes it states, to at most 200 MB, and the sizes it states
+  add up to no more than that (a reader may set memory aside by them), from a plainly laid
+  out list of entries. The zip starts as one, each entry's own header agrees with the list,
+  no zip64 sizes are taken, and an Excel file holds nothing that another format's reader
+  would take first. This parsing also happens without a click, when the panel shows a new
+  file (F41). A slide is read once however often it is listed, and at most 200,000
   characters of slide text are shown. Nothing in it runs or is fetched and no link can be followed:
   PDF pages are drawn on a canvas without WebAssembly or a link layer, Word pages in a
   frame that runs no script, with embedded HTML off and link targets removed, PowerPoint
   slides as DOM that takes no pointer, with outside pictures and media blocked and the
-  library's own unpacking limits on and more than 500 slides refused before any is drawn. A download writes the unchanged bytes where the user
+  library's own unpacking limits on and more than 500 slides refused before any is drawn,
+  Excel sheets as text in a table, without a worker, at most 20 sheets of 500 rows and 50
+  columns. A download writes the unchanged bytes where the user
   picks in a Windows dialog. The content policy (S3) is not loosened for them.
 
 ### 3.8 Credentials and network
@@ -254,7 +267,9 @@ account for that.
 ### 3.10 Dependencies and build
 
 - **S41 MUST** Exact versions in `package.json`, lockfile committed, installs use
-  `--frozen-lockfile`.
+  `--frozen-lockfile`. One is named by address: `xlsx`, whose current versions SheetJS
+  publishes only at `cdn.sheetjs.com`; the address holds the version and the lockfile its
+  hash.
 - **S42 MUST** pnpm runs install scripts only for an explicit allow-list (`allowBuilds`
   in `pnpm-workspace.yaml`, with `strictDepBuilds: true`: electron and what packaging
   strictly needs).
@@ -262,6 +277,11 @@ account for that.
 - **S44 MUST** Electron is a currently supported major version at release.
 - **S45 MUST** Runtime dependencies stay minimal; each one added is justified in the
   hand-off note.
+- **S50 MUST** The Python that comes with the app (F41) is downloaded only while the
+  installer is built, from python.org and PyPI over HTTPS, each file's version and SHA-256
+  pinned in `scripts/python-runtime.json`; a file that differs stops the build. The app
+  never runs it and does not put it on `PATH`: it only tells Claude Code where it is, and
+  Claude's use of it is asked about like any command.
 
 ## 4. Risks that remain
 
@@ -275,6 +295,8 @@ These cannot be removed by the app. The owner should know them.
 | A trusted folder that is hostile | Its hooks and settings run as the user | The trust prompt; only trust your own projects |
 | The user's own plugins, hooks and MCP servers | They run inside every chat, as in the terminal | Same exposure as terminal Claude Code |
 | Undocumented CLI protocol | A Claude Code update can change it | Defensive parsing, the contract tests, the fallback in `03` §9 |
+| "Open in" on a file Claude made (S13) | The file may carry what a hostile page or file told Claude to write: a link to outside data, or a formula in a CSV that Excel treats as one | The user's click; no macro formats; Office's own warnings. It opens the file as it is now, which a later turn may have changed since the card's preview |
+| The bundled Python (S50) | Its libraries get security fixes only when a new installer is built | Versions are pinned and visible; nothing in the app runs it |
 | Unsigned installer | Windows SmartScreen warns; the binary's origin is not provable | Download only from this repository's releases, or build from source. `SHA256SUMS.txt` comes from the same place as the installer, so it does not prove who made it |
 | Imported terminal sessions (F34) | The app then holds a second copy of what they contain, including any secret typed or read in them, and keeps it after Claude Code deletes its own | Only sessions the user ticks; deleting the chat removes the copy (S40) |
 | Plan visibility | Usage counts against the Claude plan and is visible there; what a plan administrator can see is unchecked | Outside the app's control |

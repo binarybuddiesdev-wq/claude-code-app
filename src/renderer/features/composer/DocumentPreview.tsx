@@ -5,6 +5,7 @@ import { Icon } from "../../ui/icons";
 import { ago } from "../chats/ago";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import { sizeOf } from "./attachment-detail";
+import { XlsxSheets } from "./XlsxSheets";
 import { DocxPages } from "./DocxPages";
 import { PdfPages } from "./PdfPages";
 import { PptxPages } from "./PptxPages";
@@ -12,13 +13,15 @@ import styles from "./preview.module.css";
 import type { Zoom } from "./zoom";
 import { ZoomMenu } from "./ZoomMenu";
 
-/** A PDF, Word or PowerPoint file, inside the preview dialog (05 §5). */
+/** A PDF, Word, Excel or PowerPoint file, inside the preview dialog (05 §5). */
 export function DocumentPreview(props: {
   readonly item: Attachment;
   readonly type: DocumentType;
   readonly bytes: Uint8Array;
   readonly addedAt: string;
   readonly save: (attachmentId: string) => Promise<Result<void>>;
+  /** More buttons for the header, before download. */
+  readonly actions?: ReactNode;
   /** The dialog's close button, which sits after the zoom menu. */
   readonly close: ReactNode;
 }) {
@@ -50,6 +53,7 @@ export function DocumentPreview(props: {
             onZoom={setZoom}
           />
         )}
+        {props.actions}
         <button
           type="button"
           className={styles["close"]}
@@ -91,6 +95,8 @@ export function DocumentPreview(props: {
           onFit={setFit}
           onFail={fail}
         />
+      ) : type === "xlsx" ? (
+        <XlsxSheets bytes={bytes} onFail={fail} />
       ) : (
         <PptxPages bytes={bytes} zoom={zoom} onFit={setFit} onFail={fail} />
       )}

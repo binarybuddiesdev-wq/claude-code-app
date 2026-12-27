@@ -147,7 +147,10 @@ export class FakeApi implements Api {
     text: "<b>first line</b>",
     isCut: false,
   });
+  openResult: Result<void> = ok(undefined);
   readonly attachments = {
+    open: (attachmentId: string) =>
+      this.record(`attachments.open ${attachmentId}`, this.openResult),
     reveal: (attachmentId: string) =>
       this.record(`attachments.reveal ${attachmentId}`, ok(undefined)),
     pick: () =>

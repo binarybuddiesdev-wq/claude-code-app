@@ -34,6 +34,13 @@ const made: ChatEvent = {
       isPreviewable: true,
     },
     { attachmentId: "a2", name: "prices.xlsx", kind: "file", size: 10 },
+    {
+      attachmentId: "a3",
+      name: "note.csv",
+      kind: "file",
+      size: 10,
+      isPreviewable: true,
+    },
   ],
 };
 
@@ -61,10 +68,6 @@ describe("files Claude made (F41)", () => {
     expect(files.textContent).toContain("Cart discount");
     expect(files.textContent).toContain("Presentation · PPTX");
     expect(files.textContent).toContain("Spreadsheet · XLSX");
-    // No preview of a spreadsheet: it can only be saved or shown.
-    expect(
-      within(files).queryByRole("button", { name: "Preview prices.xlsx" }),
-    ).toBeNull();
   });
 
   it("saves a copy and shows the file in its folder", async () => {
@@ -84,15 +87,57 @@ describe("files Claude made (F41)", () => {
     expect(api.calls).toContain("attachments.reveal a2");
   });
 
-  it("opens a preview from the card", async () => {
+  it("shows the newest file in a panel by itself, keeping the keyboard", async () => {
+    await chatting();
+
+    const panel = screen.getByRole("complementary", { name: "File preview" });
+    expect(panel.textContent).toContain("Cart discount.pptx");
+    expect(panel.contains(document.activeElement)).toBe(false);
+  });
+
+  it("closes the panel, and a card opens it again with its file", async () => {
     const { user, files } = await chatting();
+
+    await user.click(screen.getByRole("button", { name: "Close preview" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    await user.click(
+      within(files).getByRole("button", { name: "Preview note.csv" }),
+    );
+
+    const panel = screen.getByRole("complementary", { name: "File preview" });
+    expect(panel.textContent).toContain("note.csv");
+  });
+
+  it("opens the file in its program, from the card and the panel", async () => {
+    const { api, user, files } = await chatting();
 
     await user.click(
       within(files).getByRole("button", {
-        name: "Preview Cart discount.pptx",
+        name: "Open in Excel: prices.xlsx",
       }),
     );
+    const panel = screen.getByRole("complementary", { name: "File preview" });
+    await user.click(
+      within(panel).getByRole("button", { name: /^Open in PowerPoint/ }),
+    );
 
-    expect(screen.getByRole("dialog")).not.toBeNull();
+    expect(api.calls).toContain("attachments.open a2");
+    expect(api.calls).toContain("attachments.open a1");
+  });
+
+  it("says when the file could not be opened", async () => {
+    const { api, user, files } = await chatting();
+    api.openResult = {
+      ok: false,
+      error: { code: "OPEN_FAILED", message: "" },
+    };
+
+    await user.click(
+      within(files).getByRole("button", { name: "Open in Excel: note.csv" }),
+    );
+
+    expect(within(files).getByRole("alert").textContent).toContain(
+      "could not open",
+    );
   });
 });

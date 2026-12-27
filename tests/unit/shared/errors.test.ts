@@ -52,6 +52,8 @@ describe("APP_ERROR_CODES", () => {
       "UNTRUSTED_SENDER",
       "IO_ERROR",
       "CHANGE_FAILED",
+      "OPEN_FAILED",
+      "FILE_GONE",
       "UPDATE_FAILED",
       "GIT_MISSING",
       "INTERNAL",

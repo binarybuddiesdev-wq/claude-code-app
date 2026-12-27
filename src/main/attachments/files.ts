@@ -10,7 +10,7 @@ import {
   readdir,
   readFile,
 } from "node:fs/promises";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, extname, join, relative } from "node:path";
 import { z } from "zod";
 import type {
   Attachment,
@@ -37,6 +37,14 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024;
 // The thumbnail decodes it: this bounds the memory a small file can ask for.
 const MAX_PIXELS = 40_000_000;
 const IMAGE_NAME = /\.(?:png|jpe?g|gif|webp)$/i;
+// S13: nothing here can hold a macro that runs. The bytes each must start with.
+const OPENED_BY: Readonly<Record<string, string>> = {
+  docx: "PK\u0003\u0004",
+  xlsx: "PK\u0003\u0004",
+  pptx: "PK\u0003\u0004",
+  pdf: "%PDF-",
+  csv: "",
+};
 
 /** What a preview or a saved copy is made from. */
 interface Kept {
@@ -108,7 +116,7 @@ async function examine(
   const canPreview =
     mediaType !== undefined ||
     type !== undefined ||
-    (!/\.(?:pdf|docx|pptx)$/i.test(name) && !bytes.includes(0));
+    (!/\.(?:pdf|docx|pptx|xlsx)$/i.test(name) && !bytes.includes(0));
   return ok({ mediaType, documentType: type, canPreview });
 }
 
@@ -231,7 +239,7 @@ export class FileAttachments implements Attachments {
       const copy = join(folder.value, storedName(attachmentId, name));
       if (dirname(copy) !== folder.value) return badType();
       await writeFile(copy, bytes, { flag: "wx" });
-      const record = { name, sha256: digest(bytes), origin: path };
+      const record = { name, sha256: digest(bytes), origin: real };
       await writeFile(
         recordPath(join(this.root, chatId), attachmentId),
         JSON.stringify(record),
@@ -248,9 +256,30 @@ export class FileAttachments implements Attachments {
     }
   }
 
+  async openable(
+    chatId: string,
+    attachmentId: string,
+  ): Promise<Result<string>> {
+    const found = await this.origin(chatId, attachmentId);
+    if (!found.ok) return found;
+    const path = found.value;
+    const refused = () => err("OPEN_FAILED", "The file is not opened");
+    const start = OPENED_BY[extname(path).slice(1).toLowerCase()];
+    if (start === undefined) return refused();
+    // The path recorded must still lead to itself: a link put there since is refused.
+    const read = await this.read({ path }, path);
+    if (!read.ok) return refused();
+    const bytes = Buffer.from(read.value);
+    const agrees =
+      start === ""
+        ? !bytes.includes(0)
+        : bytes.subarray(0, start.length).toString("latin1") === start;
+    return agrees ? ok(path) : refused();
+  }
+
   async origin(chatId: string, attachmentId: string): Promise<Result<string>> {
     const ids = z.tuple([z.uuid(), z.uuid()]);
-    const gone = () => err("NOT_FOUND", "The file is not there any more");
+    const gone = () => err("FILE_GONE", "The file is not there any more");
     if (!ids.safeParse([chatId, attachmentId]).success) return gone();
     try {
       const record = SentSchema.parse(

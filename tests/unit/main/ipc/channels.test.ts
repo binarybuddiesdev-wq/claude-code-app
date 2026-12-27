@@ -127,6 +127,7 @@ function setup() {
   );
   registerAttachmentChannels(handle, attachments, new FakeDialogs(), {
     showFile: () => Promise.resolve(),
+    openFile: () => Promise.resolve(true),
   });
   registerChatChannels(
     handle,
@@ -165,6 +166,11 @@ const CASES: [string, unknown, unknown][] = [
   [CHANNELS.foldersTrust, { folderId: ID }, { folderId: "C:\\x" }],
   [CHANNELS.chatsCreate, { folderId: ID }, { folderId: ID, cwd: "C:\\x" }],
   [CHANNELS.schedulesList, undefined, 1],
+  [
+    CHANNELS.attachmentsOpen,
+    { attachmentId: ID, chatId: ID },
+    { attachmentId: ID, chatId: ID, path: "C:\\x.exe" },
+  ],
   [
     CHANNELS.schedulesSave,
     {

@@ -8,7 +8,11 @@ released yet.
 ### Added
 
 - Word, Excel, PowerPoint, PDF and CSV files that Claude makes show as cards under the
-  answer: preview (not Excel), "Save as" and "Show in Explorer".
+  answer and open beside the chat, with "Open in Word" (or Excel, PowerPoint), "Save as"
+  and "Show in Explorer".
+- Excel files can be previewed.
+- The installer brings Python with the libraries for these files, so a PC without Python can
+  make them.
 
 ### Changed
 

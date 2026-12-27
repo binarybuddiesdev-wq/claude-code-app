@@ -44,6 +44,73 @@ export const docxFile = (text: string) =>
     "word/document.xml": `<w:document xmlns:w="${W}" xmlns:r="${R}"><w:body><w:p><w:r><w:t>${text}</w:t></w:r></w:p><w:p><w:hyperlink r:id="rId9"><w:r><w:t>a link</w:t></w:r></w:hyperlink></w:p><w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>`,
   });
 
+/** A sheet cell: text, a number with an Excel number format id, or a formula alone. */
+export type TestCell =
+  | string
+  | number
+  | { readonly value: number; readonly format: 0 | 3 | 10 | 14 | 164 }
+  | { readonly formula: string };
+
+const STYLES = [0, 3, 10, 14, 164];
+
+/** An Excel file with these sheets; format 164 is money in pounds. */
+export const xlsxFile = (
+  sheets: Readonly<Record<string, readonly (readonly TestCell[])[]>>,
+) => {
+  const S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const OFFICE = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  const names = Object.keys(sheets);
+  const column = (at: number) => String.fromCharCode(65 + at);
+  const cellOf = (cell: TestCell, ref: string) => {
+    if (typeof cell === "string") {
+      return `<c r="${ref}" t="inlineStr"><is><t>${cell}</t></is></c>`;
+    }
+    if (typeof cell === "number")
+      return `<c r="${ref}"><v>${String(cell)}</v></c>`;
+    // As openpyxl writes a formula: with an empty value.
+    if ("formula" in cell) {
+      return `<c r="${ref}"><f>${cell.formula}</f><v></v></c>`;
+    }
+    return `<c r="${ref}" s="${String(STYLES.indexOf(cell.format))}"><v>${String(cell.value)}</v></c>`;
+  };
+  const sheetOf = (rows: readonly (readonly TestCell[])[]) =>
+    `<worksheet xmlns="${S}"><sheetData>${rows
+      .map(
+        (row, at) =>
+          `<row r="${String(at + 1)}">${row
+            .map((cell, c) => cellOf(cell, `${column(c)}${String(at + 1)}`))
+            .join("")}</row>`,
+      )
+      .join("")}</sheetData></worksheet>`;
+  return zipped({
+    "[Content_Types].xml": `<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${OFFICE}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${OFFICE}.styles+xml"/></Types>`,
+    "_rels/.rels": `<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `<workbook xmlns="${S}" xmlns:r="${R}"><sheets>${names
+      .map(
+        (name, at) =>
+          `<sheet name="${name}" sheetId="${String(at + 1)}" r:id="rId${String(at + 1)}"/>`,
+      )
+      .join("")}</sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `<Relationships xmlns="${PACKAGE}/relationships">${names
+      .map(
+        (_, at) =>
+          `<Relationship Id="rId${String(at + 1)}" Type="${R}/worksheet" Target="worksheets/sheet${String(at + 1)}.xml"/>`,
+      )
+      .join(
+        "",
+      )}<Relationship Id="rIdS" Type="${R}/styles" Target="styles.xml"/></Relationships>`,
+    "xl/styles.xml": `<styleSheet xmlns="${S}"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;£&quot;#,##0.00"/></numFmts><cellXfs count="${String(STYLES.length)}">${STYLES.map(
+      (id) => `<xf numFmtId="${String(id)}" applyNumberFormat="1"/>`,
+    ).join("")}</cellXfs></styleSheet>`,
+    ...Object.fromEntries(
+      names.map((name, at) => [
+        `xl/worksheets/sheet${String(at + 1)}.xml`,
+        sheetOf(sheets[name] ?? []),
+      ]),
+    ),
+  });
+};
+
 /** A PowerPoint file; the slides' files are numbered against the showing order. */
 export const pptxFile = (slides: readonly string[]) => {
   const P = "http://schemas.openxmlformats.org/presentationml/2006/main";

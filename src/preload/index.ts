@@ -141,6 +141,8 @@ const api: Api = {
       call(CHANNELS.attachmentsPreview, { attachmentId, chatId }),
     save: (attachmentId, chatId) =>
       call(CHANNELS.attachmentsSave, { attachmentId, chatId }),
+    open: (attachmentId, chatId) =>
+      call(CHANNELS.attachmentsOpen, { attachmentId, chatId }),
     reveal: (attachmentId, chatId) =>
       call(CHANNELS.attachmentsReveal, { attachmentId, chatId }),
     addFile: async (file) => {

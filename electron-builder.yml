@@ -8,6 +8,14 @@ files:
   - out/**
   - package.json
 asar: true
+# S50: the Python Claude uses for documents, built by scripts/fetch-python.mjs.
+extraResources:
+  - from: vendor/python
+    to: python
+    # Left by running it here; they hold this PC's paths.
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
 # F37: where "Check for updates" looks. `pnpm package` never uploads.
 publish:
   provider: github

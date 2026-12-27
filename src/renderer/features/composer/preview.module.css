@@ -166,3 +166,60 @@
 .pages::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.tabs button {
+  flex: none;
+  padding: 4px 12px;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--bg-hover);
+  font-weight: 600;
+}
+
+.sheet {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-code);
+}
+
+.sheet table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.sheet td {
+  min-width: 80px;
+  max-width: 360px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-faint);
+  /* One line, as a spreadsheet shows it; the rest is in the tip. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The first row stays in view, as a heading row would. */
+.sheet tr:first-child td {
+  position: sticky;
+  top: 0;
+  background: var(--bg-input);
+  font-weight: 600;
+}

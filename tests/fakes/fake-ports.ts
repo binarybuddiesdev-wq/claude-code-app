@@ -117,6 +117,13 @@ export class FakeShell implements Shell {
   readonly copied: string[] = [];
   readonly folders: string[] = [];
   readonly shown: string[] = [];
+  readonly files: string[] = [];
+  /** What Windows answers when asked to open a file. */
+  canOpen = true;
+  openFile(path: string): Promise<boolean> {
+    this.files.push(path);
+    return Promise.resolve(this.canOpen);
+  }
   showFile(path: string): Promise<void> {
     this.shown.push(path);
     return Promise.resolve();

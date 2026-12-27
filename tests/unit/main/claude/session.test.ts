@@ -978,6 +978,24 @@ describe("project instructions (F19)", () => {
     expect(started[0]?.written[0]).toContain("save it in the working folder");
   });
 
+  it("tells a chat where the app's Python is, when it has one (S50)", () => {
+    const { factory, started } = fakeTransports();
+    const python = "C:\\Apps\\My App\\python\\python.exe";
+    const session = new Session(
+      factory,
+      { ...start, python },
+      new FakeLogger(),
+    );
+
+    session.send(hello);
+
+    const first = started[0]?.written[0] ?? "";
+    expect(first).toContain("C:/Apps/My App/python/python.exe");
+    expect(first).toContain("python-pptx");
+    // Its own words about finding a library are not needed then.
+    expect(first).not.toContain("listing npm's packages");
+  });
+
   it("are sent before the first message, once, with no argument", () => {
     const { factory, started } = fakeTransports();
     const session = new Session(
@@ -990,7 +1008,7 @@ describe("project instructions (F19)", () => {
     void session.catalog();
 
     const written = started[0]?.written ?? [];
-    expect(written[0]).toContain('already had open.\\n\\nBe brief"');
+    expect(written[0]).toContain('the user has open.\\n\\nBe brief"');
     expect(written.filter((line) => line.includes("initialize"))).toHaveLength(
       1,
     );

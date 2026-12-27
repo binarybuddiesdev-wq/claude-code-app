@@ -11,7 +11,9 @@ import { Attachments } from "../composer/Attachments";
 export interface SentFileActions {
   readonly load: (attachmentId: string) => Promise<Result<Preview>>;
   readonly save: (attachmentId: string) => Promise<Result<void>>;
-  /** Only for a file Claude made (F41). */
+  /** The next three only for a file Claude made (F41). */
+  readonly show: (item: Attachment) => void;
+  readonly open: (attachmentId: string) => Promise<Result<void>>;
   readonly reveal: (attachmentId: string) => Promise<Result<void>>;
 }
 

@@ -9,6 +9,7 @@ import { Icon } from "../../ui/icons";
 import { ERROR_MESSAGES } from "../health/error-messages";
 import { linesOf, sizeOf } from "./attachment-detail";
 import { DocumentPreview } from "./DocumentPreview";
+import { usePreview } from "./use-preview";
 import styles from "./preview.module.css";
 
 /** A click on a tile: an image over the window, or a file's text in a dialog (05 §5). */
@@ -19,16 +20,7 @@ export function AttachmentPreview(props: {
   readonly onClose: () => void;
 }) {
   const { item, load } = props;
-  const [preview, setPreview] = useState<Result<Preview>>();
-  useEffect(() => {
-    let isOpen = true;
-    void load(item.attachmentId).then((loaded) => {
-      if (isOpen) setPreview(loaded);
-    });
-    return () => {
-      isOpen = false;
-    };
-  }, [item.attachmentId, load]);
+  const preview = usePreview(item.attachmentId, load);
   // Read while rendering, before the close button takes the focus.
   const [from] = useState(() => document.activeElement);
   // Back to the tile that was clicked.

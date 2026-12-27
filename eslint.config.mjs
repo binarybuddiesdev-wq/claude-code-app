@@ -59,6 +59,7 @@ const NODE_EFFECT_MODULES = [
 export default defineConfig(
   globalIgnores([
     "out/",
+    "vendor/",
     "coverage/",
     "test-results/",
     "playwright-report/",

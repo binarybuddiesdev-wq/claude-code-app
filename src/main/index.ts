@@ -56,6 +56,7 @@ import { registerShellChannels } from "./ipc/shell";
 import { registerPreferenceChannels } from "./ipc/preferences";
 import { createBackground } from "./platform/background";
 import { createDataFiles } from "./platform/data-files";
+import { bundledPython } from "./platform/bundled-python";
 import { addTrayIcon } from "./platform/tray";
 import { menuTemplate } from "./platform/menu";
 import { registerDataChannels } from "./ipc/data";
@@ -158,7 +159,20 @@ function main(): void {
     __E2E__
       ? scriptedTransports
       : createTransportFactory(executable, process.env);
-  const manager = new DefaultSessionManager(factoryFor, logger, systemTimers);
+  const python = bundledPython(
+    {
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      appPath: app.getAppPath(),
+    },
+    existsSync,
+  );
+  const manager = new DefaultSessionManager(
+    factoryFor,
+    logger,
+    systemTimers,
+    python,
+  );
   const locator = createClaudeLocator({
     env: process.env,
     cwd: process.cwd(),

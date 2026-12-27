@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "@playwright/test";
-import { docxFile, pdfFile, pptxFile } from "../support/documents";
+import { docxFile, pdfFile, pptxFile, xlsxFile } from "../support/documents";
 import { expect, test } from "./fixtures";
 
 // One app for all tests here: each step builds on the one before.
@@ -316,11 +316,20 @@ test("a PDF shows its first page and count, and PDF and Word files open as pages
   electronApp: app,
   sandbox,
 }) => {
-  const paths = ["two.pdf", "note.docx"].map((name) =>
+  const paths = ["two.pdf", "note.docx", "book.xlsx"].map((name) =>
     join(sandbox.project, name),
   );
   writeFileSync(paths[0] ?? "", pdfFile(2));
   writeFileSync(paths[1] ?? "", await docxFile("Hello from Word"));
+  writeFileSync(
+    paths[2] ?? "",
+    await xlsxFile({
+      Prices: [
+        ["Item", "Price"],
+        ["Tea", { value: 3, format: 164 }],
+      ],
+    }),
+  );
   const pickInstead = (filePaths: readonly string[]) =>
     app.evaluate(({ dialog }, chosen) => {
       dialog.showOpenDialog = () =>
@@ -370,10 +379,19 @@ test("a PDF shows its first page and count, and PDF and Word files open as pages
   await expect(docx).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
   await expect(docx).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Open book.xlsx" }).click();
+  const book = page.getByRole("dialog", { name: "book.xlsx" });
+  await expect(book.getByRole("cell", { name: "£3.00" })).toBeVisible();
+  await page.screenshot({ path: "test-results/excel-preview.png" });
+  await page.keyboard.press("Escape");
+  await expect(book).toHaveCount(0);
+  // Nothing the content policy refused (S3).
   expect(problems).toEqual([]);
 
   await page.getByRole("button", { name: "Remove two.pdf" }).click();
   await page.getByRole("button", { name: "Remove note.docx" }).click();
+  await page.getByRole("button", { name: "Remove book.xlsx" }).click();
   await pickInstead([sandbox.project]);
 });
 

@@ -101,7 +101,7 @@ export const AttachmentSchema = z.object({
 export type Attachment = z.infer<typeof AttachmentSchema>;
 
 /** Files the window draws itself, from their bytes (S47). */
-export type DocumentType = "pdf" | "docx" | "pptx";
+export type DocumentType = "pdf" | "docx" | "pptx" | "xlsx";
 
 /** What the preview of a chosen file shows. */
 export type AttachmentPreview =
