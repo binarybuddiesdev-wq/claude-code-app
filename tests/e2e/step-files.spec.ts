@@ -45,5 +45,14 @@ test("a file Claude wrote opens beside the chat with line numbers (F47)", async 
 
   await panel.getByRole("button", { name: "Close preview" }).click();
   await expect(panel).toHaveCount(0);
+  const outputs = page.getByRole("button", {
+    name: "Environment and outputs",
+  });
+  await outputs.click();
+  await expect(panel).toContainText("Connectors needing attention");
+  await expect(panel).toContainText("Memory");
+  await page.screenshot({ path: "test-results/outputs.png" });
+  await outputs.click();
+  await expect(panel).toHaveCount(0);
   await page.getByRole("button", { name: "New", exact: true }).click();
 });

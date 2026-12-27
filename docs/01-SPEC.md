@@ -561,6 +561,12 @@ So that Claude is equipped for a task without the user knowing what a skill is (
   Programs some skills need, such as Python, are not installed by the app: Claude asks.
   Skills also synced from a claude.ai account are then listed twice.
 
+### F48 · Environment and outputs
+A button in the chat's header opens a panel beside the chat with its folder, whether memory
+is on, the connectors that need attention and the files Claude made in the chat (one entry
+for each name, the newest); choosing a
+file opens it (added by the owner, 2026-12-27).
+
 ### F47 · Text files beside the chat
 "Open" on a row of the changed-files card (F38) or a file step shows that file, as it is
 now, in the panel of F41: plain text with line numbers and "Copy". Several files stay open

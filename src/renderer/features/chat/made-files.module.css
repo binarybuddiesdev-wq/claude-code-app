@@ -212,6 +212,37 @@ button.face:hover {
   border-left: 0;
 }
 
+.outputs {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.outputs h3 {
+  margin: 16px 0 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.outputs p,
+.outputs ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outputs li {
+  margin-bottom: 4px;
+}
+
+.outputs span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
 /* A narrow window has no room for both (F41). */
 @media (max-width: 900px) {
   .panel {

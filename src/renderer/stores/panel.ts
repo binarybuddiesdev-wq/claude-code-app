@@ -1,8 +1,10 @@
 import type { Attachment } from "../../shared/chat";
 
-/** A file Claude made (F41), or the text file a step worked on (F47). */
+/** A file Claude made (F41), the text file of a step (F47), or the outputs (F48). */
 export type PanelTab = { readonly key: string; readonly name: string } & (
-  { readonly item: Attachment } | { readonly toolUseId: string }
+  | { readonly item: Attachment }
+  | { readonly toolUseId: string }
+  | { readonly isOutputs: true }
 );
 
 export interface Panel {
@@ -20,6 +22,12 @@ export const madeTab = (item: Attachment): PanelTab => ({
   name: item.name,
   item,
 });
+
+export const OUTPUTS_TAB: PanelTab = {
+  key: "outputs",
+  name: "Environment and outputs",
+  isOutputs: true,
+};
 
 export const fileTab = (toolUseId: string, path: string): PanelTab => ({
   key: `file:${path}`,

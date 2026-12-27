@@ -688,6 +688,14 @@ export class ChatService {
       : ok({ cwd, path });
   }
 
+  /** Undefined for the app's workspace, or a chat or folder that cannot be read. */
+  private async folderPath(chatId: string): Promise<string | undefined> {
+    const record = await this.deps.history.get(chatId);
+    if (!record.ok || record.value.folderId === null) return undefined;
+    const stored = await this.deps.folders.get(record.value.folderId);
+    return stored.ok ? stored.value.path : undefined;
+  }
+
   /** A saved chat as it was, ready to be continued when that is possible (F9). */
   async open(chatId: string): Promise<Result<OpenedChat>> {
     // Before it is read, so that what is shown is what Claude Code will start from. Never
@@ -697,6 +705,9 @@ export class ChatService {
     if (isQuiet && !this.chats.get(chatId)?.isResume) {
       await this.copyAgain(chatId);
     }
+    // Before the events are read: nothing may be awaited after it that could let one
+    // arrive unseen.
+    const folderPath = await this.folderPath(chatId);
     const loaded = await this.deps.history.load(chatId);
     if (!loaded.ok) return loaded;
     const { record } = loaded.value;
@@ -765,6 +776,7 @@ export class ChatService {
     return ok({
       title: record.title,
       folderId: record.folderId,
+      ...(folderPath === undefined ? {} : { folderPath }),
       events,
       status: (state === undefined ? undefined : BUSY[state]) ?? "idle",
       mode: chat?.mode ?? record.mode,

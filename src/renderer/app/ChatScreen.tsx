@@ -79,7 +79,11 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   // Chosen once per screen, so the greeting does not change while you type.
   const [pick] = useState(() => Math.random());
   const reported = useSelector(store.plugins, (state) => state.reported);
-  const ofChat = useSelector(store.plugins, (state) => state.ofChat);
+  const listed = useSelector(store.plugins, (state) => state.ofChat);
+  const chatPlace = useSelector(store, (state) => state.chatPlace);
+  // Another chat's connectors, an incognito one's among them, are never shown as this
+  // one's. On the new-chat screen the list is of the chat started ahead.
+  const ofChat = chatId === null || listed?.chatId === chatId ? listed : null;
   const isChatWindow = useSelector(store, (state) => state.isChatWindow);
   // Messages are memoised; a new object each time would draw them all again.
   const files = useMemo(
@@ -292,6 +296,18 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
         <SidePanel
           panel={panel}
           files={files}
+          outputs={{
+            path:
+              (chatPlace?.chatId === chatId ? chatPlace.path : folder?.path) ??
+              null,
+            isMemoryOn: isMemoryOn && !isIncognito,
+            // Empty until Claude Code has said, and with no process to ask.
+            connectors: ofChat?.connectors.length ? ofChat.connectors : null,
+            made: items.flatMap((item) =>
+              item.kind === "files" ? item.files : [],
+            ),
+            onShow: store.showMadeFile,
+          }}
           read={store.readStepFile}
           onCopy={store.copy}
           onSelect={store.selectTab}

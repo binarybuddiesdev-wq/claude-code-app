@@ -39,3 +39,14 @@
   width: 18px;
   height: 18px;
 }
+
+.outputs {
+  margin-left: auto;
+  color: var(--text-muted);
+  app-region: no-drag;
+}
+
+/* The incognito button before it has already taken the space. */
+.incognito ~ .outputs {
+  margin-left: 0;
+}

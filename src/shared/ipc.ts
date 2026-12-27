@@ -443,6 +443,8 @@ export interface OpenedChat {
   readonly title: string;
   /** Null: the app's workspace. */
   readonly folderId: string | null;
+  /** Where the chat works, for showing only; absent for the app's workspace. */
+  readonly folderPath?: string;
   readonly events: readonly ChatEvent[];
   readonly status: ChatStatus;
   readonly mode: PermissionMode;

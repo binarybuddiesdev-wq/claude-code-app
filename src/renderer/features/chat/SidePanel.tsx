@@ -5,6 +5,7 @@ import { Icon } from "../../ui/icons";
 import { visible } from "../approvals/visible";
 import preview from "../composer/preview.module.css";
 import { FilePanel } from "./FilePanel";
+import { Outputs, type OutputsOf } from "./Outputs";
 import styles from "./made-files.module.css";
 import type { SentFileActions } from "./SentFiles";
 import { TextFileView } from "./TextFileView";
@@ -13,6 +14,7 @@ import { TextFileView } from "./TextFileView";
 export function SidePanel(props: {
   readonly panel: Panel;
   readonly files: SentFileActions;
+  readonly outputs: OutputsOf;
   readonly read: (toolUseId: string) => Promise<Result<{ content: string }>>;
   readonly onCopy: Copy;
   readonly onSelect: (key: string) => void;
@@ -69,7 +71,9 @@ export function SidePanel(props: {
           Full width
         </button>
       </div>
-      {"item" in tab ? (
+      {"isOutputs" in tab ? (
+        <Outputs of={props.outputs} close={close} />
+      ) : "item" in tab ? (
         <FilePanel
           key={tab.key}
           item={tab.item}

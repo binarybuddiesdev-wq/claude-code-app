@@ -5,6 +5,7 @@ import { HealthScreen } from "../features/health/HealthScreen";
 import { ImportDialog } from "../features/import/ImportDialog";
 import { UpdateDialog } from "../features/updates/UpdateDialog";
 import { IncognitoButton } from "../features/chat/IncognitoButton";
+import { OutputsButton } from "../features/chat/OutputsButton";
 import { ChatTitle } from "../features/chat/ChatTitle";
 import { ChatsPage } from "../features/chats/ChatsPage";
 import { ProjectPage } from "../features/projects/ProjectPage";
@@ -280,6 +281,9 @@ export function App({ store }: { readonly store: AppStore }) {
                   onToggle={store.toggleIncognito}
                 />
               )}
+            {shownTitle !== null && (
+              <OutputsButton onToggle={store.toggleOutputs} />
+            )}
           </header>
           {health.isOutdated && !isWarningDismissed && (
             <div className={styles["warning"]} role="status">

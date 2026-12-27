@@ -58,6 +58,7 @@ import {
   fileTab,
   madeTab,
   openTab,
+  OUTPUTS_TAB,
   type Panel,
   type PanelTab,
 } from "./panel";
@@ -128,6 +129,11 @@ export interface AppState {
   readonly pageError: AppErrorCode | null;
   /** The file Claude made that is shown beside its chat (F41). */
   readonly panel: Panel | null;
+  /** Where the opened chat works; the folder list holds only recent ones. */
+  readonly chatPlace: {
+    readonly chatId: string;
+    readonly path: string;
+  } | null;
   readonly drafts: Drafts;
   /** Files matching what follows "@" in the box (F45). */
   readonly mentions: readonly string[];
@@ -169,6 +175,7 @@ const initial: AppState = {
   tasks: [],
   project: null,
   panel: null,
+  chatPlace: null,
   drafts: noDrafts,
   mentions: [],
   edits: 0,
@@ -408,6 +415,16 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         void setFlag([chatId], "isUnread", true);
       }
     }
+    // A card that waits for an answer is not left behind a full-width panel, also in a
+    // chat that is not on show just now.
+    const { panel } = getState();
+    if (
+      event.kind === "approval_request" &&
+      panel?.chatId === chatId &&
+      panel.isWide
+    ) {
+      setState({ panel: { ...panel, isWide: false } });
+    }
     if (chatId !== getState().chatId) return;
     // The newest file shows itself (F41); one that cannot be previewed stays a card.
     if (event.kind === "made_files") {
@@ -415,11 +432,6 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       if (item !== undefined) {
         setState({ panel: openTab(getState().panel, chatId, madeTab(item)) });
       }
-    }
-    // A card that waits for an answer is not left behind a full-width panel.
-    const { panel } = getState();
-    if (event.kind === "approval_request" && panel?.isWide === true) {
-      setState({ panel: { ...panel, isWide: false } });
     }
     // Deltas are batched per frame; anything else applies them first, in order.
     waiting.push(event);
@@ -1118,6 +1130,10 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       return;
     }
     const { events, status, mode, folderId, isReadOnly } = opened.value;
+    const { folderPath } = opened.value;
+    setState({
+      chatPlace: folderPath === undefined ? null : { chatId, path: folderPath },
+    });
     setState({
       chatId,
       chat: { ...events.reduce(applyEvent, emptyChat), status },
@@ -1335,6 +1351,17 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     },
     showStepFile: (toolUseId: string, path: string) => {
       showTab(fileTab(toolUseId, path));
+    },
+    /** The header's button: shows the outputs, or closes them when on show (F48). */
+    toggleOutputs: () => {
+      const { panel, chatId } = getState();
+      if (panel?.chatId === chatId && panel.active === OUTPUTS_TAB.key) {
+        setState({ panel: closeTab(panel) });
+        return;
+      }
+      showTab(OUTPUTS_TAB);
+      // The connectors are asked for, as the "+" menu does.
+      void plugins.loadOfChat(shownChatId());
     },
     readStepFile: (toolUseId: string) =>
       api.steps.read(getState().chatId ?? "", toolUseId),

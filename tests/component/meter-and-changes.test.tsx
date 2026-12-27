@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "../../src/renderer/app/App";
@@ -163,6 +163,7 @@ describe("a text file beside the chat (F47)", () => {
       toolUseId: "t2",
       toolName: "Bash",
       input: { command: "dir" },
+      canAlwaysAllow: false,
     });
 
     expect(screen.getByRole("main").hasAttribute("inert")).toBe(false);
@@ -201,5 +202,92 @@ describe("a text file beside the chat (F47)", () => {
 
     await user.click(wide);
     expect(screen.getByRole("main").hasAttribute("inert")).toBe(false);
+  });
+});
+
+describe("environment and outputs (F48)", () => {
+  const button = () =>
+    screen.getByRole("button", { name: "Environment and outputs" });
+
+  it("shows the chat's memory, connectors and made files, and closes", async () => {
+    const { api, user, emit, store } = await chatting();
+    emit(
+      { kind: "user_message", text: "go" },
+      {
+        kind: "made_files",
+        files: [
+          {
+            attachmentId: "f1",
+            name: "plan.docx",
+            size: 1,
+            kind: "file" as const,
+          },
+          {
+            attachmentId: "f2",
+            name: "plan.docx",
+            size: 2,
+            kind: "file" as const,
+          },
+        ],
+      },
+      { kind: "status", status: "idle" },
+    );
+
+    await user.click(button());
+
+    const panel = screen.getByRole("complementary", { name: "File preview" });
+    expect(panel.textContent).toContain("MemoryOn");
+    expect(panel.textContent).toContain("Connectors needing attention");
+    expect(
+      within(panel).getAllByRole("button", { name: "plan.docx" }),
+    ).toHaveLength(1);
+    expect(api.calls.some((call) => call === "connectors.list")).toBe(true);
+    await user.click(button());
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(store.getState().panel).toBeNull();
+  });
+
+  it("names only the connectors that are waiting", async () => {
+    const { api, user, emit } = await chatting();
+    emit({ kind: "user_message", text: "go" });
+    api.ofChat = [
+      { name: "drive", status: "needs-auth", canRemove: true },
+      { name: "mail", status: "connected", canRemove: true },
+    ];
+
+    await user.click(button());
+
+    const panel = screen.getByRole("complementary", { name: "File preview" });
+    expect(panel.textContent).toContain("driveSign in");
+    expect(panel.textContent).not.toContain("mail");
+  });
+});
+
+describe("what the outputs panel must not claim (F48)", () => {
+  const button = () =>
+    screen.getByRole("button", { name: "Environment and outputs" });
+  const panel = () =>
+    screen.getByRole("complementary", { name: "File preview" });
+
+  it("says the connectors are not known rather than none", async () => {
+    const { api, user, emit } = await chatting();
+    api.ofChat = [];
+    emit({ kind: "user_message", text: "go" });
+
+    await user.click(button());
+
+    expect(panel().textContent).toContain("attentionNot known yet");
+  });
+
+  it("never shows another chat's connectors", async () => {
+    const { api, user, emit, store } = await chatting();
+    api.ofChat = [];
+    emit({ kind: "user_message", text: "go" });
+    await user.click(button());
+    api.ofChat = [{ name: "other", status: "failed", canRemove: true }];
+
+    await act(() => store.plugins.loadOfChat(Promise.resolve("another-chat")));
+
+    expect(panel().textContent).not.toContain("other");
   });
 });

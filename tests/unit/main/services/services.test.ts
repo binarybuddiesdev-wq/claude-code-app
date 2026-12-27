@@ -1860,6 +1860,17 @@ describe("ChatService with the real session manager", () => {
     });
   });
 
+  it("says where an opened chat works (F48)", async () => {
+    const { service, create } = await setup();
+    const chatId = await create();
+    await service.send(chatId, "hi");
+    await service.settled();
+
+    expect(await service.open(chatId)).toMatchObject({
+      value: { folderPath: "C:\\dev\\app" },
+    });
+  });
+
   it.each([false, true])(
     "knows the file of a step, incognito %s (F46)",
     async (isIncognito) => {
