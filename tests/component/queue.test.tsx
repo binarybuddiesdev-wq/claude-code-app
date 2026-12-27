@@ -160,3 +160,91 @@ describe("writing ahead (F35)", () => {
     expect(waiting()).toEqual(["x"]);
   });
 });
+
+describe("files of waiting messages (F7, F31, F35)", () => {
+  const FILE = "33333333-3333-4333-8333-333333333333";
+  const attach = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(button("Add files or folder"));
+    await user.click(screen.getByRole("menuitem", { name: /^Upload/ }));
+  };
+  const tiles = () =>
+    screen.queryAllByRole("button", { name: "Remove notes.txt" });
+  const removed = (api: FakeApi) =>
+    api.calls.includes(`attachments.remove ${FILE}`);
+
+  /** An incognito chat that is replying, with a file in a waiting message. */
+  async function incognitoWaiting() {
+    const api = new FakeApi();
+    api.saved = [saved(SECOND, "Second")];
+    const user = userEvent.setup();
+    const store = createAppStore(api, (flush) => {
+      flush();
+    });
+    render(<App store={store} />);
+    await act(() => store.start());
+    await user.click(button("Incognito chat"));
+    await user.type(box(), "hello{Enter}");
+    const made = api.createResult.ok ? api.createResult.value.chatId : "";
+    await act(async () => {
+      api.emit({ kind: "status", status: "responding" }, made);
+      await Promise.resolve();
+    });
+    await attach(user);
+    await user.type(box(), "one{Enter}");
+    return { api, user };
+  }
+
+  it("gives the file back to an incognito chat's box", async () => {
+    const { user } = await incognitoWaiting();
+
+    await user.click(button("Edit queued message"));
+
+    expect(box().value).toBe("one");
+    expect(tiles()).toHaveLength(1);
+  });
+
+  it("removes it when the incognito chat is left", async () => {
+    const { api, user } = await incognitoWaiting();
+
+    await user.click(button("Second"));
+
+    expect(removed(api)).toBe(true);
+  });
+
+  it("keeps the new-chat box's file through incognito and back", async () => {
+    const api = new FakeApi();
+    api.saved = [saved(SECOND, "Second")];
+    const user = userEvent.setup();
+    const store = createAppStore(api, (flush) => {
+      flush();
+    });
+    render(<App store={store} />);
+    await act(() => store.start());
+    await attach(user);
+    await user.click(button("Second"));
+    await act(() => {
+      store.toggleIncognito();
+      return Promise.resolve();
+    });
+    await user.click(button("Incognito chat"));
+
+    expect(tiles()).toHaveLength(1);
+    expect(removed(api)).toBe(false);
+  });
+
+  it("asks for fewer files when more than ten came back (S31)", async () => {
+    const { api, user, emit } = await replying();
+    for (const text of ["one", "two"]) {
+      for (let count = 0; count < 6; count += 1) await attach(user);
+      await user.type(box(), `${text}{Enter}`);
+    }
+    await emit({ kind: "turn_end", outcome: "stopped" });
+    expect(tiles()).toHaveLength(12);
+
+    await user.type(box(), "{Enter}");
+
+    expect(sends(api)).toEqual([]);
+    expect(screen.getByRole("alert").textContent).toContain("Too many");
+    expect(box().value).toBe("one\ntwo");
+  });
+});

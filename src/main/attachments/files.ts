@@ -31,7 +31,9 @@ import { imageType, pixelCount } from "./image-type";
 import { safeName, suggestedName } from "./safe-name";
 
 // S31. main enforces these; the window only repeats them in words.
-const MAX_COUNT = 10;
+// Waiting to be sent, over every chat's box; ten per message is checked on sending.
+const MAX_WAITING = 40;
+const MAX_WAITING_BYTES = 200 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 // The thumbnail decodes it: this bounds the memory a small file can ask for.
@@ -124,6 +126,9 @@ async function examine(
  * shortcut: chosen files wait in memory (at most ten, 20 MB each) until sent;
  * stage them on disk if that weighs too much.
  */
+const tooMany = () =>
+  err("ATTACHMENT_LIMIT", "Too many files are waiting to be sent");
+
 export class FileAttachments implements Attachments {
   private readonly staged = new Map<string, Staged>();
 
@@ -134,9 +139,7 @@ export class FileAttachments implements Attachments {
   ) {}
 
   async add(source: AttachmentSource): Promise<Result<Attachment>> {
-    if (this.staged.size >= MAX_COUNT) {
-      return err("ATTACHMENT_LIMIT", "Ten attachments per message at most");
-    }
+    if (this.staged.size >= MAX_WAITING) return tooMany();
     const name = "path" in source ? basename(source.path) : source.name;
     if (isSecret(name)) return badType();
     const read = await this.read(source);
@@ -161,6 +164,17 @@ export class FileAttachments implements Attachments {
             isPreviewable: true,
           }),
     };
+    // Counted after the awaits, so several adds at once cannot pass together.
+    const held = [...this.staged.values()].reduce(
+      (sum, each) => sum + each.bytes.length,
+      0,
+    );
+    if (
+      this.staged.size >= MAX_WAITING ||
+      held + bytes.length > MAX_WAITING_BYTES
+    ) {
+      return tooMany();
+    }
     this.staged.set(info.attachmentId, {
       info,
       name,

@@ -83,6 +83,9 @@ Each feature has an ID used by the plan and the checks.
 - Each answer has a copy button under its last message, not under those between steps.
 - While a reply is in progress the send button becomes a stop button (F6).
 - Each chat, and the new-chat screen, keeps its own unsent text while the app is open.
+  Files waiting to be sent stay with it too, ten at most in one message (files given back
+  after a stop can make more, and some must be removed first); an incognito box keeps
+  neither once it is left.
   It is not written to disk. Unsent text of an incognito chat (F31) goes when it is left.
 - A message that could not be sent goes back into its chat's box, before anything typed
   since. Its attachments go back too if the chat is still shown.

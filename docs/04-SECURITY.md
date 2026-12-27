@@ -160,8 +160,9 @@ the files and the Claude login directly), and physical access to an unlocked PC.
 
 ### 3.7 Attachments
 
-- **S31 MUST** Limits are enforced in main before anything is read fully: 10 per
-  message, 5 MB per image, 20 MB per other file.
+- **S31 MUST** Limits are enforced in main: 5 MB per image and 20 MB per other file before
+  anything is read fully, 10 per message when it is sent, and at most 40 files or 200 MB
+  waiting to be sent in all.
 - **S32 MUST** An image is sent as image content only if its leading bytes match PNG,
   JPEG, GIF or WebP. The file extension alone is not trusted.
 - **S33 MUST** A copied attachment is stored as `<uuid>-<safeName>`, where `safeName`

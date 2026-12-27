@@ -204,15 +204,29 @@ describe("attachments (F7, S31 to S33)", () => {
     }
   });
 
-  it("holds at most ten, until one is removed", async () => {
+  it("holds at most forty waiting to be sent, until one is removed", async () => {
     const store = attachments();
     const add = () => store.add({ name: "n.txt", bytes: Buffer.from("x") });
     const first = await add();
-    for (let count = 1; count < 10; count += 1) await add();
+    for (let count = 1; count < 40; count += 1) {
+      expect((await add()).ok).toBe(true);
+    }
 
     expect(await add()).toMatchObject({ error: { code: "ATTACHMENT_LIMIT" } });
     store.remove(first.ok ? first.value.attachmentId : "");
     expect((await add()).ok).toBe(true);
+  });
+
+  it("holds at most 200 MB waiting to be sent", async () => {
+    const store = attachments();
+    const big = Buffer.alloc(20 * 1024 * 1024, "x");
+    for (let count = 0; count < 10; count += 1) {
+      expect((await store.add({ name: "b.txt", bytes: big })).ok).toBe(true);
+    }
+
+    const over = await store.add({ name: "one.txt", bytes: Buffer.from("x") });
+
+    expect(over).toMatchObject({ error: { code: "ATTACHMENT_LIMIT" } });
   });
 
   it("copies them into the chat's folder when sent", async () => {

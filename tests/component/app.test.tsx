@@ -1989,6 +1989,78 @@ describe("attachments (F7)", () => {
     ).toBeNull();
   });
 
+  const chatNamed = (chatId: string, title: string) => ({
+    chatId,
+    title,
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    isPinned: false,
+    isArchived: false,
+    isUnread: false,
+    sectionId: null,
+    isScheduled: false,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    projectId: null,
+  });
+  const tile = () => screen.queryByRole("button", { name: "Remove notes.txt" });
+
+  it("keeps a file with the box it was chosen for (F7)", async () => {
+    const api = new FakeApi();
+    api.saved = [chatNamed("44444444-4444-4444-8444-444444444444", "Other")];
+    const { user } = await open(api);
+    await attach();
+
+    await user.click(button("Other"));
+    expect(tile()).toBeNull();
+
+    await user.click(button("New"));
+    await waitFor(() => {
+      expect(tile()).not.toBeNull();
+    });
+    expect(api.calls.join()).not.toContain("attachments.remove");
+  });
+
+  it("removes a deleted chat's waiting file", async () => {
+    const api = new FakeApi();
+    api.saved = [chatNamed("44444444-4444-4444-8444-444444444444", "Other")];
+    const { user } = await open(api);
+    await user.click(button("Other"));
+    await attach();
+
+    await user.click(button("Options for Other"));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await user.click(button("Delete chat"));
+
+    await waitFor(() => {
+      expect(api.calls).toContain(`attachments.remove ${ID}`);
+    });
+  });
+
+  it("forgets an incognito box's file when it is left (F31)", async () => {
+    const api = new FakeApi();
+    api.saved = [chatNamed("44444444-4444-4444-8444-444444444444", "Other")];
+    const { user } = await open(api);
+    await user.click(button("Incognito chat"));
+    await attach();
+
+    await user.click(button("Other"));
+    await waitFor(() => {
+      expect(api.calls).toContain(`attachments.remove ${ID}`);
+    });
+    await user.click(button("New"));
+    expect(tile()).toBeNull();
+  });
+
+  it("holds no more than ten in one box (S31)", async () => {
+    await open();
+
+    for (let count = 0; count < 11; count += 1) await attach();
+
+    expect(
+      screen.getAllByRole("button", { name: "Remove notes.txt" }),
+    ).toHaveLength(10);
+    expect(screen.getByRole("alert").textContent).toContain("Too many");
+  });
+
   it("says why a file was refused", async () => {
     const api = new FakeApi();
     api.attachment = err("ATTACHMENT_TOO_LARGE", "over");

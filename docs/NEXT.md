@@ -79,7 +79,6 @@ tried: a session over 100 MB.
   caused on purpose.
 - With Accept edits, `node --version` ran without a card. Find out which read-only commands
   Claude Code allows by itself.
-- Attachments not sent yet are dropped when another chat is opened; the text is kept.
 - On 2026-12-26 four tests in `app.test.tsx` timed out once in a full gate that took 255 s
   instead of 141 s; the file passes alone (slowest test 1.5 s). CI may need a longer limit.
 - `channels.test.ts` failed once and `drafts.test.tsx` timed out once on a busy PC. Both pass

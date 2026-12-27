@@ -186,10 +186,17 @@ function activityAfter(
   return event.status === "waiting_approval" ? "waiting" : "busy";
 }
 
+/** S31: main refuses more when the message is sent. */
+const MAX_PER_MESSAGE = 10;
+
 /** Runs `flush` once per screen frame. */
 export type Schedule = (flush: () => void) => void;
 
 export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
+  /** The files waiting in the boxes not on show, by the box's key. */
+  const boxFiles = new Map<string, readonly Attachment[]>();
+  /** Deleted and left incognito chats: nothing is put back for them. */
+  const gone = new Set<string>();
   const store: Store<AppState> = createStore(initial);
   const { getState, setState } = store;
   const kept = keep === undefined ? undefined : readCatalog(keep);
@@ -537,7 +544,22 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   }
 
   function hold(added: Attachment): void {
-    setState({ attachments: [...getState().attachments, added] });
+    const { attachments } = getState();
+    if (attachments.length >= MAX_PER_MESSAGE) {
+      void api.attachments.remove(added.attachmentId);
+      setState({ attachError: "ATTACHMENT_LIMIT" });
+      return;
+    }
+    setState({ attachments: [...attachments, added] });
+  }
+
+  /** Files put back in a box, shown or waiting, ahead of any chosen since. */
+  function putFiles(key: string, files: readonly Attachment[]): void {
+    if (files.length === 0) return;
+    const { drafts, attachments } = getState();
+    if (drafts.at === key) {
+      setState({ attachments: [...files, ...attachments] });
+    } else boxFiles.set(key, [...files, ...(boxFiles.get(key) ?? [])]);
   }
 
   async function pickAttachments(): Promise<void> {
@@ -584,12 +606,18 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     void api.attachments.remove(attachmentId);
   }
 
-  /** What was chosen for one chat does not follow to another. */
-  function dropAttachments(): void {
-    for (const item of getState().attachments) {
-      removeAttachment(item.attachmentId);
-    }
+  /**
+   * Before another box is shown: each keeps the files chosen for it, like its text. An
+   * incognito one keeps nothing once it is left (F31).
+   */
+  function changeFiles(to: string): void {
+    const { drafts, attachments } = getState();
     setState({ attachError: null });
+    if (drafts.at === to) return;
+    if (drafts.at === INCOGNITO) discard(attachments);
+    else if (attachments.length > 0) boxFiles.set(drafts.at, attachments);
+    setState({ attachments: boxFiles.get(to) ?? [] });
+    boxFiles.delete(to);
   }
 
   /** True when the app has done what the command says. */
@@ -637,6 +665,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
   /** Sends what is in the box, which is empty at once. */
   async function sendDraft(): Promise<void> {
     const { chat, chatId, drafts, attachments } = getState();
+    // A box given files back can hold more than one message takes (S31).
+    if (attachments.length > MAX_PER_MESSAGE) {
+      setState({ attachError: "ATTACHMENT_LIMIT" });
+      return;
+    }
     if (chat.status !== "idle") {
       const text = shownText(drafts);
       // Its chat is still being made: the text stays in the box.
@@ -677,16 +710,35 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     putInBox(chatId, items);
   }
 
+  /** The key of a chat's box: an incognito one shows under its own name. */
+  const boxOf = (chatId: string) =>
+    chatId === incognitoId ? INCOGNITO : chatId;
+
+  /** Nothing waiting for a chat that no longer exists stays (F31). */
+  function forgetChat(chatId: string): void {
+    gone.add(chatId);
+    const { queues } = getState();
+    discard(boxFiles.get(chatId) ?? []);
+    boxFiles.delete(chatId);
+    discard(queuedFor(queues, chatId).flatMap((item) => item.attachments));
+    setState({ queues: { ...queues, [chatId]: [] } });
+  }
+
   function putInBox(chatId: string, items: readonly Queued[]): void {
-    const { drafts, attachments } = getState();
+    if (gone.has(chatId)) {
+      discard(items.flatMap((item) => item.attachments));
+      return;
+    }
+    const key = boxOf(chatId);
+    const { drafts } = getState();
     const text = items.map((item) => item.text).filter((each) => each !== "");
     if (text.length > 0) {
-      setState({ drafts: putBack(drafts, chatId, text.join("\n")) });
+      setState({ drafts: putBack(drafts, key, text.join("\n")) });
     }
-    const files = items.flatMap((item) => item.attachments);
-    if (chatId === getState().chatId) {
-      setState({ attachments: [...files, ...attachments] });
-    } else discard(files);
+    putFiles(
+      key,
+      items.flatMap((item) => item.attachments),
+    );
   }
 
   function discard(files: readonly Attachment[]): void {
@@ -725,13 +777,17 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
         setState({ drafts: putBack(drafts, key, text) });
       }
       if (at === view) {
-        setState({ attachments });
+        setState({
+          attachments: [...attachments, ...getState().attachments],
+        });
         fail(error);
         const shown = getState().chatId;
         if (error.code === "CHAT_CHANGED" && shown !== null) void reread(shown);
         return;
       }
-      discard(attachments);
+      // With its text, back to the box it was sent from.
+      if (from !== undefined && !isIncognito) putFiles(from, attachments);
+      else discard(attachments);
       report(error);
     };
     let { chatId } = getState();
@@ -875,10 +931,14 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       return;
     }
     const { isIncognito, drafts } = getState();
+    const to = isIncognito ? NEW_CHAT : INCOGNITO;
     setState({
       isIncognito: !isIncognito,
-      drafts: moveTo(drafts, isIncognito ? NEW_CHAT : INCOGNITO),
+      drafts: moveTo(drafts, to),
+      // The box's own files travel with its text, beside any already there.
+      attachments: [...getState().attachments, ...(boxFiles.get(to) ?? [])],
     });
+    boxFiles.delete(to);
     prepare();
   }
 
@@ -894,6 +954,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     const chatId = incognitoId;
     incognitoId = undefined;
     if (chatId === undefined) return;
+    forgetChat(chatId);
     // Nothing of an incognito chat stays, its context figure included (F31).
     const contexts = Object.fromEntries(
       Object.entries(getState().contexts).filter(([id]) => id !== chatId),
@@ -973,9 +1034,9 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       endIncognito();
     }
     discardIncognito();
-    dropAttachments();
     waiting = [];
     const { drafts, isIncognito } = getState();
+    changeFiles(isIncognito ? INCOGNITO : NEW_CHAT);
     setState({
       chatId: null,
       chat: emptyChat,
@@ -1006,7 +1067,7 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     discardIncognito();
     endIncognito();
     waiting = [];
-    dropAttachments();
+    changeFiles(chatId);
     // Until the answer, events are left out: the answer holds them all.
     setState({ chatId: null, drafts: { ...getState().drafts, at: chatId } });
     const opened = await api.chats.open(chatId);
@@ -1090,10 +1151,11 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       setState({
         trail: forget(getState().trail, chatId),
         drafts: write(getState().drafts, chatId, ""),
-        queues: { ...getState().queues, [chatId]: [] },
       });
       // The chat view is emptied, without leaving the page being looked at.
       if (chatId === getState().chatId) await showNewChat();
+      // Last: leaving the chat puts its files in its box.
+      forgetChat(chatId);
     }
     await loadChats();
   }
