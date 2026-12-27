@@ -497,3 +497,31 @@
 .usageHigh {
   color: var(--danger);
 }
+
+.stepButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.stepButtons button {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.stepButtons button:hover {
+  background: var(--bg-hover);
+}
+
+.stepButtons [role="alert"] {
+  color: var(--danger);
+  font-size: 13px;
+}

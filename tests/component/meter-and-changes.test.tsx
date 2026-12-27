@@ -5,6 +5,7 @@ import { App } from "../../src/renderer/app/App";
 import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
 import { FakeApi } from "../fakes/fake-api";
+import { err } from "../../src/shared/errors";
 
 // jsdom computes no layout and has no media queries.
 globalThis.ResizeObserver = class {
@@ -37,7 +38,7 @@ async function chatting() {
       for (const event of events) api.emit(event);
     });
   };
-  return { user, emit };
+  return { api, user, emit };
 }
 
 const edit: ChatEvent[] = [
@@ -89,6 +90,31 @@ describe("usage meter (F39)", () => {
 
     expect(screen.getByRole("group", { name: "Usage" }).textContent).toBe(
       "Context 3%5-hour 11%Week 22%",
+    );
+  });
+});
+
+describe("open in editor (F46)", () => {
+  it("asks for the step's file, by the step's id only", async () => {
+    const { api, user, emit } = await chatting();
+    emit(...edit, { kind: "status", status: "idle" });
+
+    await user.click(screen.getByRole("button", { name: /notes\.txt/ }));
+    await user.click(screen.getByRole("button", { name: "Open in editor" }));
+
+    expect(api.calls).toContain("steps.openInEditor t1");
+  });
+
+  it("says when the file is no longer there", async () => {
+    const { api, user, emit } = await chatting();
+    api.editorResult = err("FILE_GONE", "gone");
+    emit(...edit, { kind: "status", status: "idle" });
+
+    await user.click(screen.getByRole("button", { name: /notes\.txt/ }));
+    await user.click(screen.getByRole("button", { name: "Open in editor" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The file is not there any more.",
     );
   });
 });

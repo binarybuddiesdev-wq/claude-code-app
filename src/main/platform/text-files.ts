@@ -1,5 +1,13 @@
 import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+  basename,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+  dirname,
+} from "node:path";
 import { err, ok } from "../../shared/errors";
 import type { TextFiles } from "../ports";
 
@@ -60,6 +68,40 @@ function partsBelow(folder: string, path: string): string[] | undefined {
   return isOutside || parts.some(isDisguised) ? undefined : parts;
 }
 
+/**
+ * The file below `folder` that `path` leads to, or null when there is none. An error for
+ * anything else: outside, a link, a second hard link or Claude's credentials.
+ */
+async function plainFile(folder: string, path: string) {
+  if (!isAbsolute(path) || isRemote(path)) return refused();
+  const parts = partsBelow(folder, path);
+  if (parts === undefined || isSecret(path)) return refused();
+  try {
+    // Each part before the next: a link is seen before anything follows it.
+    let current = resolve(folder);
+    let found;
+    for (const part of parts) {
+      current = join(current, part);
+      found = await lstat(current);
+      if (found.isSymbolicLink()) return refused();
+    }
+    // A second hard link could be the credentials file under another name.
+    if (!found?.isFile() || found.nlink > 1) return refused();
+    // The file's true name, as a short 8.3 one hides its ending; the folder as it was
+    // asked for, as a mapped drive resolves to a share.
+    const real = await realpath(current);
+    if (isSecret(real)) return refused();
+    return ok({
+      path: join(dirname(current), basename(real)),
+      size: found.size,
+    });
+  } catch (error: unknown) {
+    const isMissing =
+      error instanceof Error && "code" in error && error.code === "ENOENT";
+    return isMissing ? ok(null) : refused();
+  }
+}
+
 export function createTextFiles(): TextFiles {
   return {
     async isFolder(path) {
@@ -99,31 +141,24 @@ export function createTextFiles(): TextFiles {
       }
       return found;
     },
+    async locate(folder, path) {
+      const found = await plainFile(folder, path);
+      if (!found.ok) return found;
+      return found.value === null
+        ? err("FILE_GONE", "The file is not there any more")
+        : ok(found.value.path);
+    },
     // Only inside the chat's folder, so a request cannot reach other files or shares.
     async read(folder, path) {
-      if (!isAbsolute(path) || isRemote(path)) return refused();
-      const parts = partsBelow(folder, path);
-      if (parts === undefined || isSecret(path)) return refused();
+      const found = await plainFile(folder, path);
+      if (!found.ok) return found;
+      if (found.value === null) return ok(null);
+      if (found.value.size > MAX_BYTES) return refused();
       try {
-        // Each part before the next: a link is seen before anything follows it.
-        let current = resolve(folder);
-        let found;
-        for (const part of parts) {
-          current = join(current, part);
-          found = await lstat(current);
-          if (found.isSymbolicLink()) return refused();
-        }
-        // A second hard link could be the credentials file under another name.
-        if (!found?.isFile() || found.nlink > 1 || found.size > MAX_BYTES) {
-          return refused();
-        }
-        if (isSecret(await realpath(current))) return refused();
-        const bytes = await readFile(current);
+        const bytes = await readFile(found.value.path);
         return bytes.includes(0) ? refused() : ok(bytes.toString("utf8"));
-      } catch (error: unknown) {
-        const isMissing =
-          error instanceof Error && "code" in error && error.code === "ENOENT";
-        return isMissing ? ok(null) : refused();
+      } catch {
+        return refused();
       }
     },
   };

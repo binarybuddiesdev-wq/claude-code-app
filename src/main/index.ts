@@ -85,6 +85,10 @@ import { ChatService } from "./services/chat-service";
 import { FolderService } from "./services/folder-service";
 import { HealthService } from "./services/health-service";
 import { createTextFiles } from "./platform/text-files";
+import { createEditor } from "./platform/editor";
+import { launchDetached } from "./platform/launch";
+import { registerStepChannels } from "./ipc/steps";
+import { StepFiles } from "./services/step-files";
 import { ChatHistory } from "./services/chat-history";
 import { FileChatStore } from "./store/chat-store";
 import type { EventSink } from "./ports";
@@ -347,6 +351,14 @@ function main(): void {
     history,
     folders: new FolderService(folders, dialogs),
   });
+  registerStepChannels(
+    handle,
+    new StepFiles({
+      chats,
+      files: createTextFiles(),
+      editor: createEditor(process.env, existsSync, launchDetached),
+    }),
+  );
   registerChatChannels(
     handle,
     chats,

@@ -6,10 +6,12 @@ import type { FileChange } from "./changes";
 import styles from "./chat.module.css";
 import { LineCounts } from "./LineCounts";
 import { changeOf } from "./step-text";
+import { StepButtons } from "./StepButtons";
 
 function Row({ file }: { readonly file: FileChange }) {
   const [isOpen, setOpen] = useState(false);
   const name = file.path.split(/[\\/]/).at(-1) ?? "";
+  const last = file.edits.at(-1);
   return (
     <li>
       <button
@@ -25,6 +27,9 @@ function Row({ file }: { readonly file: FileChange }) {
         <LineCounts added={file.added} removed={file.removed} />
         <Icon name="chevronDown" />
       </button>
+      {isOpen && last !== undefined && (
+        <StepButtons toolUseId={last.toolUseId} />
+      )}
       {isOpen &&
         file.edits.map((edit) => {
           const change = changeOf(edit.toolName, edit.input);

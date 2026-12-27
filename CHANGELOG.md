@@ -3,6 +3,12 @@
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). No version has been
 released yet.
 
+## [Unreleased]
+
+### Added
+
+- "Open in editor" on a file Claude worked on: VS Code, or Notepad without it.
+
 ## [1.0.0] - 2026-12-27
 
 ### Added

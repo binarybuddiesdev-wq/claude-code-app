@@ -152,3 +152,26 @@ describe("files suggested after @ (F45)", () => {
     expect(await files.list(join(root, "none"), "")).toEqual([]);
   });
 });
+
+describe("a file to open in the editor (F46)", () => {
+  const locate = (path: string) => createTextFiles().locate(root, path);
+
+  it("gives the path of a plain file below the folder, however large", async () => {
+    const big = file("big.txt", "a".repeat(200_001));
+
+    expect(await locate(big)).toEqual({
+      ok: true,
+      value: big,
+    });
+  });
+
+  it.each([
+    ["Claude's credentials", () => file(".credentials.json", "{}")],
+    ["a missing file", () => join(root, "gone.txt")],
+    ["a file outside", () => join(root, "..", "out.txt")],
+    ["a share", () => "\\\\server\\share\\a.txt"],
+    ["the folder itself", () => root],
+  ])("refuses %s", async (_, path) => {
+    expect((await locate(path())).ok).toBe(false);
+  });
+});

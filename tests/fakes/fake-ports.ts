@@ -15,6 +15,7 @@ import type {
   SettingsStore,
   SetupStamp,
   Settings,
+  Editor,
   TextFiles,
   FileStamp,
   ReadSession,
@@ -228,9 +229,24 @@ export class FakeTextFiles implements TextFiles {
     return Promise.resolve(this.isThere);
   }
   readonly paths: string[] = [];
+  isRefused = false;
+  locate(folder: string, path: string): Promise<Result<string>> {
+    this.paths.push(`${folder} ${path}`);
+    return Promise.resolve(
+      this.isRefused ? err("IO_ERROR", "Refused") : ok(path),
+    );
+  }
   read(_folder: string, path: string): Promise<Result<string | null>> {
     this.paths.push(path);
     return Promise.resolve(ok(this.content));
+  }
+}
+
+export class FakeEditor implements Editor {
+  readonly opened: string[] = [];
+  open(path: string): Promise<Result<void>> {
+    this.opened.push(path);
+    return Promise.resolve(ok(undefined));
   }
 }
 

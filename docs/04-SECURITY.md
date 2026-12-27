@@ -75,7 +75,12 @@ the files and the Claude login directly), and physical access to an unlocked PC.
   recorded itself; it still leads to that same plain file with no second hard link; its
   ending is `.docx`, `.xlsx`, `.pptx`, `.pdf` or `.csv`, none of which can hold a macro
   that runs; and its first bytes agree with the ending. "Open data folder" opens one fixed
-  folder.
+  folder. "Open in editor" (F46) does not use `shell.openPath`: the window names a recorded
+  step, main takes that step's path, holds it to a plain file below the chat's folder with
+  no link or second hard link, and gives it to VS Code or Notepad as their only argument,
+  with no shell. An editor shows a file and runs nothing; a `.code-workspace` file, which VS
+  Code would load instead, goes to Notepad. The editor gets no `ANTHROPIC_*` variable and
+  none that changes how Node or Electron runs.
 - **S49 MUST** Files Claude made (F41) are looked for only in the chat's own folder, links
   not followed, and only document endings are taken. The window names them by id; "Show in
   Explorer" uses the path the app recorded and selects the file without opening it; "Open

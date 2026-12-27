@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { FilePanel } from "../features/chat/FilePanel";
+import { StepActionsContext } from "../features/chat/step-actions";
 import { greeting } from "../features/chat/greeting";
 import { FindBar } from "../features/chat/FindBar";
 import { MessageList } from "../features/chat/MessageList";
@@ -92,6 +93,10 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     [store],
   );
 
+  const steps = useMemo(
+    () => ({ openInEditor: store.openStepInEditor }),
+    [store],
+  );
   const panel = useSelector(store, (state) =>
     state.panel?.chatId === state.chatId ? state.panel.item : undefined,
   );
@@ -232,21 +237,23 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     <div className={styles["split"]}>
       <main className={styles["chat"]}>
         <FindBar key={chatId} />
-        <MessageList
-          items={items}
-          status={status}
-          scripts={scripts}
-          retry={retry}
-          onOpenLink={store.openLink}
-          onRetry={store.retry}
-          onEdit={store.editMessage}
-          onCopy={store.copy}
-          onAnswer={store.answer}
-          readFile={store.currentFile}
-          files={files}
-          scrollsOnSend={scrollsOnSend}
-          view={view}
-        />
+        <StepActionsContext value={steps}>
+          <MessageList
+            items={items}
+            status={status}
+            scripts={scripts}
+            retry={retry}
+            onOpenLink={store.openLink}
+            onRetry={store.retry}
+            onEdit={store.editMessage}
+            onCopy={store.copy}
+            onAnswer={store.answer}
+            readFile={store.currentFile}
+            files={files}
+            scrollsOnSend={scrollsOnSend}
+            view={view}
+          />
+        </StepActionsContext>
         {wantedFolder !== null ? (
           <ContinueInFolder
             key={chatId}

@@ -1319,6 +1319,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
       api.attachments.open(attachmentId, getState().chatId ?? ""),
     revealMadeFile: (attachmentId: string) =>
       api.attachments.reveal(attachmentId, getState().chatId ?? ""),
+    openStepInEditor: (toolUseId: string) =>
+      api.steps.openInEditor(getState().chatId ?? "", toolUseId),
     addFiles: (files: readonly File[]) => void addFiles(files),
     removeAttachment,
     openChat: (chatId: string) => void openChat(chatId),

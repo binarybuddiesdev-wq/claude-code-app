@@ -41,6 +41,7 @@ export const CHANNELS = {
   chatsDelete: "chats:delete",
   chatsExport: "chats:export",
   chatsFiles: "chats:files",
+  stepsOpenInEditor: "steps:open-in-editor",
   chatsSetFlag: "chats:set-flag",
   chatsChooseFolder: "chats:choose-folder",
   chatsSetFolder: "chats:set-folder",
@@ -131,6 +132,11 @@ export const ChatIdRequestSchema = z.strictObject({ chatId: z.uuid() });
 export const ChatFilesRequestSchema = z.strictObject({
   chatId: z.uuid(),
   query: z.string().max(100),
+});
+
+export const StepRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  toolUseId: z.string().min(1).max(200),
 });
 
 export const SendRequestSchema = z
@@ -617,6 +623,10 @@ export interface Api {
     open(attachmentId: string, chatId: string): Promise<Result<void>>;
     /** Shows a file Claude made where it lies; nothing is opened (S13, S49). */
     reveal(attachmentId: string, chatId: string): Promise<Result<void>>;
+  };
+  readonly steps: {
+    /** Opens the file a step worked on in a text editor (F46). */
+    openInEditor(chatId: string, toolUseId: string): Promise<Result<void>>;
   };
   readonly approvals: {
     currentFile(

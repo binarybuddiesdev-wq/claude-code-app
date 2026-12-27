@@ -266,10 +266,17 @@ export interface SettingsStore {
   setPreferences(change: Partial<Preferences>): Promise<Result<void>>;
 }
 
+export interface Editor {
+  /** Shows a file in a text editor; never runs it. IO_ERROR when none starts. */
+  open(path: string): Promise<Result<void>>;
+}
+
 export interface TextFiles {
   /** Null when there is no such file; an error outside `folder` or if unsafe. */
   read(folder: string, path: string): Promise<Result<string | null>>;
   isFolder(path: string): Promise<boolean>;
+  /** The full path of a plain file below `folder`: no link, no second hard link. */
+  locate(folder: string, path: string): Promise<Result<string>>;
   /** Up to twenty files below `folder` whose path has `query`, relative, with "/". */
   list(folder: string, query: string): Promise<readonly string[]>;
 }

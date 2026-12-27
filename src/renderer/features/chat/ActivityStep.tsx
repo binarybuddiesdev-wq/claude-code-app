@@ -6,6 +6,7 @@ import { ChangeView } from "./ChangeView";
 import styles from "./chat.module.css";
 import { LineCounts } from "./LineCounts";
 import { changeOf, lineCounts, stepText } from "./step-text";
+import { StepButtons } from "./StepButtons";
 
 type Tool = Extract<Item, { kind: "tool" }>;
 
@@ -84,6 +85,7 @@ function Details({ item }: { readonly item: Tool }) {
           firstLine={toolName === "Write" ? 1 : undefined}
         />
         {failed}
+        <StepButtons toolUseId={item.toolUseId} />
       </>
     );
   }
@@ -98,6 +100,7 @@ function Details({ item }: { readonly item: Tool }) {
         )}
       </pre>
       {output !== "" && <Long text={output} />}
+      {isText(path) && <StepButtons toolUseId={item.toolUseId} />}
     </div>
   );
 }

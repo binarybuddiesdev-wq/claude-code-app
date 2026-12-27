@@ -1860,6 +1860,44 @@ describe("ChatService with the real session manager", () => {
     });
   });
 
+  it.each([false, true])(
+    "knows the file of a step, incognito %s (F46)",
+    async (isIncognito) => {
+      const { service, started, store, folderId } = await setup();
+      await store.setTrusted(folderId);
+      const made = await service.create(folderId, null, isIncognito);
+      if (!made.ok) throw new Error(made.error.message);
+      const { chatId } = made.value;
+      await service.settled();
+      await service.send(chatId, "go");
+      // Not the last one started: that may be the spare, waiting for the next chat.
+      started
+        .find((each) => each.written.join().includes('"go"'))
+        ?.say({
+          type: "assistant",
+          message: {
+            id: "m1",
+            content: [
+              {
+                type: "tool_use",
+                id: "t1",
+                name: "Edit",
+                input: { file_path: "C:\\dev\\app\\a.ts" },
+              },
+            ],
+          },
+        });
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+
+      expect(await service.stepFile(chatId, "t1")).toMatchObject({
+        value: { path: "C:\\dev\\app\\a.ts" },
+      });
+      expect((await service.stepFile(chatId, "other")).ok).toBe(false);
+    },
+  );
+
   it("reuses the session and forwards each event once", async () => {
     const { service, create, started, sink } = await setup();
     const chatId = await create();

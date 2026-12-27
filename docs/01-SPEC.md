@@ -561,6 +561,11 @@ So that Claude is equipped for a task without the user knowing what a skill is (
   Programs some skills need, such as Python, are not installed by the app: Claude asks.
   Skills also synced from a claude.ai account are then listed twice.
 
+### F46 · Open in editor
+"Open in editor" on a row of the changed-files card (F38) or a file step opens that file in
+VS Code, or in Notepad where VS Code is not installed. Only a plain file below the chat's
+folder is opened, and it is never run (added by the owner, 2026-12-27).
+
 ### F45 · Files after "@"
 Typing "@" at the start of a word lists up to twenty files of the chat's folder whose path has
 what follows; choosing one puts `@path` in the box, quoted when it has a space. Names that

@@ -163,6 +163,10 @@ const api: Api = {
     remove: (attachmentId) =>
       call(CHANNELS.attachmentsRemove, { attachmentId }),
   },
+  steps: {
+    openInEditor: (chatId, toolUseId) =>
+      call(CHANNELS.stepsOpenInEditor, { chatId, toolUseId }),
+  },
   approvals: {
     currentFile: (chatId, requestId) =>
       call(CHANNELS.approvalsFile, { chatId, requestId }),

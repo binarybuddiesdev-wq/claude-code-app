@@ -31,6 +31,7 @@ import type {
   MadeSince,
   Clock,
 } from "../ports";
+import { stepPath } from "./step-path";
 
 export interface ChatServiceDependencies {
   readonly folders: FolderStore;
@@ -142,6 +143,9 @@ export class ChatService {
   private readonly deleting = new Set<string>();
   /** Copying attachments takes a moment; a second send must not slip in. */
   private readonly sending = new Map<string, Promise<unknown>>();
+
+  /** By incognito chat: the file of each step, by the step's id. */
+  private readonly unsavedSteps = new Map<string, Map<string, string>>();
 
   constructor(private readonly deps: ChatServiceDependencies) {}
 
@@ -661,6 +665,29 @@ export class ChatService {
     return read.ok ? ok({ content: read.value }) : read;
   }
 
+  /** The file of a recorded step, so the window cannot name a path (F46, S13). */
+  async stepFile(
+    chatId: string,
+    toolUseId: string,
+  ): Promise<Result<{ cwd: string; path: string }>> {
+    let path = this.unsavedSteps.get(chatId)?.get(toolUseId);
+    let cwd = this.chats.get(chatId)?.cwd;
+    if (path === undefined) {
+      const loaded = await this.deps.history.load(chatId);
+      if (!loaded.ok) return loaded;
+      path = stepPath(loaded.value.events, toolUseId);
+      // A chat that can only be read is not in memory; its folder still is.
+      if (cwd === undefined) {
+        const place = await this.place(loaded.value.record.folderId);
+        if (!place.ok) return place;
+        cwd = place.value.cwd;
+      }
+    }
+    return path === undefined || cwd === undefined
+      ? err("NOT_FOUND", "No such step")
+      : ok({ cwd, path });
+  }
+
   /** A saved chat as it was, ready to be continued when that is possible (F9). */
   async open(chatId: string): Promise<Result<OpenedChat>> {
     // Before it is read, so that what is shown is what Claude Code will start from. Never
@@ -782,6 +809,7 @@ export class ChatService {
     await this.sending.get(chatId);
     await this.showing.get(chatId);
     const removed = await this.deps.attachments.discard(chatId);
+    this.unsavedSteps.delete(chatId);
     // Kept on failure, so quitting tries again.
     if (removed.ok) this.chats.delete(chatId);
     return removed;
@@ -1016,6 +1044,8 @@ export class ChatService {
       }
       if (current?.isSaved === true) {
         this.deps.history.record(chat.chatId, event);
+      } else if (current?.isIncognito === true && event.kind === "tool_call") {
+        this.holdStep(chat.chatId, event);
       }
       this.deps.sink.emit(chat.chatId, event);
       if (event.kind === "turn_end") {
@@ -1023,6 +1053,15 @@ export class ChatService {
       }
     });
     return session;
+  }
+
+  /** An incognito chat has no file of events, so its steps' paths stay in memory. */
+  private holdStep(chatId: string, event: ChatEvent): void {
+    const path =
+      event.kind === "tool_call" && stepPath([event], event.toolUseId);
+    if (event.kind !== "tool_call" || typeof path !== "string") return;
+    const steps = this.unsavedSteps.get(chatId) ?? new Map<string, string>();
+    this.unsavedSteps.set(chatId, steps.set(event.toolUseId, path));
   }
 
   /** After any copy still running, so that waiting for the last waits for all. */
