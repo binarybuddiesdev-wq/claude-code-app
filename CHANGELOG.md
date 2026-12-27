@@ -12,6 +12,7 @@ released yet.
   and "Show in Explorer".
 - Excel files can be previewed.
 - Ctrl+F finds words in the chat.
+- Icons in the chat menu, and the shortcut shown on pointing at New.
 - A chat can be exported as a markdown file.
 - Keys for the previous and next chat and closing a chat, and a list of shortcuts (Ctrl+/).
 - Words in a PDF can be selected, copied and searched.

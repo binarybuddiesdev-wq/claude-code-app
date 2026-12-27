@@ -117,6 +117,10 @@ test("a chat is exported to the file the user picks (F43)", async ({
   }, target);
 
   await page.getByRole("button", { name: "Chat menu" }).click();
+  // The last row is in sight, not scrolled away.
+  await expect(
+    page.getByRole("menuitem", { name: /^Delete/ }),
+  ).toBeInViewport();
   await page.getByRole("menuitem", { name: "Export as Markdown" }).click();
 
   await expect

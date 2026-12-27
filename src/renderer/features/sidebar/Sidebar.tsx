@@ -72,6 +72,7 @@ export function Sidebar(
       <button
         type="button"
         className={styles[isNew ? "selected" : "row"]}
+        title="New chat (Ctrl+N)"
         onClick={props.onNewChat}
       >
         <Icon name="plus" />

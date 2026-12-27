@@ -145,8 +145,7 @@ with the app. Capture a screen again before building it.
    and Tab to write a message from it.
 5. **Projects:** search, sort, pin (listed under "Pinned"), "+" on the sidebar row, and search
    and "New project" in the folder menu under the box.
-6. **Icons in the chat menu**, and shortcut hints on pointing at New and Search.
-7. **A page of files Claude made**, across chats (the local part of "Your library").
+6. **A page of files Claude made**, across chats (the local part of "Your library").
 
 ### Menus, keys, window
 
@@ -167,8 +166,7 @@ with the app. Capture a screen again before building it.
 6. **Code:** pin a folder; a sessions limit per folder.
 7. **Account:** a profile picture from a local file; sign in and sign out through
    `claude auth`, never reading the credentials.
-8. **Usage:** a refresh button.
-9. **Charts and diagrams drawn in a reply.** Needs a new package.
+8. **Charts and diagrams drawn in a reply.** Needs a new package.
 
 ### To look at in the desktop app first
 

@@ -61,6 +61,8 @@ export function Menu(props: {
   readonly opens?: "up" | "down";
   /** Placed over the page, so no scrolling parent cuts it off. */
   readonly isFloating?: boolean;
+  /** For a list whose last rows must be seen without scrolling. */
+  readonly isTall?: boolean;
   /** A floating list that opens to the right of its button. */
   readonly isBeside?: boolean;
   readonly triggerClass?: string | undefined;
@@ -318,6 +320,7 @@ export function Menu(props: {
             (props.opens === "up" || isFlipped) && styles["up"],
             props.align === "end" && styles["end"],
             props.isFloating === true && styles["floating"],
+            props.isTall === true && styles["tall"],
             props.isBeside === true && styles["beside"],
           ]
             .filter(Boolean)

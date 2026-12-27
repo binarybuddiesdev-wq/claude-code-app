@@ -1,5 +1,6 @@
 import type { ChatFlag, ChatSummary } from "../../../shared/ipc";
 import type { Section } from "../../../shared/sections";
+import { Icon } from "../../ui/icons";
 import type { MenuItem } from "../../ui/Menu";
 
 export interface ProjectName {
@@ -26,23 +27,33 @@ export function chatMenu(
     id: string,
     label: string,
     shortcut: string,
+    icon: Parameters<typeof Icon>[0]["name"],
     onSelect: () => void,
-  ): MenuItem => ({ id, label, shortcut, isAction: true, onSelect });
+  ): MenuItem => ({
+    id,
+    label,
+    shortcut,
+    icon: <Icon name={icon} />,
+    isAction: true,
+    onSelect,
+  });
   const items = [
-    action("pin", chat.isPinned ? "Unpin" : "Pin", "P", () => {
+    action("pin", chat.isPinned ? "Unpin" : "Pin", "P", "pin", () => {
       on.flag("isPinned", !chat.isPinned);
     }),
     action(
       "unread",
       chat.isUnread ? "Mark as read" : "Mark as unread",
       "U",
+      "unread",
       () => {
         on.flag("isUnread", !chat.isUnread);
       },
     ),
-    action("rename", "Rename", "R", on.rename),
+    action("rename", "Rename", "R", "edit", on.rename),
     {
       id: "window",
+      icon: <Icon name="monitor" />,
       label: "Open in new window",
       isAction: true,
       onSelect: () => {
@@ -51,6 +62,7 @@ export function chatMenu(
     },
     {
       id: "link",
+      icon: <Icon name="copy" />,
       label: "Copy link",
       isAction: true,
       onSelect: () => {
@@ -59,6 +71,7 @@ export function chatMenu(
     },
     {
       id: "export",
+      icon: <Icon name="download" />,
       label: "Export as Markdown",
       isAction: true,
       onSelect: () => {
@@ -86,6 +99,7 @@ export function chatMenu(
   const submenus = [
     {
       label: "Move to section",
+      icon: <Icon name="folder" />,
       isSeparated: true,
       value: "",
       items: [
@@ -111,6 +125,7 @@ export function chatMenu(
       : [
           {
             label: "Move to project",
+            icon: <Icon name="project" />,
             value: project?.name ?? "",
             items: choices(
               chat.projectId,
@@ -127,6 +142,7 @@ export function chatMenu(
         "archive",
         chat.isArchived ? "Unarchive" : "Archive",
         "A",
+        "archive",
         () => {
           on.flag("isArchived", !chat.isArchived);
         },
@@ -134,9 +150,9 @@ export function chatMenu(
       isSeparated: true,
     },
     {
-      ...action("delete", "Delete", "Backspace", on.remove),
+      ...action("delete", "Delete", "Backspace", "trash", on.remove),
       isDanger: true,
     },
   ];
-  return { items, submenus, tail };
+  return { items, submenus, tail, isTall: true };
 }

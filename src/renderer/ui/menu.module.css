@@ -157,6 +157,10 @@
   border-radius: var(--radius-lg);
 }
 
+.list.tall {
+  max-height: min(480px, 75vh);
+}
+
 .list.floating button {
   height: 28px;
 }
