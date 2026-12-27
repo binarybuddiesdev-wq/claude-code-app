@@ -48,3 +48,29 @@ describe("the file of a step (F46)", () => {
     expect(editor.opened).toEqual([]);
   });
 });
+
+describe("reading a step's file (F47)", () => {
+  it("gives the text of the recorded file", async () => {
+    const { steps, files } = set();
+    files.content = "one";
+
+    expect(await steps.read("c", "t1")).toEqual(ok({ content: "one" }));
+    expect(files.paths).toEqual(["C:\\w\\a.ts"]);
+  });
+
+  it("says a file that is gone is gone", async () => {
+    const { steps } = set();
+
+    expect(await steps.read("c", "t1")).toMatchObject({
+      error: { code: "FILE_GONE" },
+    });
+  });
+
+  it("reads nothing for a step that has no file", async () => {
+    const { steps, files } = set();
+
+    expect((await steps.read("c", "t2")).ok).toBe(false);
+
+    expect(files.paths).toEqual([]);
+  });
+});

@@ -42,6 +42,7 @@ export const CHANNELS = {
   chatsExport: "chats:export",
   chatsFiles: "chats:files",
   stepsOpenInEditor: "steps:open-in-editor",
+  stepsRead: "steps:read",
   chatsSetFlag: "chats:set-flag",
   chatsChooseFolder: "chats:choose-folder",
   chatsSetFolder: "chats:set-folder",
@@ -627,6 +628,11 @@ export interface Api {
   readonly steps: {
     /** Opens the file a step worked on in a text editor (F46). */
     openInEditor(chatId: string, toolUseId: string): Promise<Result<void>>;
+    /** The text of the file a step worked on, as it is now (F47). */
+    read(
+      chatId: string,
+      toolUseId: string,
+    ): Promise<Result<{ content: string }>>;
   };
   readonly approvals: {
     currentFile(

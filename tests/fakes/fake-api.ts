@@ -434,9 +434,12 @@ export class FakeApi implements Api {
   copyResult: Result<void> = ok(undefined);
   currentContent: string | null = null;
   editorResult: Result<void> = ok(undefined);
+  stepRead: Result<{ content: string }> = ok({ content: "one\ntwo" });
   readonly steps = {
     openInEditor: (_chatId: string, toolUseId: string) =>
       this.record(`steps.openInEditor ${toolUseId}`, this.editorResult),
+    read: (_chatId: string, toolUseId: string) =>
+      this.record(`steps.read ${toolUseId}`, this.stepRead),
   };
   readonly approvals = {
     currentFile: (_chatId: string, requestId: string) =>

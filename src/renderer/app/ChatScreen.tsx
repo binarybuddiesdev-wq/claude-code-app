@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FilePanel } from "../features/chat/FilePanel";
+import { SidePanel } from "../features/chat/SidePanel";
 import { StepActionsContext } from "../features/chat/step-actions";
 import { greeting } from "../features/chat/greeting";
 import { FindBar } from "../features/chat/FindBar";
@@ -94,11 +94,14 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   );
 
   const steps = useMemo(
-    () => ({ openInEditor: store.openStepInEditor }),
+    () => ({
+      openInEditor: store.openStepInEditor,
+      show: store.showStepFile,
+    }),
     [store],
   );
   const panel = useSelector(store, (state) =>
-    state.panel?.chatId === state.chatId ? state.panel.item : undefined,
+    state.panel?.chatId === state.chatId ? state.panel : null,
   );
 
   const statusLine = (
@@ -235,7 +238,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   }
   return (
     <div className={styles["split"]}>
-      <main className={styles["chat"]}>
+      <main className={styles["chat"]} inert={panel?.isWide === true}>
         <FindBar key={chatId} />
         <StepActionsContext value={steps}>
           <MessageList
@@ -285,12 +288,15 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
           </>
         )}
       </main>
-      {panel !== undefined && (
-        <FilePanel
-          key={panel.attachmentId}
-          item={panel}
-          actions={files}
-          onClose={store.hideMadeFile}
+      {panel !== null && (
+        <SidePanel
+          panel={panel}
+          files={files}
+          read={store.readStepFile}
+          onCopy={store.copy}
+          onSelect={store.selectTab}
+          onClose={store.closeTab}
+          onToggleWide={store.toggleWide}
         />
       )}
     </div>

@@ -38,7 +38,7 @@ async function chatting() {
       for (const event of events) api.emit(event);
     });
   };
-  return { api, user, emit };
+  return { api, user, emit, store };
 }
 
 const edit: ChatEvent[] = [
@@ -116,5 +116,90 @@ describe("open in editor (F46)", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "The file is not there any more.",
     );
+  });
+});
+
+describe("a text file beside the chat (F47)", () => {
+  async function opened() {
+    const chat = await chatting();
+    chat.emit(...edit, { kind: "status", status: "idle" });
+    await chat.user.click(screen.getByRole("button", { name: /notes\.txt/ }));
+    return chat;
+  }
+  const panel = () =>
+    screen.getByRole("complementary", { name: "File preview" });
+
+  it("shows it with line numbers, and closes", async () => {
+    const { api, user } = await opened();
+
+    await user.click(screen.getByRole("button", { name: "Open" }));
+
+    expect(api.calls).toContain("steps.read t1");
+    expect(panel().textContent).toContain("1\n2");
+    expect(panel().textContent).toContain("one\ntwo");
+    await user.click(screen.getByRole("button", { name: "Close preview" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+  });
+
+  it("says why a file cannot be shown", async () => {
+    const { api, user } = await opened();
+    api.stepRead = err("IO_ERROR", "no");
+
+    await user.click(screen.getByRole("button", { name: "Open" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "cannot be shown here",
+    );
+  });
+
+  it("leaves full width for a card that waits for an answer", async () => {
+    const { user, emit } = await opened();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    await user.click(screen.getByRole("button", { name: "Full width" }));
+
+    emit({
+      kind: "approval_request",
+      requestId: "r1",
+      toolUseId: "t2",
+      toolName: "Bash",
+      input: { command: "dir" },
+    });
+
+    expect(screen.getByRole("main").hasAttribute("inert")).toBe(false);
+  });
+
+  it("forgets the tabs of an incognito chat that is left (F31)", async () => {
+    const api = new FakeApi();
+    const store = createAppStore(api, (flush) => {
+      flush();
+    });
+    render(<App store={store} />);
+    await act(() => store.start());
+    act(() => {
+      store.toggleIncognito();
+    });
+    await userEvent.type(screen.getByRole("textbox"), "go{Enter}");
+    act(() => {
+      for (const event of edit) api.emit(event);
+      store.showStepFile("t1", "C:\\work\\notes.txt");
+    });
+    expect(store.getState().panel).not.toBeNull();
+
+    await act(() => store.newChat());
+
+    expect(store.getState().panel).toBeNull();
+  });
+
+  it("takes the whole width of the chat and gives it back", async () => {
+    const { user } = await opened();
+    await user.click(screen.getByRole("button", { name: "Open" }));
+    const wide = screen.getByRole("button", { name: "Full width" });
+
+    await user.click(wide);
+    expect(wide.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("main").hasAttribute("inert")).toBe(true);
+
+    await user.click(wide);
+    expect(screen.getByRole("main").hasAttribute("inert")).toBe(false);
   });
 });

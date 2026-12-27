@@ -53,6 +53,14 @@ import {
 import { readCatalog, writeCatalog, type Keep } from "./catalog-cache";
 import { createPluginStore } from "./plugin-store";
 import { createSkillsStore } from "./skills-store";
+import {
+  closeTab,
+  fileTab,
+  madeTab,
+  openTab,
+  type Panel,
+  type PanelTab,
+} from "./panel";
 
 export type HealthState =
   | { readonly kind: "checking" }
@@ -119,7 +127,7 @@ export interface AppState {
   /** Something that is not the shown chat's turn went wrong. */
   readonly pageError: AppErrorCode | null;
   /** The file Claude made that is shown beside its chat (F41). */
-  readonly panel: { readonly chatId: string; readonly item: Attachment } | null;
+  readonly panel: Panel | null;
   readonly drafts: Drafts;
   /** Files matching what follows "@" in the box (F45). */
   readonly mentions: readonly string[];
@@ -404,13 +412,25 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     // The newest file shows itself (F41); one that cannot be previewed stays a card.
     if (event.kind === "made_files") {
       const item = event.files.find((each) => each.isPreviewable === true);
-      if (item !== undefined) setState({ panel: { chatId, item } });
+      if (item !== undefined) {
+        setState({ panel: openTab(getState().panel, chatId, madeTab(item)) });
+      }
+    }
+    // A card that waits for an answer is not left behind a full-width panel.
+    const { panel } = getState();
+    if (event.kind === "approval_request" && panel?.isWide === true) {
+      setState({ panel: { ...panel, isWide: false } });
     }
     // Deltas are batched per frame; anything else applies them first, in order.
     waiting.push(event);
     if (event.kind !== "assistant_text_delta") flush();
     else if (waiting.length === 1) schedule(flush);
   });
+
+  function showTab(tab: PanelTab): void {
+    const { chatId, panel } = getState();
+    if (chatId !== null) setState({ panel: openTab(panel, chatId, tab) });
+  }
 
   function fail(error: AppError): void {
     apply([
@@ -740,6 +760,8 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     boxFiles.delete(chatId);
     discard(queuedFor(queues, chatId).flatMap((item) => item.attachments));
     setState({ queues: { ...queues, [chatId]: [] } });
+    // Its tabs name files it worked on.
+    if (getState().panel?.chatId === chatId) setState({ panel: null });
   }
 
   function putInBox(chatId: string, items: readonly Queued[]): void {
@@ -1309,11 +1331,26 @@ export function createAppStore(api: Api, schedule: Schedule, keep?: Keep) {
     saveSentAttachment: (attachmentId: string) =>
       api.attachments.save(attachmentId, getState().chatId ?? undefined),
     showMadeFile: (item: Attachment) => {
-      const { chatId } = getState();
-      if (chatId !== null) setState({ panel: { chatId, item } });
+      showTab(madeTab(item));
     },
-    hideMadeFile: () => {
-      setState({ panel: null });
+    showStepFile: (toolUseId: string, path: string) => {
+      showTab(fileTab(toolUseId, path));
+    },
+    readStepFile: (toolUseId: string) =>
+      api.steps.read(getState().chatId ?? "", toolUseId),
+    selectTab: (key: string) => {
+      const { panel } = getState();
+      if (panel !== null) setState({ panel: { ...panel, active: key } });
+    },
+    closeTab: () => {
+      const { panel } = getState();
+      if (panel !== null) setState({ panel: closeTab(panel) });
+    },
+    toggleWide: () => {
+      const { panel } = getState();
+      if (panel !== null) {
+        setState({ panel: { ...panel, isWide: !panel.isWide } });
+      }
     },
     openMadeFile: (attachmentId: string) =>
       api.attachments.open(attachmentId, getState().chatId ?? ""),

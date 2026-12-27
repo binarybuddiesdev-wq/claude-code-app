@@ -166,6 +166,8 @@ const api: Api = {
   steps: {
     openInEditor: (chatId, toolUseId) =>
       call(CHANNELS.stepsOpenInEditor, { chatId, toolUseId }),
+    read: (chatId, toolUseId) =>
+      call(CHANNELS.stepsRead, { chatId, toolUseId }),
   },
   approvals: {
     currentFile: (chatId, requestId) =>

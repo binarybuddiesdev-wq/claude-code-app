@@ -85,7 +85,7 @@ function Details({ item }: { readonly item: Tool }) {
           firstLine={toolName === "Write" ? 1 : undefined}
         />
         {failed}
-        <StepButtons toolUseId={item.toolUseId} />
+        <StepButtons toolUseId={item.toolUseId} path={path} />
       </>
     );
   }
@@ -100,7 +100,7 @@ function Details({ item }: { readonly item: Tool }) {
         )}
       </pre>
       {output !== "" && <Long text={output} />}
-      {isText(path) && <StepButtons toolUseId={item.toolUseId} />}
+      {isText(path) && <StepButtons toolUseId={item.toolUseId} path={path} />}
     </div>
   );
 }

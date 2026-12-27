@@ -1,4 +1,4 @@
-import { ok, type Result } from "../../shared/errors";
+import { err, ok, type Result } from "../../shared/errors";
 import type { Editor, TextFiles } from "../ports";
 
 export interface StepSource {
@@ -22,6 +22,20 @@ export class StepFiles {
   async openInEditor(chatId: string, toolUseId: string): Promise<Result<void>> {
     const found = await this.locate(chatId, toolUseId);
     return found.ok ? this.deps.editor.open(found.value) : found;
+  }
+
+  /** The text now in the step's file; the adapter holds it to the folder (F47). */
+  async read(
+    chatId: string,
+    toolUseId: string,
+  ): Promise<Result<{ content: string }>> {
+    const step = await this.deps.chats.stepFile(chatId, toolUseId);
+    if (!step.ok) return step;
+    const read = await this.deps.files.read(step.value.cwd, step.value.path);
+    if (!read.ok) return read;
+    return read.value === null
+      ? err("FILE_GONE", "The file is not there any more")
+      : ok({ content: read.value });
   }
 
   private async locate(

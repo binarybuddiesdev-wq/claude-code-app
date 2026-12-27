@@ -126,6 +126,7 @@ Requests (renderer → main):
 | `model.list()` | Model names with versions and effort levels, and the commands for `/` (F23), from the started process |
 | `effort.get()` / `effort.set(effort, chatId)` | As the model (F10) |
 | `model.get()` / `model.set(model, chatId)` | The model (F10): the shown chat and new chats, kept in `settings.json` |
+| `steps.read(chatId, toolUseId)` | The text now in the file of a recorded step (F47, S13); main picks the path |
 | `steps.openInEditor(chatId, toolUseId)` | Opens the file of a recorded step in VS Code or Notepad (F46, S13); main picks the path |
 | `approvals.currentFile(chatId, requestId)` | The file of a pending Write or Edit, for the diff; main picks the path |
 | `approvals.answer(chatId, requestId, decision)` | `allow`, `allowAlways`, `deny` + reason, or `answer` + the answers to a question |

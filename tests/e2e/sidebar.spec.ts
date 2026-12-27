@@ -121,8 +121,12 @@ test("a chat moves to a section and stays there (F32)", async ({
   await page.getByRole("menuitem", { name: "New section" }).click();
   await page.getByRole("textbox", { name: "Section name" }).fill("Work");
   await page.keyboard.press("Enter");
-  await expect(group("Work").getByText("sorted")).toBeVisible();
-  await expect(group("Recents").getByText("sorted")).toHaveCount(0);
+  await expect(
+    group("Work").getByRole("button", { name: "sorted", exact: true }),
+  ).toBeVisible();
+  await expect(
+    group("Recents").getByRole("button", { name: "sorted", exact: true }),
+  ).toHaveCount(0);
 
   // The longest name neither pushes the buttons out nor widens the list.
   const long = "W".repeat(50);
@@ -157,11 +161,15 @@ test("a chat moves to a section and stays there (F32)", async ({
 
   // From the disk, not from the window.
   await page.reload();
-  await expect(group(long).getByText("sorted")).toBeVisible();
+  await expect(
+    group(long).getByRole("button", { name: "sorted", exact: true }),
+  ).toBeVisible();
 
   await menuOf(long, "Delete");
   await page.getByRole("button", { name: "Delete section" }).click();
-  await expect(group("Recents").getByText("sorted")).toBeVisible();
+  await expect(
+    group("Recents").getByRole("button", { name: "sorted", exact: true }),
+  ).toBeVisible();
   await expect(group(long)).toHaveCount(0);
 });
 

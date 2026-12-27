@@ -134,6 +134,84 @@ button.face:hover {
   overflow-wrap: anywhere;
 }
 
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tabs {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tabs button {
+  flex: none;
+  max-width: 200px;
+  overflow: hidden;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  background: var(--bg-hover);
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--bg-hover);
+  color: inherit;
+  font-weight: 600;
+}
+
+.source {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  min-height: 0;
+  margin-top: 8px;
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-code);
+}
+
+/* Both columns keep their lines unwrapped, or the numbers would slip. */
+.panel .source pre {
+  flex: none;
+  margin: 0;
+  overflow: visible;
+  background: none;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.panel .source pre:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--bg-code);
+  color: var(--text-muted);
+  text-align: right;
+  user-select: none;
+}
+
+.panel.wide {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  border-left: 0;
+}
+
 /* A narrow window has no room for both (F41). */
 @media (max-width: 900px) {
   .panel {

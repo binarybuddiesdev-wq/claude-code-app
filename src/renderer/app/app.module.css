@@ -220,3 +220,10 @@
 .split > .chat {
   min-width: 0;
 }
+
+/* Where the panel covers the chat, nothing behind it takes a click or the keyboard. */
+@media (max-width: 900px) {
+  .split > .chat:has(+ aside) {
+    visibility: hidden;
+  }
+}

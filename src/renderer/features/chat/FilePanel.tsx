@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Attachment } from "../../../shared/chat";
 import { Icon } from "../../ui/icons";
 import { visible } from "../approvals/visible";
@@ -10,13 +10,13 @@ import styles from "./made-files.module.css";
 import { describeMade } from "./made-kinds";
 import type { SentFileActions } from "./SentFiles";
 
-/** A file Claude made, beside the chat (F41). It never takes the keyboard by itself. */
+/** A file Claude made, in the panel beside the chat (F41). */
 export function FilePanel(props: {
   readonly item: Attachment;
   readonly actions: SentFileActions;
-  readonly onClose: () => void;
+  readonly close: ReactNode;
 }) {
-  const { item, actions, onClose } = props;
+  const { item, actions, close } = props;
   const found = usePreview(item.attachmentId, actions.load);
   const [failure, setFailure] = useState<string>();
   const shown = found?.ok === true ? found.value : undefined;
@@ -33,27 +33,8 @@ export function FilePanel(props: {
       {describeMade(item.name).openLabel}
     </button>
   );
-  const close = (
-    <button
-      type="button"
-      className={preview["close"]}
-      aria-label="Close preview"
-      onClick={onClose}
-    >
-      <Icon name="close" />
-    </button>
-  );
   return (
-    <aside
-      aria-label="File preview"
-      className={styles["panel"]}
-      onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
-        // Escape also stops a reply; inside the panel it only closes it.
-        event.stopPropagation();
-        onClose();
-      }}
-    >
+    <>
       {failure !== undefined && <p role="alert">{failure}</p>}
       {shown?.kind === "document" ? (
         <DocumentPreview
@@ -95,6 +76,6 @@ export function FilePanel(props: {
           )}
         </>
       )}
-    </aside>
+    </>
   );
 }

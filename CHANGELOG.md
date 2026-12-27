@@ -8,6 +8,8 @@ released yet.
 ### Added
 
 - "Open in editor" on a file Claude worked on: VS Code, or Notepad without it.
+- A file Claude worked on opens beside the chat as text with line numbers, with tabs, copy
+  and full width.
 
 ## [1.0.0] - 2026-12-27
 

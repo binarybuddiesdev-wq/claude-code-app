@@ -28,7 +28,7 @@ function Row({ file }: { readonly file: FileChange }) {
         <Icon name="chevronDown" />
       </button>
       {isOpen && last !== undefined && (
-        <StepButtons toolUseId={last.toolUseId} />
+        <StepButtons toolUseId={last.toolUseId} path={file.path} />
       )}
       {isOpen &&
         file.edits.map((edit) => {

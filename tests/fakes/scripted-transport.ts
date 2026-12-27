@@ -2,7 +2,8 @@
  * The stand-in for claude.exe in the end-to-end build only (07 §8). What the message
  * contains picks the script: "slow" never finishes until stopped, "approve" asks for
  * permission, "question" asks two questions, "steps" runs a tool, "make a file" writes one
- * in the chat's folder; anything else gets the sample reply.
+ * in the chat's folder, "write code" a source file with its step; anything else gets the
+ * sample reply.
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -140,7 +141,39 @@ export const scriptedTransports: TransportFactory = (start) => {
       if (line.includes("make a file")) {
         writeFileSync(join(start.cwd, "prices.csv"), "item,price\ntea,3\n");
       }
-      if (line.includes("meter")) {
+      if (line.includes("write code")) {
+        const path = join(start.cwd, "app.ts");
+        const content = [
+          "export const answer = 42;",
+          `// ${"a long line ".repeat(20)}`,
+          "",
+          "<script>window.injected = 3</script>",
+        ].join("\n");
+        writeFileSync(path, content);
+        say({
+          type: "assistant",
+          message: {
+            id: "w1",
+            content: [
+              {
+                type: "tool_use",
+                id: "w1t",
+                name: "Write",
+                input: { file_path: path, content },
+              },
+            ],
+          },
+        });
+        say({
+          type: "user",
+          message: {
+            content: [
+              { type: "tool_result", tool_use_id: "w1t", content: "ok" },
+            ],
+          },
+        });
+        reply("Written.");
+      } else if (line.includes("meter")) {
         const limit = (utilization: number) => ({
           utilization,
           resetsAt: 4_000_000_000,
