@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { FilePanel } from "../features/chat/FilePanel";
 import { greeting } from "../features/chat/greeting";
+import { FindBar } from "../features/chat/FindBar";
 import { MessageList } from "../features/chat/MessageList";
 import { Composer } from "../features/composer/Composer";
 import { QueuedMessages } from "../features/composer/QueuedMessages";
@@ -227,6 +228,7 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
   return (
     <div className={styles["split"]}>
       <main className={styles["chat"]}>
+        <FindBar key={chatId} />
         <MessageList
           items={items}
           status={status}

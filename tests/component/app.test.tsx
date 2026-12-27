@@ -96,6 +96,43 @@ const reply = (text: string): ChatEvent => ({
   text,
 });
 
+describe("find in chat (F42)", () => {
+  const found = async (text: string) => {
+    const bar = screen.getByRole("search");
+    await waitFor(() => {
+      expect(within(bar).getByRole("status").textContent).toBe(text);
+    });
+  };
+
+  it("counts, goes on and back, and closes with Escape", async () => {
+    const { user, emit, api } = await chatting();
+    emit(reply("tea and Tea"));
+
+    await user.keyboard("{Control>}f{/Control}");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Find in chat" }),
+      "tea",
+    );
+    await found("1 of 2");
+    await user.keyboard("{Enter}");
+    await found("2 of 2");
+    await user.keyboard("{Enter}");
+    await found("1 of 2");
+    await user.click(button("Previous"));
+    await found("2 of 2");
+
+    // Text that arrives later is counted as well.
+    emit({ kind: "assistant_text", messageId: "m2", text: "more tea" });
+    await found("2 of 3");
+
+    // From a button too, without also stopping the reply.
+    await user.click(button("Next"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("search")).toBeNull();
+    expect(JSON.stringify(api.calls)).not.toContain("chats.stop");
+  });
+});
+
 describe("start-up health (F12)", () => {
   it("explains a missing install and retries", async () => {
     const api = new FakeApi();

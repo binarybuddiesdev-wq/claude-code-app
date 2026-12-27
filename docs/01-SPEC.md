@@ -558,6 +558,12 @@ So that Claude is equipped for a task without the user knowing what a skill is (
   Programs some skills need, such as Python, are not installed by the app: Claude asks.
   Skills also synced from a claude.ai account are then listed twice.
 
+### F42 · Find in chat
+Ctrl+F opens "Find in chat" over the chat on show: every place the words stand is marked,
+"2 of 5" says where you are, Enter or "Next" goes on, Shift+Enter or "Previous" goes back,
+and Escape or "×" closes it. Text inside a folded step is not searched (added by the owner,
+2026-12-27).
+
 ### F41 · Files Claude makes
 A Word, Excel, PowerPoint, PDF or CSV file that appears or changes in the chat's folder
 while Claude answers gets a card under the answer, however it was made (2026-12-27, to match

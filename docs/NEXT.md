@@ -154,7 +154,7 @@ with the app. Capture a screen again before building it.
    open folder, close chat, close window, exit), Edit (undo to select all, find), View
    (sidebar, zoom, full screen, reload), Go (back, forward, previous and next chat, search),
    Window, Help (keyboard shortcuts, changelog, open the logs folder, policy links, about).
-2. **Keys:** Ctrl+/ shortcut list, Ctrl+F find in chat with next and previous,
+2. **Keys:** Ctrl+/ shortcut list,
    Ctrl+Shift+K search, Ctrl+Shift+[ and ] previous and next chat, Ctrl+W close chat,
    Ctrl+Shift+W close window, Ctrl+Shift+O open folder, Ctrl+0, + and -, F11.
 3. **Changing shortcuts**, also the quick entry one.

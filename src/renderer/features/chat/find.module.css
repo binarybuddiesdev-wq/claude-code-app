@@ -1,0 +1,40 @@
+/* Takes no room, so the chat does not move when it opens. */
+.anchor {
+  position: relative;
+  align-self: stretch;
+  flex: none;
+  z-index: 2;
+  height: 0;
+}
+
+.bar {
+  position: absolute;
+  top: 8px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 48px);
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.bar input {
+  width: 200px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: inherit;
+  font: inherit;
+}
+
+.bar output {
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}

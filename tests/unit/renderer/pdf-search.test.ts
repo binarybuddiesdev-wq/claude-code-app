@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { findAll } from "../../../src/renderer/ui/find-all";
 import {
-  findAll,
   matchesIn,
   placeOf,
 } from "../../../src/renderer/features/composer/pdf-search";

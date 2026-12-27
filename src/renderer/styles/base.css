@@ -135,3 +135,12 @@ pre {
   margin: 0 0 20px;
   overflow-x: auto;
 }
+
+/* What a search found, in the chat or a document. */
+::highlight(found) {
+  background: rgba(255, 213, 0, 0.45);
+}
+
+::highlight(found-current) {
+  background: rgba(255, 128, 0, 0.6);
+}

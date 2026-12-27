@@ -275,14 +275,6 @@
   transform: rotate(var(--rotate)) scaleX(var(--scale-x));
 }
 
-.words ::highlight(pdf-match) {
-  background: rgba(255, 213, 0, 0.45);
-}
-
-.words ::highlight(pdf-current) {
-  background: rgba(255, 128, 0, 0.6);
-}
-
 .search {
   display: flex;
   flex: none;

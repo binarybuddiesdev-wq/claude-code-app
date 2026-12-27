@@ -8,9 +8,9 @@ import {
   openPdf,
   type Budget,
 } from "./pdf";
-import { markMatches } from "./pdf-highlight";
 import { PdfSearch, type Found } from "./PdfSearch";
 import styles from "./preview.module.css";
+import { markMatches } from "../../ui/mark-matches";
 import type { Zoom } from "./zoom";
 
 /** Every page of a PDF, each drawn when it comes near the view. */

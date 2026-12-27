@@ -62,6 +62,21 @@ test("a reply renders markdown, shows HTML as text and runs nothing (F2, S10, S1
     log.getByRole("link", { name: "https://example.com/pixel.png" }),
   ).toBeVisible();
   await expect(log.getByRole("link", { name: "file" })).toHaveCount(0);
+
+  // Find in chat marks the words without changing them (F42).
+  await page.keyboard.press("Control+f");
+  await page.getByRole("searchbox", { name: "Find in chat" }).fill("injected");
+  await expect(page.getByRole("search")).toContainText("1 of 2");
+  // The box keeps its width: the bar has the chat's room to stand in.
+  const found = await page
+    .getByRole("searchbox", { name: "Find in chat" })
+    .boundingBox();
+  expect(found?.width).toBeGreaterThan(150);
+  expect(
+    await page.evaluate(() => CSS.highlights.get("found-current")?.size),
+  ).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("search")).toHaveCount(0);
 });
 
 test("a web link opens outside the window (S12)", async ({
@@ -359,7 +374,7 @@ test("a PDF shows its first page and count, and PDF and Word files open as pages
   await expect(pdf.getByRole("search")).toContainText("2 of 2");
   const marked = () =>
     page.evaluate(() => {
-      const [range] = [...(CSS.highlights.get("pdf-current") ?? [])];
+      const [range] = [...(CSS.highlights.get("found-current") ?? [])];
       return range instanceof Range ? range.toString() : "";
     });
   await expect.poll(marked).toBe("number");
