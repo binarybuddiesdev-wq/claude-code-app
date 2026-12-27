@@ -43,6 +43,8 @@ export const CHANNELS = {
   chatsFiles: "chats:files",
   stepsOpenInEditor: "steps:open-in-editor",
   stepsRead: "steps:read",
+  undoPreview: "undo:preview",
+  undoRun: "undo:run",
   chatsSetFlag: "chats:set-flag",
   chatsChooseFolder: "chats:choose-folder",
   chatsSetFolder: "chats:set-folder",
@@ -139,6 +141,17 @@ export const StepRequestSchema = z.strictObject({
   chatId: z.uuid(),
   toolUseId: z.string().min(1).max(200),
 });
+
+export const UndoRequestSchema = z.strictObject({
+  chatId: z.uuid(),
+  checkpoint: z.uuid(),
+});
+
+/** What Undo would do: the files it would change, and those that stop it (F49). */
+export interface UndoPreview {
+  readonly files: readonly string[];
+  readonly blocked: readonly string[];
+}
 
 export const SendRequestSchema = z
   .strictObject({
@@ -635,6 +648,10 @@ export interface Api {
       chatId: string,
       toolUseId: string,
     ): Promise<Result<{ content: string }>>;
+  };
+  readonly undo: {
+    preview(chatId: string, checkpoint: string): Promise<Result<UndoPreview>>;
+    run(chatId: string, checkpoint: string): Promise<Result<void>>;
   };
   readonly approvals: {
     currentFile(

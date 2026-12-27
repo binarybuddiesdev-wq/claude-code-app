@@ -35,3 +35,25 @@ export function changedFiles(
     [...turns].map(([id, files]) => [id, [...files.values()]] as const),
   );
 }
+
+/** By turn: whether its changes were undone, or the checkpoint Undo may go back to. */
+export function undoStates(
+  items: readonly Item[],
+  changes: ReadonlyMap<number, unknown>,
+): { readonly undone: ReadonlySet<number>; readonly last?: Undoable } {
+  const undone = new Set<number>();
+  let last: Undoable | undefined;
+  for (const item of items) {
+    if (item.kind !== "user" || !changes.has(item.id)) continue;
+    if (item.isUndone === true) undone.add(item.id);
+    else if (item.checkpoint !== undefined) {
+      last = { turn: item.id, checkpoint: item.checkpoint };
+    }
+  }
+  return { undone, ...(last === undefined ? {} : { last }) };
+}
+
+interface Undoable {
+  readonly turn: number;
+  readonly checkpoint: string;
+}

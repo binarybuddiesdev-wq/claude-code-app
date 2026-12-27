@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { Session } from "../../../../src/main/claude/session";
 import type { SessionStart } from "../../../../src/main/ports";
 import type { ChatEvent } from "../../../../src/shared/chat";
@@ -1086,5 +1087,106 @@ describe("answering a question (F36, S23, S25)", () => {
       session.answerApproval("r1", { behavior: "answer", answers }).ok,
     ).toBe(false);
     expect(cli().written).toHaveLength(before);
+  });
+});
+
+describe("rewinding files (F49)", () => {
+  const rewound = (requestId: string, response: unknown) => ({
+    type: "control_response",
+    response: { subtype: "success", request_id: requestId, response },
+  });
+  const Line = z.object({
+    request_id: z.string().optional(),
+    request: z.looseObject({ subtype: z.string() }).optional(),
+  });
+  const sent = (lines: readonly string[]) =>
+    lines
+      .map((line) => Line.parse(JSON.parse(line)))
+      .find((line) => line.request?.subtype === "rewind_files");
+
+  it("marks a message with its checkpoint, for Claude Code and the chat", () => {
+    const { session, cli, events } = setup();
+
+    session.send({ ...hello, checkpoint: "u-1" });
+
+    expect(cli().written.join()).toContain('"uuid":"u-1"');
+    expect(events[0]).toMatchObject({ checkpoint: "u-1" });
+  });
+
+  it("starts a process if none runs, and gives the files", async () => {
+    const { session, cli } = setup();
+
+    const done = session.rewind("u-1", true);
+    const asked = sent(cli().written);
+    cli().say(
+      rewound(asked?.request_id ?? "", {
+        canRewind: true,
+        filesChanged: ["C:\\work\\a.ts"],
+      }),
+    );
+
+    expect(asked?.request).toEqual({
+      subtype: "rewind_files",
+      user_message_id: "u-1",
+      dry_run: true,
+    });
+    expect(await done).toEqual({ ok: true, value: ["C:\\work\\a.ts"] });
+  });
+
+  it.each([
+    ["refuses", { canRewind: false, error: "No checkpoint" }],
+    ["answers with nonsense", "yes"],
+  ])("fails when Claude Code %s", async (_, response) => {
+    const { session, cli } = setup();
+
+    const done = session.rewind("u-1", false);
+    cli().say(rewound(sent(cli().written)?.request_id ?? "", response));
+
+    expect((await done).ok).toBe(false);
+  });
+
+  it("fails on an error answer and when the process ends first", async () => {
+    const { session, cli } = setup();
+    const refused = session.rewind("u-1", true);
+    cli().say({
+      type: "control_response",
+      response: {
+        subtype: "error",
+        request_id: sent(cli().written)?.request_id,
+        error: "No file checkpoint found for this message.",
+      },
+    });
+    expect((await refused).ok).toBe(false);
+
+    const unanswered = session.rewind("u-1", true);
+    cli().exit({ code: 1, signal: null });
+
+    expect((await unanswered).ok).toBe(false);
+  });
+
+  it("counts as rewinding until it is answered, and not after", async () => {
+    const { session, cli } = setup();
+    const done = session.rewind("u-1", false);
+    expect(session.isRewinding).toBe(true);
+
+    cli().say(
+      rewound(sent(cli().written)?.request_id ?? "", {
+        canRewind: true,
+        skippedLinks: 1,
+      }),
+    );
+
+    // A link left as it was: the files are not all back.
+    expect((await done).ok).toBe(false);
+    expect(session.isRewinding).toBe(false);
+  });
+
+  it("does nothing during a turn", async () => {
+    const { session, cli } = running();
+
+    expect(await session.rewind("u-1", false)).toMatchObject({
+      error: { code: "SESSION_BUSY" },
+    });
+    expect(sent(cli().written)).toBeUndefined();
   });
 });

@@ -73,6 +73,11 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   Claude Code and reviewed for security. With the real one: the connector switch request
   and `@"path"`. Not tried by hand in the running app.
 
+- Version 1.1 (owner, 2026-12-27) is on branch `v1.1`, not pushed: "Open in editor" (F46),
+  text files beside the chat (F47), environment and outputs (F48), Undo (F49, S51). `main`
+  stays what 1.0.0 is released from until `v1.0.0` is tagged. Not tried by hand: the editor
+  buttons (no editor was started) and Undo on a real project.
+
 - Version 1.0.0: every 1.0 item in `docs/NEXT.md` is built. Not released: pushing, tagging,
   trying the installer and publishing wait for the owner (`RELEASING.md` steps 5 to 9).
 
@@ -95,7 +100,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - The new chat parts at 200% zoom; the skills offer and tab in the light theme, in a small
   window and by keyboard.
 - The installer in `dist/`: it is older than the current code.
-- Find, export, the new keys and "@" in the installed app; export opened in a markdown viewer.
+- Find, export, the new keys, "@" and the 1.1 features in the installed app; export opened in a markdown viewer.
 
 ## Releases
 

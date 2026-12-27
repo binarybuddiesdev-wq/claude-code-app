@@ -54,6 +54,13 @@ export type CliMessage =
       readonly connectors: Reported["connectors"];
     }
   | {
+      readonly kind: "rewound";
+      readonly requestId: string;
+      readonly files: readonly string[];
+      /** Absent when it worked. */
+      readonly error?: string;
+    }
+  | {
       readonly kind: "switched";
       readonly requestId: string;
       /** Absent when the connector was switched. */
@@ -511,6 +518,34 @@ function parseControlRequest(json: unknown): CliMessage | undefined {
 export const SWITCH_ID = "switch-";
 /** Starts the id of a session's question, so that each gets its own answer. */
 export const LIST_ID = "list-";
+/** Starts the id of a rewind of the files (F49). */
+export const REWIND_ID = "rewind-";
+
+const Rewound = z.object({
+  canRewind: z.boolean(),
+  error: z.string().optional(),
+  filesChanged: z.array(z.string()).optional(),
+  skippedLinks: z.number().optional(),
+});
+
+/** The files a rewind changed or would change, or why it cannot. */
+function parseRewound(
+  requestId: string,
+  refusal: string | undefined,
+  body: unknown,
+): CliMessage {
+  const rewound =
+    refusal === undefined ? Rewound.safeParse(body).data : undefined;
+  // A skipped one was not put back, so the undo is not done.
+  return rewound?.canRewind === true && (rewound.skippedLinks ?? 0) === 0
+    ? { kind: "rewound", requestId, files: rewound.filesChanged ?? [] }
+    : {
+        kind: "rewound",
+        requestId,
+        files: [],
+        error: rewound?.error ?? refusal ?? "Request refused",
+      };
+}
 
 function parseControlResponse(json: unknown): CliMessage {
   const response = ControlResponse.safeParse(json).data?.response;
@@ -532,6 +567,15 @@ function parseControlResponse(json: unknown): CliMessage {
         ? {}
         : { error: response?.error ?? "Request refused" }),
     };
+  }
+  if (id?.startsWith(REWIND_ID) === true) {
+    return parseRewound(
+      id,
+      response?.subtype === "success"
+        ? undefined
+        : (response?.error ?? "Request refused"),
+      response?.response,
+    );
   }
   if (response?.subtype === "error") {
     return { kind: "control_error", text: response.error ?? "Request refused" };
@@ -658,6 +702,7 @@ export function userMessageLine(message: OutgoingMessage): string {
   }));
   return JSON.stringify({
     type: "user",
+    ...(message.checkpoint === undefined ? {} : { uuid: message.checkpoint }),
     message: {
       role: "user",
       content: [...images, { type: "text", text: withFiles(message) }],
@@ -710,6 +755,18 @@ function requestLine(
     type: "control_request",
     request_id: requestId,
     request,
+  });
+}
+
+export function rewindLine(
+  requestId: string,
+  checkpoint: string,
+  isDryRun: boolean,
+): string {
+  return requestLine(requestId, {
+    subtype: "rewind_files",
+    user_message_id: checkpoint,
+    ...(isDryRun ? { dry_run: true } : {}),
   });
 }
 

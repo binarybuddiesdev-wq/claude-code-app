@@ -14,6 +14,14 @@ export function createShell(shell: ElectronShell, clipboard: Clipboard): Shell {
       if (existsSync(path)) shell.showItemInFolder(path);
       else await shell.openPath(dirname(path));
     },
+    trashFile: async (path) => {
+      try {
+        await shell.trashItem(path);
+        return true;
+      } catch {
+        return false;
+      }
+    },
     copyText: async (text) => {
       await clipboard.writeText(text);
     },

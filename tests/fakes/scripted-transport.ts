@@ -7,6 +7,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { z } from "zod";
 import type { ExitInfo, TransportFactory } from "../../src/main/ports";
 
 export const SAMPLE_REPLY = [
@@ -59,6 +60,8 @@ const model = (value: string, displayName: string) => ({
 });
 const soon = (hours: number) =>
   new Date(Date.now() + hours * 3_600_000).toISOString();
+
+const Request = z.object({ request_id: z.string() });
 
 export const scriptedTransports: TransportFactory = (start) => {
   let onLine: (line: string) => void = () => undefined;
@@ -117,6 +120,20 @@ export const scriptedTransports: TransportFactory = (start) => {
             { name: "review", description: "Reviews a change" },
             { name: "compact", description: "Shortens the history" },
           ],
+        });
+      }
+      if (line.includes('"rewind_files"')) {
+        const asked = Request.parse(JSON.parse(line));
+        say({
+          type: "control_response",
+          response: {
+            subtype: "success",
+            request_id: asked.request_id,
+            response: {
+              canRewind: true,
+              filesChanged: [join(start.cwd, "app.ts")],
+            },
+          },
         });
       }
       if (line.includes('"get_usage"')) {

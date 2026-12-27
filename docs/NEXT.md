@@ -19,7 +19,7 @@ is in `docs/RELEASING.md`.
 |---|---|---|
 | 0.9 | Trial with 2 or 3 people | What 1.0 has, as far as it is ready |
 | 1.0 | Safe to hand to others | The list below, changed files, the usage meter, Anthropic's skills and files Claude makes |
-| 1.1 | Daily coding | `@file`, "Open in editor", file panel, outputs panel, Undo |
+| 1.1 | Daily coding | Built 2026-12-27: `@file`, "Open in editor", file panel, outputs panel, Undo |
 | 1.2 | Better chat | The rest of section 1, suggested next message, pin a message, read aloud, charts |
 | 1.3 | Organising | "Chats, sidebar, search" and "Menus, keys, window" in section 6 |
 | 1.4 | Settings and looks | "Settings and account" in section 6, custom themes |
@@ -57,11 +57,10 @@ shown, and the desktop app's dictation button in "Something else" is part of sec
    as the app runs it offered no task or to-do tool on 2026-12-26 (Sonnet, and Haiku with
    `CLAUDE_CODE_ENABLE_TASKS=1`), so there is nothing to observe. Find how the desktop app
    gets one first.
-5. **"Open in editor"** for a file in a step (path checked in main, S13).
-6. **Edit an earlier message**, not only the last. Continuing a session as a copy is proven
+5. **Edit an earlier message**, not only the last. Continuing a session as a copy is proven
     (03 "Terminal sessions"); needs a design.
-7. **More than three chats running at once.**
-8. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
+6. **More than three chats running at once.**
+7. **Desktop controls left out, for the owner to decide.** Ctrl+Enter shortcuts on a card,
     "Always allow" as the main button and "Allow and switch to Auto": each makes allowing
     easier than S26 and S27 permit. A written file reads "Wrote"; the desktop says "Created"
     for a new one, which needs a protocol field.
@@ -92,6 +91,8 @@ tried: a session over 100 MB.
   Code may also update the source by itself. A skill install is not queued behind a change
   made on the Plugins page, and switching screens can clear a failed install's message.
 
+- A card that waits for an answer is hidden while the panel covers a narrow window.
+- The memory setting is not sent to other windows until they restart.
 - An incognito chat cannot continue once its process has ended (idle for 10 minutes, or the
   limit of three): nothing of it is on disk to resume.
 
@@ -113,23 +114,18 @@ with the app. Capture a screen again before building it.
 
 ### Code work
 
-1. **The panel beside the chat** shows the files Claude made (F41). Still to do: a text file
-   with line numbers, tabs, copy and full width, and a file named in a reply or a step
-   opening there.
-2. **Environment and outputs panel**, opened from the header: the folder, Memory, connectors
-   needing attention, and the files Claude made in this chat.
-3. **Undo** of a turn's file changes, on the changed-files card (F38). Needs a design: it
-   writes to the user's files.
-4. **Files and Changes views** of the chat's folder (Ctrl+Shift+F, Ctrl+Shift+D).
-5. **Terminal pane** (Ctrl+`). Needs a design and a security review: it runs commands.
-6. **Side chat** (Ctrl+;) and **split view**.
-7. **Fork a chat**, and "Copy session ID".
-8. **"Open in"** for a chat's folder: Explorer, editor, terminal (S13).
-9. **Worktrees:** a chat in its own git worktree, with the location and branch prefix settings.
-10. **Suggested next message** as grey text in the box, and suggestions above it, if Claude
+1. **The panel beside the chat** shows documents and text files (F41, F47). Still to do: a
+   file named in a reply opening there.
+2. **Files and Changes views** of the chat's folder (Ctrl+Shift+F, Ctrl+Shift+D).
+3. **Terminal pane** (Ctrl+`). Needs a design and a security review: it runs commands.
+4. **Side chat** (Ctrl+;) and **split view**.
+5. **Fork a chat**, and "Copy session ID".
+6. **"Open in"** for a chat's folder: Explorer, editor, terminal (S13).
+7. **Worktrees:** a chat in its own git worktree, with the location and branch prefix settings.
+8. **Suggested next message** as grey text in the box, and suggestions above it, if Claude
     Code reports them to the app.
-11. **Pin a message** in a chat.
-12. **Read aloud** under a reply, with a voice installed in Windows (no network).
+9. **Pin a message** in a chat.
+10. **Read aloud** under a reply, with a voice installed in Windows (no network).
 
 ### Chats, sidebar, search
 

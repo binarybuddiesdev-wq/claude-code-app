@@ -18,8 +18,8 @@ interface Running {
 }
 
 /** Mid-reply or waiting for the user: never stopped to make room or for idling. */
-const isBusy = ({ state }: ChatSession) =>
-  state !== "idle" && state !== "stopped";
+const isBusy = ({ state, isRewinding }: ChatSession) =>
+  isRewinding || (state !== "idle" && state !== "stopped");
 
 /** One session per chat, within the limits of 02 §3. */
 export class DefaultSessionManager implements SessionManager {

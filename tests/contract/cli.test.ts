@@ -11,6 +11,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -64,7 +65,8 @@ class TrackedTransport extends ChildProcessTransport {
       executable,
       [...buildArgs(start), ...extra],
       start.cwd,
-      buildEnv(env),
+      // With file checkpoints, as the app starts a saved chat (F49).
+      buildEnv(env, false, true),
     );
     if (this.pid !== undefined) pids.push(this.pid);
     this.onLine((line) => lines.push(line));
@@ -180,6 +182,35 @@ function redPng(size = 32): string {
 
 describe("claude.exe contract", () => {
   const main = chat();
+
+  it("rewinds a written file to before the message (F49)", async () => {
+    const { session } = chat({ mode: "acceptEdits" });
+    const file = join(cwd, "rewound.txt");
+    writeFileSync(file, "before\n");
+    const checkpoint = randomUUID();
+    await new Promise<void>((resolve) => {
+      session.onEvent((event) => {
+        if (event.kind === "turn_end") resolve();
+      });
+      session.send({
+        text: "Use the Write tool to overwrite rewound.txt with the word after, then to create an empty file empty.txt. No other tools.",
+        images: [],
+        checkpoint,
+      });
+    });
+    expect(readFileSync(file, "utf8")).toContain("after");
+
+    const changing = await session.rewind(checkpoint, true);
+    // Whether an empty new file is listed is what 03 records; the app checks it anyway.
+    expect(changing.ok && changing.value).toContain(file);
+    process.stdout.write(
+      `empty file listed: ${String(changing.ok && changing.value.length > 1)}\n`,
+    );
+    expect(readFileSync(file, "utf8")).toContain("after");
+
+    expect((await session.rewind(checkpoint, false)).ok).toBe(true);
+    expect(readFileSync(file, "utf8")).toBe("before\n");
+  }, 180_000);
 
   it("streams a text reply", async () => {
     const events = await main.turn("Reply with the single word ok.");

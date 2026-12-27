@@ -101,6 +101,8 @@ export function ChatScreen({ store }: { readonly store: AppStore }) {
     () => ({
       openInEditor: store.openStepInEditor,
       show: store.showStepFile,
+      previewUndo: store.previewUndo,
+      undo: store.undo,
     }),
     [store],
   );

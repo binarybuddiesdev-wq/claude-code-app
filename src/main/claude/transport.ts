@@ -103,6 +103,10 @@ export function createTransportFactory(
       executable,
       buildArgs(start),
       start.cwd,
-      buildEnv(env, start.isMemoryOff),
+      buildEnv(
+        env,
+        start.isMemoryOff,
+        start.isIncognito !== true && start.isUsageOnly !== true,
+      ),
     );
 }

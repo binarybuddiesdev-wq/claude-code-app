@@ -94,6 +94,25 @@ Claude Code reads `@path` and `@"path with spaces"` in the text itself: the file
 reply's context with no tool call and no approval card (Tested 2.1.358, relative to the
 working folder). So the app suggests only names that stay inside the chat's folder (F45).
 
+### File checkpoints and rewind (Tested 2.1.358)
+
+With `CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING=true` in the environment and a `uuid` of the
+app's choosing on the user message, Claude Code keeps the files its write and edit tools
+change (under its own configuration folder). Changes made by commands are not kept. The app
+sets it for saved chats only.
+
+```json
+{"type":"control_request","request_id":"rewind-1","request":{"subtype":"rewind_files",
+  "user_message_id":"<uuid of the message>","dry_run":true}}
+```
+
+The answer is `{"canRewind":true,"filesChanged":["<full path>"],"insertions":1,
+"deletions":1}`; without `dry_run`, `{"canRewind":true,"skippedLinks":0}`. An unknown id is
+an `error` answer. It works on a process that resumed the session, with no other request
+first. It restores a file that existed (also one removed since), **deletes** one the turns
+created, and overwrites later changes made by hand without saying so; it undoes every turn
+from that message on. A new empty file is listed too. So the app checks and saves the current files itself (S51).
+
 ### Approval answer (Tested)
 
 Allow:

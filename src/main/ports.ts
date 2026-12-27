@@ -100,6 +100,8 @@ export interface OutgoingMessage {
   readonly text: string;
   /** Absolute paths of copied files, listed for Claude after the text. */
   readonly files?: readonly string[];
+  /** The id Claude Code keeps the files' state under (F49). */
+  readonly checkpoint?: string;
   /** What the chat shows as attached. */
   readonly attachments?: readonly Attachment[];
   readonly images: readonly {
@@ -113,6 +115,8 @@ export interface ChatSession {
   readonly state: SessionState;
   /** Claude Code has the session, so another start must resume it. */
   readonly isResumable: boolean;
+  /** Files are being put back: the process must not be ended to make room (F49). */
+  readonly isRewinding: boolean;
   /** Starts the process ahead of the first message; does nothing if it runs. */
   warm(): void;
   /** SESSION_BUSY while a turn is running. */
@@ -130,6 +134,14 @@ export interface ChatSession {
   connectors(): Promise<Reported["connectors"]>;
   /** Turns one off or on; Claude Code keeps the choice for the process's folder. */
   switchConnector(name: string, isOn: boolean): Promise<Result<void>>;
+  /**
+   * Puts the written files back as before that message, or with `isDryRun` only says
+   * which would change. SESSION_BUSY during a turn.
+   */
+  rewind(
+    checkpoint: string,
+    isDryRun: boolean,
+  ): Promise<Result<readonly string[]>>;
   /** NOT_FOUND unless the id is pending; each request is answered once (S24). */
   answerApproval(requestId: string, decision: ApprovalDecision): Result<void>;
   /** The file a pending request would change; undefined once it is answered. */
@@ -209,6 +221,8 @@ export interface Shell {
   openFolder(path: string): Promise<void>;
   /** Selects the file in Explorer, or opens its folder when there is no such file. */
   showFile(path: string): Promise<void>;
+  /** Moves a file to the Recycle Bin; false when Windows could not. */
+  trashFile(path: string): Promise<boolean>;
 }
 
 export interface EventSink {
@@ -271,10 +285,20 @@ export interface Editor {
   open(path: string): Promise<Result<void>>;
 }
 
+export interface Bin {
+  /**
+   * Puts copies of these files, all below `folder`, in the Recycle Bin, leaving the files
+   * as they are; false when it could not.
+   */
+  keepCopy(folder: string, paths: readonly string[]): Promise<boolean>;
+}
+
 export interface TextFiles {
   /** Null when there is no such file; an error outside `folder` or if unsafe. */
   read(folder: string, path: string): Promise<Result<string | null>>;
   isFolder(path: string): Promise<boolean>;
+  /** SHA-256 of a plain file below `folder`; null when there is none; else an error. */
+  digest(folder: string, path: string): Promise<Result<string | null>>;
   /** The full path of a plain file below `folder`: no link, no second hard link. */
   locate(folder: string, path: string): Promise<Result<string>>;
   /** Up to twenty files below `folder` whose path has `query`, relative, with "/". */

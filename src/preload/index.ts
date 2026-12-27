@@ -169,6 +169,11 @@ const api: Api = {
     read: (chatId, toolUseId) =>
       call(CHANNELS.stepsRead, { chatId, toolUseId }),
   },
+  undo: {
+    preview: (chatId, checkpoint) =>
+      call(CHANNELS.undoPreview, { chatId, checkpoint }),
+    run: (chatId, checkpoint) => call(CHANNELS.undoRun, { chatId, checkpoint }),
+  },
   approvals: {
     currentFile: (chatId, requestId) =>
       call(CHANNELS.approvalsFile, { chatId, requestId }),

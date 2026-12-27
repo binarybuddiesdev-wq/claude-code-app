@@ -27,5 +27,9 @@ export const ERROR_MESSAGES: Readonly<Record<AppErrorCode, string>> = {
   OPEN_FAILED:
     "The app could not open this file. Use Show in Explorer to check it.",
   FILE_GONE: "The file is not there any more.",
+  UNDO_FAILED:
+    "Undo did not finish. Copies of the files as they were are in the Recycle Bin, in a folder named “Before undo”.",
+  FILES_CHANGED:
+    "A file was changed since Claude left it, so nothing was undone.",
   INTERNAL: "Something went wrong.",
 };

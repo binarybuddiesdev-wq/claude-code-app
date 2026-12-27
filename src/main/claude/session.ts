@@ -23,11 +23,14 @@ import type {
 import { TO_MANUAL, sessionUpdates } from "./always-allow";
 import { CatalogRequest } from "./catalog-request";
 import { ConnectorRequests } from "./connector-requests";
+import { RewindRequests } from "./rewind-requests";
 import type { Reported } from "../../shared/ipc";
 import {
   allowLine,
   mcpStatusLine,
   LIST_ID,
+  REWIND_ID,
+  rewindLine,
   SWITCH_ID,
   toggleConnectorLine,
   denyLine,
@@ -84,6 +87,7 @@ export class Session implements ChatSession {
   private controlCount = 0;
   private asked: CatalogRequest | undefined;
   private readonly requests = new ConnectorRequests();
+  private readonly rewinds = new RewindRequests();
   /** A process stopped while it was starting, which quitting must wait for. */
   private leaving: Promise<void> | undefined;
 
@@ -110,10 +114,11 @@ export class Session implements ChatSession {
     const transport = this.transport ?? this.open();
     this.state = "starting";
     this.isStopRequested = false;
-    const { text, attachments = [] } = message;
+    const { text, attachments = [], checkpoint } = message;
     this.emit({
       kind: "user_message",
       text,
+      ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(attachments.length === 0 ? {} : { attachments }),
     });
     this.setStatus("starting");
@@ -143,6 +148,7 @@ export class Session implements ChatSession {
     this.transport = undefined;
     this.asked?.finish();
     this.requests.finish();
+    this.rewinds.finish();
     this.state = "idle";
     this.endTurn({ kind: "turn_end", outcome: "stopped" });
     this.leaving = starting?.kill().then(() => {
@@ -184,6 +190,29 @@ export class Session implements ChatSession {
     const switched = this.requests.switched(id);
     this.transport.write(toggleConnectorLine(id, name, isOn));
     return switched;
+  }
+
+  get isRewinding(): boolean {
+    return this.rewinds.isWaiting;
+  }
+
+  rewind(
+    checkpoint: string,
+    isDryRun: boolean,
+  ): Promise<Result<readonly string[]>> {
+    if (this.isTurnActive()) {
+      return Promise.resolve(
+        err("SESSION_BUSY", "A reply is still in progress"),
+      );
+    }
+    const transport = this.transport ?? this.open();
+    this.transport = transport;
+    this.controlCount += 1;
+    const id = `${REWIND_ID}${String(this.controlCount)}`;
+    // Waited for before it is written, as an answer may come at once.
+    const done = this.rewinds.asked(id);
+    transport.write(rewindLine(id, checkpoint, isDryRun));
+    return done;
   }
 
   catalog(): Promise<Catalog> {
@@ -243,6 +272,7 @@ export class Session implements ChatSession {
     this.transport = undefined;
     this.asked?.finish();
     this.requests.finish();
+    this.rewinds.finish();
     if (this.isTurnActive()) {
       this.endTurn({ kind: "turn_end", outcome: "stopped" });
     }
@@ -346,6 +376,9 @@ export class Session implements ChatSession {
         break;
       case "listed":
         this.requests.listed(message.requestId, message.connectors);
+        break;
+      case "rewound":
+        this.rewinds.answered(message.requestId, message.files, message.error);
         break;
       case "switched":
         this.requests.answered(message.requestId, message.error);
@@ -499,6 +532,7 @@ export class Session implements ChatSession {
     this.transport = undefined;
     this.asked?.finish();
     this.requests.finish();
+    this.rewinds.finish();
     this.denyPending();
     const wasActive = this.isTurnActive();
     this.state = "stopped";

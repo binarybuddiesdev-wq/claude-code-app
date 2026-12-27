@@ -7,6 +7,7 @@ import styles from "./chat.module.css";
 import { LineCounts } from "./LineCounts";
 import { changeOf } from "./step-text";
 import { StepButtons } from "./StepButtons";
+import { UndoButton } from "./UndoButton";
 
 function Row({ file }: { readonly file: FileChange }) {
   const [isOpen, setOpen] = useState(false);
@@ -52,8 +53,13 @@ function Row({ file }: { readonly file: FileChange }) {
 /** The files an answer changed, each opening as diffs (F38). Nothing here opens a file. */
 export function ChangedFiles({
   files,
+  checkpoint,
+  isUndone,
 }: {
   readonly files: readonly FileChange[];
+  /** Present on the newest card that can be undone (F49). */
+  readonly checkpoint: string | undefined;
+  readonly isUndone: boolean;
 }) {
   return (
     <section className={styles["changed"]} aria-label="Changed files">
@@ -62,6 +68,10 @@ export function ChangedFiles({
           <Row key={file.path} file={file} />
         ))}
       </ul>
+      {isUndone && <p className={styles["undone"]}>Undone</p>}
+      {checkpoint !== undefined && (
+        <UndoButton key={checkpoint} checkpoint={checkpoint} />
+      )}
     </section>
   );
 }

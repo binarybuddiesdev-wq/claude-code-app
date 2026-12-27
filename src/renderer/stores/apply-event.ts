@@ -15,6 +15,10 @@ export type Item = { readonly id: number } & (
       readonly text: string;
       readonly attachments?: readonly Attachment[];
       readonly at?: string;
+      /** Names the files as they were before it, for Undo (F49). */
+      readonly checkpoint?: string;
+      /** Its answer's file changes were undone. */
+      readonly isUndone?: boolean;
     }
   | {
       readonly kind: "assistant";
@@ -141,6 +145,21 @@ function endTurn(view: ChatView, event: TurnEnd): ChatView {
     : ended;
 }
 
+/** Undo takes back that answer and every one after it. */
+function undoneFrom(
+  items: readonly Item[],
+  checkpoint: string,
+): readonly Item[] {
+  const from = items.findIndex(
+    (item) => item.kind === "user" && item.checkpoint === checkpoint,
+  );
+  return from === -1
+    ? items
+    : items.map((item, at) =>
+        at >= from && item.kind === "user" ? { ...item, isUndone: true } : item,
+      );
+}
+
 /** The only place that knows how events become what is on screen (07 §7). */
 export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
   switch (event.kind) {
@@ -151,6 +170,9 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
           kind: "user",
           text: event.text,
           ...(event.at === undefined ? {} : { at: event.at }),
+          ...(event.checkpoint === undefined
+            ? {}
+            : { checkpoint: event.checkpoint }),
           ...(event.attachments === undefined
             ? {}
             : { attachments: event.attachments }),
@@ -162,6 +184,11 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
       return write(view, event.messageId, () => event.text, false, event.at);
     case "made_files":
       return add(view, { kind: "files", files: event.files });
+    // Only Undo's own check reads it, in the main process.
+    case "files_left":
+      return view;
+    case "files_undone":
+      return { ...view, items: undoneFrom(view.items, event.checkpoint) };
     // Kept by the store: the limits are the account's, not one chat's.
     case "meter":
       return view;

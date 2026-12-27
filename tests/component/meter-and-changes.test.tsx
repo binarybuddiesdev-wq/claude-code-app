@@ -5,7 +5,7 @@ import { App } from "../../src/renderer/app/App";
 import { createAppStore } from "../../src/renderer/stores/app-store";
 import type { ChatEvent } from "../../src/shared/chat";
 import { FakeApi } from "../fakes/fake-api";
-import { err } from "../../src/shared/errors";
+import { err, ok } from "../../src/shared/errors";
 
 // jsdom computes no layout and has no media queries.
 globalThis.ResizeObserver = class {
@@ -289,5 +289,68 @@ describe("what the outputs panel must not claim (F48)", () => {
     await act(() => store.plugins.loadOfChat(Promise.resolve("another-chat")));
 
     expect(panel().textContent).not.toContain("other");
+  });
+});
+
+describe("undo (F49)", () => {
+  const turnOf = (checkpoint: string): ChatEvent[] => [
+    { kind: "user_message", text: "go", checkpoint },
+    ...edit.slice(1),
+    { kind: "status", status: "idle" },
+  ];
+  const undo = () => screen.getByRole("button", { name: "Undo" });
+
+  it("asks first, then undoes, and the card says so", async () => {
+    const { api, user, emit } = await chatting();
+    emit(...turnOf("k1"));
+
+    await user.click(undo());
+
+    expect(screen.getByRole("alertdialog").textContent).toContain("a.ts");
+    expect(api.calls).not.toContain("undo.run k1");
+    await user.click(screen.getByRole("button", { name: "Undo changes" }));
+    expect(api.calls).toContain("undo.run k1");
+    emit({ kind: "files_undone", checkpoint: "k1" });
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.getByText("Undone")).toBeTruthy();
+  });
+
+  it("changes nothing on Cancel", async () => {
+    const { api, user, emit } = await chatting();
+    emit(...turnOf("k1"));
+
+    await user.click(undo());
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(api.calls).not.toContain("undo.run k1");
+  });
+
+  it("names the files that stop it, and offers no way round", async () => {
+    const { api, user, emit } = await chatting();
+    api.undoPreview = ok({ files: [], blocked: ["a.ts"] });
+    emit(...turnOf("k1"));
+
+    await user.click(undo());
+
+    expect((await screen.findByRole("alert")).textContent).toContain("a.ts");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("is offered only on the newest card, and not while answering", async () => {
+    const { emit } = await chatting();
+    emit(...turnOf("k1"), ...turnOf("k2"));
+    expect(screen.getAllByRole("button", { name: "Undo" })).toHaveLength(1);
+
+    emit({ kind: "status", status: "responding" });
+
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+
+  it("is not offered for a turn with no checkpoint", async () => {
+    const { emit } = await chatting();
+
+    emit(...edit, { kind: "status", status: "idle" });
+
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 });

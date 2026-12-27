@@ -52,3 +52,13 @@ describe("claudeSettingsFile", () => {
     );
   });
 });
+
+describe("file checkpoints (F49)", () => {
+  const SWITCH = "CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING";
+
+  it("turns them on only when asked, and off even where the parent had them", () => {
+    expect(buildEnv({}, false, true)).toEqual({ [SWITCH]: "true" });
+    // An incognito chat keeps no copy of any file (F31).
+    expect(buildEnv({ [SWITCH]: "true" }, false, false)).toEqual({});
+  });
+});

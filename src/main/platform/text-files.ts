@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import {
   basename,
@@ -23,6 +24,8 @@ const isSecret = (path: string) =>
 const isDisguised = (part: string) => part.includes(":") || /[. ]$/.test(part);
 
 const refused = () => err("IO_ERROR", "This file cannot be shown");
+
+const MAX_DIGESTED = 20_000_000;
 
 // Bounds on one search: the folder may be anything, a home folder included.
 const MAX_SEEN = 5000;
@@ -140,6 +143,18 @@ export function createTextFiles(): TextFiles {
         if (only) found.push(path);
       }
       return found;
+    },
+    async digest(folder, path) {
+      const found = await plainFile(folder, path);
+      if (!found.ok) return found;
+      if (found.value === null) return ok(null);
+      if (found.value.size > MAX_DIGESTED) return refused();
+      try {
+        const bytes = await readFile(found.value.path);
+        return ok(createHash("sha256").update(bytes).digest("hex"));
+      } catch {
+        return refused();
+      }
     },
     async locate(folder, path) {
       const found = await plainFile(folder, path);

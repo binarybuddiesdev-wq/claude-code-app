@@ -1,7 +1,7 @@
 import { Announcer } from "./Announcer";
 import { answers, blocksOf, withoutAnswered } from "./blocks";
 import { ChangedFiles } from "./ChangedFiles";
-import { changedFiles } from "./changes";
+import { changedFiles, undoStates } from "./changes";
 import { StepGroup } from "./StepGroup";
 import type { Preferences } from "../../../shared/preferences";
 import type { ReadFile } from "../approvals/FileChange";
@@ -124,6 +124,7 @@ export function MessageList(props: {
   );
   // Each answer's files stand at its end, once it is over (F38).
   const changes = changedFiles(props.items);
+  const { undone, last: undoable } = undoStates(props.items, changes);
   const said = props.items.flatMap((item) =>
     item.kind === "user" ? [item.id] : [],
   );
@@ -132,7 +133,18 @@ export function MessageList(props: {
     const files = changes.get(id);
     return files === undefined
       ? []
-      : [<ChangedFiles key={`changes-${String(id)}`} files={files} />];
+      : [
+          <ChangedFiles
+            key={`changes-${String(id)}`}
+            files={files}
+            isUndone={undone.has(id)}
+            checkpoint={
+              props.status === "idle" && undoable?.turn === id
+                ? undoable.checkpoint
+                : undefined
+            }
+          />,
+        ];
   };
   const isOver = props.status === "idle" || props.status === "finishing";
 

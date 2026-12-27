@@ -81,6 +81,7 @@ import { systemClock, systemTimers } from "./platform/clock";
 import { createDialogs } from "./platform/dialogs";
 import { ConsoleLogger } from "./platform/logger";
 import { createShell } from "./platform/shell";
+import { createUndoBin } from "./platform/undo-bin";
 import { ChatService } from "./services/chat-service";
 import { FolderService } from "./services/folder-service";
 import { HealthService } from "./services/health-service";
@@ -89,6 +90,7 @@ import { createEditor } from "./platform/editor";
 import { launchDetached } from "./platform/launch";
 import { registerStepChannels } from "./ipc/steps";
 import { StepFiles } from "./services/step-files";
+import { UndoService } from "./services/undo-service";
 import { ChatHistory } from "./services/chat-history";
 import { FileChatStore } from "./store/chat-store";
 import type { EventSink } from "./ports";
@@ -357,6 +359,16 @@ function main(): void {
       chats,
       files: createTextFiles(),
       editor: createEditor(process.env, existsSync, launchDetached),
+    }),
+    new UndoService({
+      chats,
+      files: createTextFiles(),
+      bin: createUndoBin(
+        join(app.getPath("userData"), "undo"),
+        (path) => createShell(shell, clipboard).trashFile(path),
+        systemClock,
+      ),
+      timers: systemTimers,
     }),
   );
   registerChatChannels(

@@ -45,6 +45,21 @@ test("a file Claude wrote opens beside the chat with line numbers (F47)", async 
 
   await panel.getByRole("button", { name: "Close preview" }).click();
   await expect(panel).toHaveCount(0);
+  // Stands in for the Recycle Bin, so that no run leaves a file in the real one.
+  await app.evaluate((electron) => {
+    electron.shell.trashItem = () => Promise.resolve();
+  });
+  const undo = card.getByRole("button", { name: "Undo" });
+  await undo.click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("app.ts");
+  await expect(dialog).toContainText("Recycle Bin");
+  await page.screenshot({ path: "test-results/undo.png" });
+  await dialog.getByRole("button", { name: "Undo changes" }).click();
+  await expect(card).toContainText("Undone");
+  await expect(undo).toHaveCount(0);
+  await page.screenshot({ path: "test-results/undone.png" });
+
   const outputs = page.getByRole("button", {
     name: "Environment and outputs",
   });

@@ -54,6 +54,8 @@ describe("APP_ERROR_CODES", () => {
       "CHANGE_FAILED",
       "OPEN_FAILED",
       "FILE_GONE",
+      "FILES_CHANGED",
+      "UNDO_FAILED",
       "UPDATE_FAILED",
       "GIT_MISSING",
       "INTERNAL",

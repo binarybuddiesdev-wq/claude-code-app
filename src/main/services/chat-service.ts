@@ -32,6 +32,15 @@ import type {
   Clock,
 } from "../ports";
 import { stepPath } from "./step-path";
+import type { IdleChat } from "./undo-service";
+
+interface Written {
+  readonly checkpoint: string;
+  /** The file of each write call, by the call's id. */
+  readonly calls: Map<string, string>;
+  /** By file: how the last write that worked left it. */
+  readonly left: Map<string, Promise<Result<string | null>>>;
+}
 
 export interface ChatServiceDependencies {
   readonly folders: FolderStore;
@@ -97,6 +106,16 @@ interface OpenChat extends SessionChat {
 }
 
 /** Incognito keeps nothing, so it neither reads nor writes memory (F31). */
+/** Incognito chats keep no copies of files, so they have no Undo (F31, F49). */
+const checkpointFor = (chat: { readonly isIncognito?: boolean }) =>
+  chat.isIncognito === true ? {} : { checkpoint: crypto.randomUUID() };
+
+/**
+ * The writes the changed-files card shows (F38). A file changed any other way no longer
+ * matches its record, so Undo leaves it alone.
+ */
+const WRITES = new Set(["Write", "Edit"]);
+
 const withoutMemory = (isIncognito: boolean | undefined, isMemoryOn: boolean) =>
   isIncognito === true || !isMemoryOn;
 
@@ -146,6 +165,9 @@ export class ChatService {
 
   /** By incognito chat: the file of each step, by the step's id. */
   private readonly unsavedSteps = new Map<string, Map<string, string>>();
+
+  private readonly writing = new Map<string, Written>();
+  private readonly undoing = new Set<string>();
 
   constructor(private readonly deps: ChatServiceDependencies) {}
 
@@ -326,6 +348,8 @@ export class ChatService {
 
   /** In a turn, which includes waiting for an approval. */
   isBusy(chatId: string): boolean {
+    // Its process must stay until the files are back (F49).
+    if (this.undoing.has(chatId)) return true;
     const state = this.deps.manager.find(chatId)?.state;
     return state !== undefined && BUSY[state] !== undefined;
   }
@@ -665,6 +689,54 @@ export class ChatService {
     return read.ok ? ok({ content: read.value }) : read;
   }
 
+  /** For Undo (F49): a saved chat that is not answering; nothing is sent meanwhile. */
+  async whileIdle<T>(
+    chatId: string,
+    work: (chat: IdleChat) => Promise<Result<T>>,
+  ): Promise<Result<T>> {
+    await this.showing.get(chatId);
+    const chat = this.chats.get(chatId);
+    if (
+      chat?.isSaved !== true ||
+      chat.isIncognito === true ||
+      !chat.isResume ||
+      this.deleting.has(chatId) ||
+      this.isWithdrawn(chat)
+    ) {
+      return err("NOT_FOUND", "There is nothing to undo");
+    }
+    if (this.isBusy(chatId) || this.sending.has(chatId)) {
+      return err("SESSION_BUSY", "A reply is still in progress");
+    }
+    const working = (async () => {
+      const loaded = await this.deps.history.load(chatId);
+      if (!loaded.ok) return loaded;
+      return work({
+        cwd: chat.cwd,
+        events: loaded.value.events,
+        rewind: (checkpoint, isDryRun) =>
+          // Quit, deleted or its folder removed meanwhile: nothing starts (S22, S29).
+          this.isQuitting() ||
+          this.deleting.has(chatId) ||
+          this.isWithdrawn(chat)
+            ? Promise.resolve(err("NOT_FOUND", "There is nothing to undo"))
+            : this.sessionFor(chat).rewind(checkpoint, isDryRun),
+        abandon: () => void this.deps.manager.release(chatId),
+        undone: (checkpoint) => {
+          const event = { kind: "files_undone" as const, checkpoint };
+          this.deps.history.record(chatId, event);
+          this.deps.sink.emit(chatId, event);
+        },
+      });
+    })();
+    this.sending.set(chatId, working);
+    this.undoing.add(chatId);
+    return working.finally(() => {
+      this.undoing.delete(chatId);
+      this.sending.delete(chatId);
+    });
+  }
+
   /** The file of a recorded step, so the window cannot name a path (F46, S13). */
   async stepFile(
     chatId: string,
@@ -889,6 +961,10 @@ export class ChatService {
     if (showing !== undefined) await showing;
     // Quit during that wait: nothing may start after the processes are ended (S22).
     if (this.isQuitting()) return err("SESSION_BUSY", "The app is closing");
+    // Before anything that would replace the process an Undo is using.
+    if (this.undoing.has(chatId)) {
+      return err("SESSION_BUSY", "Files are being put back");
+    }
     const chat = this.chats.get(chatId);
     if (chat === undefined || this.deleting.has(chatId)) {
       return err("NOT_FOUND", "No such chat");
@@ -928,7 +1004,7 @@ export class ChatService {
     if (this.shown === chatId) this.shown = undefined;
     if (attachmentIds.length === 0) {
       this.save(chat, text);
-      const sent = session.send({ text, images: [] });
+      const sent = session.send({ text, images: [], ...checkpointFor(chat) });
       // Or it would count as still answering (F41).
       if (!sent.ok) this.asked.delete(chatId);
       if (isFirst) void this.fill();
@@ -957,6 +1033,7 @@ export class ChatService {
       images,
       files,
       attachments: summaries,
+      ...checkpointFor(current),
     });
     if (isFirst) void this.fill();
     return sent;
@@ -1059,6 +1136,7 @@ export class ChatService {
       } else if (current?.isIncognito === true && event.kind === "tool_call") {
         this.holdStep(chat.chatId, event);
       }
+      this.note(chat.chatId, event);
       this.deps.sink.emit(chat.chatId, event);
       if (event.kind === "turn_end") {
         this.queueMade(chat.chatId);
@@ -1076,11 +1154,61 @@ export class ChatService {
     this.unsavedSteps.set(chatId, steps.set(event.toolUseId, path));
   }
 
+  /** Which files the running answer writes, under which checkpoint (F49). */
+  private note(chatId: string, event: ChatEvent): void {
+    if (event.kind === "user_message") {
+      this.writing.delete(chatId);
+      const { checkpoint } = event;
+      if (checkpoint !== undefined) {
+        const calls = new Map<string, string>();
+        this.writing.set(chatId, { checkpoint, calls, left: new Map() });
+      }
+    }
+    const written = this.writing.get(chatId);
+    const cwd = this.chats.get(chatId)?.cwd;
+    if (written === undefined || cwd === undefined) return;
+    if (event.kind === "tool_call") {
+      const path = event.input["file_path"];
+      if (WRITES.has(event.toolName) && typeof path === "string") {
+        written.calls.set(event.toolUseId, path);
+      }
+    }
+    // Only a write that happened, and as it left the file: a denied one records nothing,
+    // or the user's own change would pass for Claude's.
+    if (event.kind !== "tool_result" || event.isError || event.denied) return;
+    const path = written.calls.get(event.toolUseId);
+    if (path !== undefined) {
+      written.left.set(path, this.deps.files.digest(cwd, path));
+    }
+  }
+
+  /** How the answer left them, so that Undo can tell a later change from its own. */
+  private async recordLeft(chatId: string, written: Written): Promise<void> {
+    const chat = this.chats.get(chatId);
+    if (chat?.isSaved !== true || this.deleting.has(chatId)) return;
+    const files = [];
+    for (const [path, digest] of written.left) {
+      const now = await digest;
+      // One that cannot be checked has no record, so Undo will not touch it.
+      if (now.ok) files.push({ path, sha256: now.value });
+    }
+    if (files.length === 0 || this.deleting.has(chatId)) return;
+    const { checkpoint } = written;
+    this.deps.history.record(chatId, { kind: "files_left", checkpoint, files });
+  }
+
   /** After any copy still running, so that waiting for the last waits for all. */
   private queueMade(chatId: string): void {
     const before = this.showing.get(chatId) ?? Promise.resolve();
+    const written = this.writing.get(chatId);
+    this.writing.delete(chatId);
     const showing: Promise<void> = before
       .then(() => this.showMade(chatId))
+      .then(() =>
+        written === undefined || written.left.size === 0
+          ? undefined
+          : this.recordLeft(chatId, written),
+      )
       .finally(() => {
         if (this.showing.get(chatId) === showing) this.showing.delete(chatId);
       });

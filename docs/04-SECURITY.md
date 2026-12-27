@@ -293,6 +293,14 @@ account for that.
   pinned in `scripts/python-runtime.json`; a file that differs stops the build. The app
   never runs it and does not put it on `PATH`: it only tells Claude Code where it is, and
   Claude's use of it is asked about like any command.
+- **S51 MUST** Undo (F49) happens only on a click and a confirmation. The window names a chat
+  and a message's checkpoint that the chat's history holds, never a path. A file is recorded
+  only after a write to it succeeded, as that write left it. Nothing is changed unless every
+  file Claude Code lists, and every file recorded since, is a plain file (or absent) below
+  the chat's folder, with no link or second hard link, holding what was recorded. Copies of
+  the current versions go to the Recycle Bin before the rewind; the files stay in place.
+  Meanwhile nothing is sent in that chat and its process is not ended to make room. An
+  incognito chat keeps no checkpoints.
 
 ## 4. Risks that remain
 
@@ -308,6 +316,7 @@ These cannot be removed by the app. The owner should know them.
 | Undocumented CLI protocol | A Claude Code update can change it | Defensive parsing, the contract tests, the fallback in `03` §9 |
 | "Open in" on a file Claude made (S13) | The file may carry what a hostile page or file told Claude to write: a link to outside data, or a formula in a CSV that Excel treats as one | The user's click; no macro formats; Office's own warnings. It opens the file as it is now, which a later turn may have changed since the card's preview |
 | The bundled Python (S50) | Its libraries get security fixes only when a new installer is built | Versions are pinned and visible; nothing in the app runs it |
+| Undo (S51) | The files are checked, then rewound: a change made in between by another program is overwritten. Claude Code keeps copies of edited files under its own folder, as it does in a terminal | The window is short, and a copy of what was checked is in the Recycle Bin |
 | Unsigned installer | Windows SmartScreen warns; the binary's origin is not provable | Download only from this repository's releases, or build from source. `SHA256SUMS.txt` comes from the same place as the installer, so it does not prove who made it |
 | Imported terminal sessions (F34) | The app then holds a second copy of what they contain, including any secret typed or read in them, and keeps it after Claude Code deletes its own | Only sessions the user ticks; deleting the chat removes the copy (S40) |
 | Plan visibility | Usage counts against the Claude plan and is visible there; what a plan administrator can see is unchecked | Outside the app's control |

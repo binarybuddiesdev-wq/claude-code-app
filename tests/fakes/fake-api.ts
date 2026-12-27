@@ -34,6 +34,7 @@ import type {
   ImportableSession,
   ImportProgress,
   ImportReport,
+  UndoPreview,
 } from "../../src/shared/ipc";
 import type { Section } from "../../src/shared/sections";
 
@@ -435,6 +436,13 @@ export class FakeApi implements Api {
   currentContent: string | null = null;
   editorResult: Result<void> = ok(undefined);
   stepRead: Result<{ content: string }> = ok({ content: "one\ntwo" });
+  undoPreview: Result<UndoPreview> = ok({ files: ["a.ts"], blocked: [] });
+  readonly undo = {
+    preview: (_chatId: string, checkpoint: string) =>
+      this.record(`undo.preview ${checkpoint}`, this.undoPreview),
+    run: (_chatId: string, checkpoint: string) =>
+      this.record(`undo.run ${checkpoint}`, ok(undefined)),
+  };
   readonly steps = {
     openInEditor: (_chatId: string, toolUseId: string) =>
       this.record(`steps.openInEditor ${toolUseId}`, this.editorResult),

@@ -11,7 +11,7 @@ import { FileProjectStore } from "../../../../src/main/store/project-store";
 import { ChatService } from "../../../../src/main/services/chat-service";
 import { FolderService } from "../../../../src/main/services/folder-service";
 import { HealthService } from "../../../../src/main/services/health-service";
-import { err } from "../../../../src/shared/errors";
+import { err, ok, type Result } from "../../../../src/shared/errors";
 import {
   FakeDialogs,
   FakeEventSink,
@@ -1857,6 +1857,118 @@ describe("ChatService with the real session manager", () => {
         kind: "user_message",
         text: "hi",
       },
+    });
+  });
+
+  describe("what Undo needs (F49)", () => {
+    const writes = (path: string) => ({
+      type: "assistant",
+      message: {
+        id: "m1",
+        content: [
+          {
+            type: "tool_use",
+            id: "w1",
+            name: "Write",
+            input: { file_path: path },
+          },
+        ],
+      },
+    });
+    const PATH = "C:\\dev\\app\\a.ts";
+
+    async function wrote(isIncognito = false, isDenied = false) {
+      const chat = await setup();
+      const { service, started, store, folderId, files } = chat;
+      files.digests.set(PATH, "A1");
+      await store.setTrusted(folderId);
+      const made = await service.create(folderId, null, isIncognito);
+      if (!made.ok) throw new Error(made.error.message);
+      const { chatId } = made.value;
+      await service.settled();
+      await service.send(chatId, "go");
+      const own = started.find((each) => each.written.join().includes('"go"'));
+      own?.say({ type: "system", subtype: "init" });
+      own?.say(writes(PATH));
+      own?.say({
+        type: "user",
+        message: {
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: "w1",
+              content: "ok",
+              is_error: isDenied,
+            },
+          ],
+        },
+      });
+      own?.say({ type: "result", is_error: false, result: "" });
+      await service.settled();
+      return { ...chat, chatId, own };
+    }
+
+    it("records how the written files were left, under the message's checkpoint", async () => {
+      const { history, chatId } = await wrote();
+
+      await vi.waitFor(async () => {
+        const loaded = await history.load(chatId);
+        const events = loaded.ok ? loaded.value.events : [];
+        const said = events.find((event) => event.kind === "user_message");
+        expect(events).toContainEqual({
+          kind: "files_left",
+          checkpoint: said?.checkpoint,
+          files: [{ path: PATH, sha256: "A1" }],
+        });
+        expect(said?.checkpoint).toBeDefined();
+      });
+    });
+
+    it("records nothing for a write that was denied or failed", async () => {
+      const { history, chatId } = await wrote(false, true);
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+
+      const loaded = await history.load(chatId);
+
+      expect(
+        loaded.ok && loaded.value.events.some((e) => e.kind === "files_left"),
+      ).toBe(false);
+    });
+
+    it("gives an incognito chat no checkpoint", async () => {
+      const { own, sink, service, chatId } = await wrote(true);
+
+      expect(own?.written.join()).not.toContain('"uuid"');
+      expect(sink.events.some(({ event }) => event.kind === "files_left")).toBe(
+        false,
+      );
+      expect(
+        await service.whileIdle(chatId, () => Promise.resolve(ok(undefined))),
+      ).toMatchObject({ error: { code: "NOT_FOUND" } });
+    });
+
+    it("holds the chat idle, so nothing is sent while files are put back", async () => {
+      const { service, chatId } = await wrote();
+      // Made first, so that releasing does not depend on when the work begins.
+      let release = () => {};
+      const gate = new Promise<Result<void>>((resolve) => {
+        release = () => {
+          resolve(ok(undefined));
+        };
+      });
+      const working = service.whileIdle(chatId, () => gate);
+      await new Promise((resolve) => {
+        setImmediate(resolve);
+      });
+
+      expect(service.isBusy(chatId)).toBe(true);
+      expect(await service.send(chatId, "next")).toMatchObject({
+        error: { code: "SESSION_BUSY" },
+      });
+      release();
+      expect(await working).toEqual(ok(undefined));
     });
   });
 

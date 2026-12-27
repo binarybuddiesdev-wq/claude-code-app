@@ -138,6 +138,8 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
     /** When it was said (F18); absent from chats saved before. */
     at: z.string().optional(),
     attachments: z.array(AttachmentSchema).readonly().optional(),
+    /** Names the files' state before it, for Undo (F49); absent in incognito. */
+    checkpoint: z.string().optional(),
   }),
   z.object({
     kind: z.literal("assistant_text"),
@@ -186,6 +188,16 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
     kind: z.literal("made_files"),
     files: z.array(AttachmentSchema).readonly(),
   }),
+  /** How the files an answer wrote were left, to undo only untouched ones (F49). */
+  z.object({
+    kind: z.literal("files_left"),
+    checkpoint: z.string(),
+    files: z
+      .array(z.object({ path: z.string(), sha256: z.string().nullable() }))
+      .readonly(),
+  }),
+  /** The files are as before the message with this checkpoint (F49). */
+  z.object({ kind: z.literal("files_undone"), checkpoint: z.string() }),
   z.object({ kind: z.literal("mode_changed"), mode: PermissionModeSchema }),
   z.object({
     kind: z.literal("meter"),

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   mkdirSync,
   mkdtempSync,
@@ -173,5 +174,32 @@ describe("a file to open in the editor (F46)", () => {
     ["the folder itself", () => root],
   ])("refuses %s", async (_, path) => {
     expect((await locate(path())).ok).toBe(false);
+  });
+});
+
+describe("the digest of a file (F49)", () => {
+  const digest = (path: string) => createTextFiles().digest(root, path);
+
+  it("is the SHA-256 of its bytes, binary ones too", async () => {
+    const path = file("d.bin", "abc\0");
+
+    expect(await digest(path)).toEqual({
+      ok: true,
+      value: createHash("sha256").update("abc\0").digest("hex"),
+    });
+  });
+
+  it("is null for a file that is not there", async () => {
+    expect(await digest(join(root, "none.txt"))).toEqual({
+      ok: true,
+      value: null,
+    });
+  });
+
+  it.each([
+    ["outside", () => join(root, "..", "x.txt")],
+    ["Claude's credentials", () => file(".credentials.json", "{}")],
+  ])("is refused for a file %s", async (_, path) => {
+    expect((await digest(path())).ok).toBe(false);
   });
 });

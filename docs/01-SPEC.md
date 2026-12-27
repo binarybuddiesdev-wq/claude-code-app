@@ -561,6 +561,15 @@ So that Claude is equipped for a task without the user knowing what a skill is (
   Programs some skills need, such as Python, are not installed by the app: Claude asks.
   Skills also synced from a claude.ai account are then listed twice.
 
+### F49 · Undo file changes
+"Undo" on the newest changed-files card (F38) puts the files back as they were before that
+answer, after a confirmation that says what will happen. It uses Claude Code's own
+checkpoints, so only changes made with its write and edit tools are undone, not what a
+command did. A copy of the current version of every file it touches goes to the Recycle Bin first. It
+undoes nothing, and says which files, when one was changed since Claude left it or lies
+outside the chat's folder. It is not offered in an incognito chat, which keeps no
+checkpoints, nor on answers from before this was built (added by the owner, 2026-12-27).
+
 ### F48 · Environment and outputs
 A button in the chat's header opens a panel beside the chat with its folder, whether memory
 is on, the connectors that need attention and the files Claude made in the chat (one entry

@@ -525,3 +525,9 @@
   color: var(--danger);
   font-size: 13px;
 }
+
+.undone {
+  margin: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}

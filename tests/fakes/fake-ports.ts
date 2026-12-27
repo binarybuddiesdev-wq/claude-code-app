@@ -114,6 +114,11 @@ export class FakeDialogs implements Dialogs {
 }
 
 export class FakeShell implements Shell {
+  readonly trashed: string[] = [];
+  trashFile(path: string): Promise<boolean> {
+    this.trashed.push(path);
+    return Promise.resolve(true);
+  }
   readonly opened: string[] = [];
   readonly copied: string[] = [];
   readonly folders: string[] = [];
@@ -230,6 +235,15 @@ export class FakeTextFiles implements TextFiles {
   }
   readonly paths: string[] = [];
   isRefused = false;
+  /** By path; a path not named has no file. */
+  digests = new Map<string, string>();
+  digest(_folder: string, path: string): Promise<Result<string | null>> {
+    return Promise.resolve(
+      this.isRefused
+        ? err("IO_ERROR", "Refused")
+        : ok(this.digests.get(path) ?? null),
+    );
+  }
   locate(folder: string, path: string): Promise<Result<string>> {
     this.paths.push(`${folder} ${path}`);
     return Promise.resolve(

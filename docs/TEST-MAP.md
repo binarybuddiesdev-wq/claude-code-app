@@ -142,6 +142,7 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | F14, F15, F16, F17 | `renderer/navigation`, `renderer/ago`, `store/chat-store`, channels, ui |
 | F18, F22 | `services/services` (message times), ui |
 | F45 | `platform/text-files` (links, secrets, limits), `services/services`, component `app` |
+| F49, S51 | `services/undo-service`, `services/services` (recorded, incognito, held idle), `claude/session` (rewind), `claude/env`, `platform/text-files` (digest), component `meter-and-changes`, e2e `step-files`, contract `cli` (a real rewind) |
 | F48 | `stores/panel`, component `meter-and-changes`, e2e `step-files` |
 | F47 | `stores/panel`, `services/step-files`, component `meter-and-changes`, e2e `step-files` |
 | F46 | `platform/editor`, `platform/text-files` (locate), `services/step-files`, `services/step-path`, `services/services`, component `meter-and-changes` |
