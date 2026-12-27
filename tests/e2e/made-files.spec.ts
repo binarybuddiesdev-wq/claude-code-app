@@ -4,6 +4,19 @@ test("a file made while answering shows beside the chat, and has a card (F41)", 
   appPage: page,
   electronApp: app,
 }) => {
+  // In a folder of its own: after an incognito chat, a saved chat is shown no files from
+  // the folder that one worked in (F31), and incognito.spec works in the app's own.
+  await page.reload();
+  await page.getByRole("button", { name: "Choose folder" }).click();
+  await page.getByRole("menuitemradio", { name: "Add folder…" }).click();
+  const trust = page.getByRole("alertdialog");
+  const chosen = page.getByRole("button", { name: "project", exact: true });
+  // An earlier spec may have trusted it already.
+  await expect(trust.or(chosen)).toBeVisible();
+  if (await trust.isVisible()) {
+    await trust.getByRole("button", { name: "Trust this folder" }).click();
+  }
+  await expect(chosen).toBeVisible();
   const resize = (width: number, height: number) =>
     app.evaluate(
       (electron, size) => {
@@ -44,4 +57,5 @@ test("a file made while answering shows beside the chat, and has a card (F41)", 
   await panel.getByRole("button", { name: "Close preview" }).click();
   await resize(1200, 800);
   await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.reload();
 });
