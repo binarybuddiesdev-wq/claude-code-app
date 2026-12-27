@@ -44,7 +44,10 @@ describe("package.json", () => {
       ...packageJson.devDependencies,
     }).filter(([, version]) => !/^\d+\.\d+\.\d+$/.test(version));
 
-    expect(loose).toEqual([]);
+    // SheetJS publishes only on its own site; the lockfile holds the file's hash.
+    expect(loose).toEqual([
+      ["xlsx", "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"],
+    ]);
   });
 });
 
