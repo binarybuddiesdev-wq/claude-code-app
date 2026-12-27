@@ -40,3 +40,17 @@
   background: var(--accent-fill);
   color: var(--on-accent);
 }
+
+.keys div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.keys dd {
+  margin: 0;
+  color: var(--text-muted);
+  text-align: right;
+}

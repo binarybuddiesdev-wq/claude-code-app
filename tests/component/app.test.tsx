@@ -96,6 +96,96 @@ const reply = (text: string): ChatEvent => ({
   text,
 });
 
+describe("keys between chats (F44)", () => {
+  const chat = (chatId: string, title: string, updatedAt: string) => ({
+    chatId,
+    title,
+    updatedAt,
+    isPinned: false,
+    isArchived: false,
+    isUnread: false,
+    sectionId: null,
+    isScheduled: false,
+    createdAt: updatedAt,
+    projectId: null,
+  });
+
+  it("goes to the next and previous chat, and closes it", async () => {
+    const api = new FakeApi();
+    api.saved = [
+      chat("33333333-3333-4333-8333-333333333333", "Newer", "2026-02-02"),
+      chat("44444444-4444-4444-8444-444444444444", "Older", "2026-01-01"),
+    ];
+    const { user } = await open(api);
+    const isOpen = async (title: string) => {
+      await waitFor(() => {
+        expect(screen.getByRole("banner").textContent).toContain(title);
+      });
+    };
+    const press = (code: string) =>
+      user.keyboard(`{Control>}{Shift>}[${code}]{/Shift}{/Control}`);
+
+    await press("BracketRight");
+    await isOpen("Newer");
+    await press("BracketRight");
+    await isOpen("Older");
+    await press("BracketLeft");
+    await isOpen("Newer");
+
+    await user.keyboard("{Control>}[KeyW]{/Control}");
+    await waitFor(() => {
+      expect(screen.getByRole("banner").textContent).not.toContain("Newer");
+    });
+  });
+
+  it("counts from the chat just asked for, however fast the keys are", async () => {
+    const api = new FakeApi();
+    api.saved = [
+      chat("33333333-3333-4333-8333-333333333333", "Newer", "2026-02-02"),
+      chat("44444444-4444-4444-8444-444444444444", "Older", "2026-01-01"),
+    ];
+    await open(api);
+    const next = () => {
+      fireEvent.keyDown(window, {
+        code: "BracketRight",
+        ctrlKey: true,
+        shiftKey: true,
+      });
+    };
+
+    act(() => {
+      next();
+      next();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("banner").textContent).toContain("Older");
+    });
+  });
+
+  it("keeps what is behind the list out of reach", async () => {
+    const { user } = await chatting();
+
+    await user.keyboard("{Control>}/{/Control}");
+
+    expect(screen.getByRole("log").closest("[inert]")).not.toBeNull();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("log").closest("[inert]")).toBeNull();
+  });
+
+  it("lists the shortcuts, and Escape closes the list only", async () => {
+    const { user, api } = await chatting();
+
+    await user.keyboard("{Control>}/{/Control}");
+    const list = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(within(list).getByText("Ctrl+W")).toBeTruthy();
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(JSON.stringify(api.calls)).not.toContain("chats.stop");
+  });
+});
+
 describe("exporting a chat (F43)", () => {
   it("is asked for from the chat's menu, by its id", async () => {
     const ID = "33333333-3333-4333-8333-333333333333";

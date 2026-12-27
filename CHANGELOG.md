@@ -13,6 +13,7 @@ released yet.
 - Excel files can be previewed.
 - Ctrl+F finds words in the chat.
 - A chat can be exported as a markdown file.
+- Keys for the previous and next chat and closing a chat, and a list of shortcuts (Ctrl+/).
 - Words in a PDF can be selected, copied and searched.
 - Connectors can be switched off and on in the "+" menu.
 - A PowerPoint chart with grouped categories shows its labels.

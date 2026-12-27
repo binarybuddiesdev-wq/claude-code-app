@@ -1,4 +1,4 @@
-import { useEffect, Suspense } from "react";
+import { useEffect, Suspense, useState } from "react";
 import { TrustDialog } from "../features/folders/TrustDialog";
 import { ERROR_MESSAGES } from "../features/health/error-messages";
 import { HealthScreen } from "../features/health/HealthScreen";
@@ -13,6 +13,7 @@ import { SearchDialog } from "../features/search/SearchDialog";
 import { TopBar } from "../features/sidebar/TopBar";
 import { LazySettings } from "../features/settings/lazy-settings";
 import { Sidebar } from "../features/sidebar/Sidebar";
+import { Shortcuts } from "./Shortcuts";
 import type { AppStore } from "../stores/app-store";
 import { useSelector } from "../stores/create-store";
 import { applyCodeThemes, DARK_THEMES, LIGHT_THEMES } from "../ui/code-themes";
@@ -66,6 +67,7 @@ export function App({ store }: { readonly store: AppStore }) {
   const usage = useSelector(store, (state) => state.usage);
   const account = useSelector(store, (state) => state.account);
   const sidebar = useSidebar();
+  const [isListingKeys, setListingKeys] = useState(false);
   const isChatWindow = useSelector(store, (state) => state.isChatWindow);
   const toggleSidebar = sidebar.toggle;
   // A new chat gets a fresh boundary and composer.
@@ -187,6 +189,11 @@ export function App({ store }: { readonly store: AppStore }) {
   };
   return (
     <ErrorBoundary>
+      <Shortcuts
+        store={store}
+        isListed={isListingKeys}
+        onList={setListingKeys}
+      />
       <div
         className={styles["shell"]}
         inert={
@@ -194,7 +201,8 @@ export function App({ store }: { readonly store: AppStore }) {
           isSettingsOpen ||
           isSearchOpen ||
           isImportOpen ||
-          isUpdateOpen
+          isUpdateOpen ||
+          isListingKeys
         }
       >
         {sidebar.isOpen && !isChatWindow && (
