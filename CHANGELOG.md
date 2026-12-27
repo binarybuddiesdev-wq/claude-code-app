@@ -5,6 +5,8 @@ released yet.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-27
+
 ### Added
 
 - "Undo" puts the files back as they were before the last answer; copies of the current
@@ -13,11 +15,6 @@ released yet.
 - "Open in editor" on a file Claude worked on: VS Code, or Notepad without it.
 - A file Claude worked on opens beside the chat as text with line numbers, with tabs, copy
   and full width.
-
-## [1.0.0] - 2026-12-27
-
-### Added
-
 - Word, Excel, PowerPoint, PDF and CSV files that Claude makes show as cards under the
   answer and open beside the chat, with "Open in Word" (or Excel, PowerPoint), "Save as"
   and "Show in Explorer".
