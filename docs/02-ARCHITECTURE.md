@@ -151,7 +151,7 @@ folders.json                  [{id, path, name, trusted, lastUsedAt}]
 workspace.json                {path}: the app made this workspace folder (S29)
 chats/
   index.json                  [{id, sessionId, title, folderId, createdAt, updatedAt,
-                                model, mode, effort, sessionLost}]
+                                model, mode, effort, sessionLost, isHeld?, …}]
   <chatId>/
     events.ndjson             append-only, one ChatEvent per line
     attachments/<uuid>-<safeName>

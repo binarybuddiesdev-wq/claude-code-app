@@ -22,6 +22,10 @@ released yet.
 - Every chat is told to save such files in its folder, not to search the drive for a missing
   library, and to ask before installing one.
 
+### Fixed
+
+- A chat stopped before any reply could fail to continue after sitting idle.
+
 ## [1.0.0] - 2026-12-26
 
 ### Added

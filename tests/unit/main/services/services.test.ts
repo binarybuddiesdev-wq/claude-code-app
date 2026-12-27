@@ -1529,6 +1529,71 @@ describe("ChatService with the real session manager", () => {
       );
     });
 
+    it("resumes a chat stopped before any text, however its process ended", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      await context.service.send(chatId, "hi");
+      context.started[0]?.say({ type: "system", subtype: "init" });
+      context.started[0]?.say({
+        type: "result",
+        subtype: "error",
+        is_error: true,
+      });
+      // As the idle rule and the limit of three do, without asking the service.
+      await context.manager.release(chatId);
+
+      await context.service.send(chatId, "again");
+
+      const again = context.started.find((each) =>
+        each.written.join().includes("again"),
+      );
+      expect(again?.start.isResume).toBe(true);
+    });
+
+    const stopBeforeText = async (
+      context: Awaited<ReturnType<typeof setup>>,
+      chatId: string,
+    ) => {
+      await context.service.send(chatId, "hi");
+      context.started[0]?.say({ type: "system", subtype: "init" });
+      context.started[0]?.say({
+        type: "result",
+        subtype: "error",
+        is_error: true,
+      });
+      await context.service.settled();
+      await context.manager.release(chatId);
+    };
+
+    it("resumes such a chat after the app was restarted", async () => {
+      const context = await setup();
+      const chatId = await context.create();
+      await stopBeforeText(context, chatId);
+      const restarted = context.restart();
+
+      await restarted.open(chatId);
+      await restarted.send(chatId, "again");
+
+      const again = context.started.find((each) =>
+        each.written.join().includes("again"),
+      );
+      expect(again?.start.isResume).toBe(true);
+    });
+
+    it("never resumes an incognito chat stopped before any text (F31)", async () => {
+      const context = await setup();
+      const made = await context.service.create(null, null, true);
+      const chatId = made.ok ? made.value.chatId : "";
+      await stopBeforeText(context, chatId);
+
+      await context.service.send(chatId, "again");
+
+      const again = context.started.find((each) =>
+        each.written.join().includes("again"),
+      );
+      expect(again?.start.isResume).toBe(false);
+    });
+
     it("opens read-only once Claude Code lost the session", async () => {
       const context = await setup();
       const chatId = await context.create();

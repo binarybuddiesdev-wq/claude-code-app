@@ -32,6 +32,8 @@ const RecordSchema = z.object({
   model: ModelChoiceSchema,
   effort: EffortChoiceSchema,
   sessionLost: z.boolean(),
+  /** Claude Code has the session, though no reply may show it. */
+  isHeld: z.boolean().optional(),
   // Absent from chats saved before F15.
   isPinned: z.boolean().default(false),
   isArchived: z.boolean().default(false),

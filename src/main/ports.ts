@@ -327,6 +327,8 @@ export interface ChatRecord extends Pick<
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly sessionLost: boolean;
+  /** Claude Code has the session, though no reply may show it. */
+  readonly isHeld?: boolean | undefined;
   readonly isPinned: boolean;
   readonly isArchived: boolean;
   readonly isUnread: boolean;

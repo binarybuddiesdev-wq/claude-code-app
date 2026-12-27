@@ -694,7 +694,9 @@ export class ChatService {
           model,
           effort,
           // An imported chat has replies before its own session exists (F34).
-          isResume: record.copyOf === null && events.some(hasTranscript),
+          isResume:
+            record.copyOf === null &&
+            (record.isHeld === true || events.some(hasTranscript)),
           ...(record.copyOf === null
             ? {}
             : { forkFrom: record.copyOf.sessionId }),
@@ -973,6 +975,20 @@ export class ChatService {
       const current = this.chats.get(chat.chatId);
       if (event.kind === "mode_changed" && current !== undefined) {
         this.chats.set(chat.chatId, { ...current, mode: event.mode });
+      }
+      // Claude Code holds the session from its first line, also when no word of a reply
+      // comes: the process may then end at any time. An imported chat is copied again
+      // instead, until there is a reply (F34).
+      // Nothing of an incognito chat is on disk to resume (F31).
+      const isHeld =
+        session.isResumable &&
+        current?.forkFrom === undefined &&
+        current?.isIncognito !== true;
+      if (isHeld && current !== undefined && !current.isResume) {
+        this.chats.set(chat.chatId, { ...current, isResume: true });
+        if (current.isSaved) {
+          this.deps.history.change(chat.chatId, { isHeld: true });
+        }
       }
       // The CLI has the session now, so a later start must resume it.
       if (hasTranscript(event) && current !== undefined) {

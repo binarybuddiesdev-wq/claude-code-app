@@ -95,9 +95,8 @@ tried: a session over 100 MB.
   Code may also update the source by itself. A skill install is not queued behind a change
   made on the Plugins page, and switching screens can clear a failed install's message.
 
-- A chat stopped before any reply text, whose process the session manager then ends (idle
-  for 10 minutes, or the limit of three), may fail to resume: those releases do not mark
-  it resumable as the chat service's do. Found by review on 2026-12-27; not reproduced.
+- An incognito chat cannot continue once its process has ended (idle for 10 minutes, or the
+  limit of three): nothing of it is on disk to resume.
 
 ## 4. Before a release
 
