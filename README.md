@@ -13,7 +13,7 @@ and your messages are sent to Anthropic by `claude.exe` as usual).
 
 ![Claude asking a question with choices to click](docs/images/question.png)
 
-**Status:** version 1.0.0 is built and not yet published. Phases 0 to 8b of
+**Status:** version 1.0.0, the first release. Phases 0 to 8b of
 [docs/06-PLAN.md](docs/06-PLAN.md) are built; most are not yet reviewed. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
@@ -27,8 +27,7 @@ You need:
 Then:
 
 1. Download `Claude-Code-App-Setup-<version>.exe` from the newest entry on the
-   [Releases](../../releases) page. (Until the first release is published, build it yourself:
-   see below.)
+   [Releases](../../releases) page.
 2. Run it. The installer is **not signed**, so Windows shows "Windows protected your PC".
    Click **More info**, check that the file name is the one you downloaded, then
    **Run anyway**. Only do this for a file taken from this repository's Releases page.
