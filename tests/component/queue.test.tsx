@@ -235,7 +235,8 @@ describe("files of waiting messages (F7, F31, F35)", () => {
   it("asks for fewer files when more than ten came back (S31)", async () => {
     const { api, user, emit } = await replying();
     for (const text of ["one", "two"]) {
-      for (let count = 0; count < 6; count += 1) await attach(user);
+      api.picks = 6;
+      await attach(user);
       await user.type(box(), `${text}{Enter}`);
     }
     await emit({ kind: "turn_end", outcome: "stopped" });

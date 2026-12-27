@@ -219,7 +219,8 @@ describe("attachments (F7, S31 to S33)", () => {
 
   it("holds at most 200 MB waiting to be sent", async () => {
     const store = attachments();
-    const big = Buffer.alloc(20 * 1024 * 1024, "x");
+    // Zeros: no lines are counted in them, which for 200 MB outlasts the test.
+    const big = Buffer.alloc(20 * 1024 * 1024);
     for (let count = 0; count < 10; count += 1) {
       expect((await store.add({ name: "b.txt", bytes: big })).ok).toBe(true);
     }

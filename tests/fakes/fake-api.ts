@@ -148,6 +148,8 @@ export class FakeApi implements Api {
     isCut: false,
   });
   openResult: Result<void> = ok(undefined);
+  /** How many copies of the file one pick returns. */
+  picks = 1;
   files: readonly string[] = [];
   readonly attachments = {
     open: (attachmentId: string) =>
@@ -159,7 +161,12 @@ export class FakeApi implements Api {
         "attachments.pick",
         ok(
           this.attachment.ok
-            ? { added: [this.attachment.value], errors: [] }
+            ? {
+                added: new Array<Attachment>(this.picks).fill(
+                  this.attachment.value,
+                ),
+                errors: [],
+              }
             : { added: [], errors: [this.attachment.error] },
         ),
       ),

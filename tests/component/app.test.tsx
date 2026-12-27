@@ -2110,9 +2110,11 @@ describe("attachments (F7)", () => {
   });
 
   it("holds no more than ten in one box (S31)", async () => {
-    await open();
+    const api = new FakeApi();
+    api.picks = 11;
+    await open(api);
 
-    for (let count = 0; count < 11; count += 1) await attach();
+    await attach();
 
     expect(
       screen.getAllByRole("button", { name: "Remove notes.txt" }),

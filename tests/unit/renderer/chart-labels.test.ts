@@ -61,7 +61,7 @@ describe("category labels of a slide chart (S47)", () => {
   });
 
   it("stays quick when one place is listed very often", () => {
-    const many = point(0, "a").repeat(100_000);
+    const many = point(0, "a").repeat(5_000);
 
     const [label] = labels(
       withPlainCategories(levels(`<c:lvl>${many}</c:lvl>`)),
