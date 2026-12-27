@@ -2,9 +2,18 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { XlsxSheets } from "../../src/renderer/features/composer/XlsxSheets";
+import { sheetsOf } from "../../src/renderer/features/composer/sheets";
 import { xlsxFile } from "../support/documents";
 
 afterEach(cleanup);
+
+// The worker's own work, done here.
+const read = (bytes: Uint8Array) => ({
+  done: new Promise<ReturnType<typeof sheetsOf>>((resolve) => {
+    resolve(sheetsOf(bytes));
+  }),
+  stop: () => {},
+});
 
 describe("an Excel preview (F41, S47)", () => {
   it("shows each sheet as a table, formatted, with its formulas", async () => {
@@ -19,7 +28,7 @@ describe("an Excel preview (F41, S47)", () => {
       ],
       Rates: [[{ value: 0.2, format: 10 }]],
     });
-    render(<XlsxSheets bytes={bytes} onFail={() => {}} />);
+    render(<XlsxSheets read={read} bytes={bytes} onFail={() => {}} />);
 
     const table = await screen.findByRole("table");
     expect(table.textContent).toContain("£3.00");
@@ -36,7 +45,11 @@ describe("an Excel preview (F41, S47)", () => {
   it("shows only the start of a long sheet, and says so", async () => {
     const rows = Array.from({ length: 501 }, (_, at) => [at]);
     render(
-      <XlsxSheets bytes={await xlsxFile({ a: rows })} onFail={() => {}} />,
+      <XlsxSheets
+        read={read}
+        bytes={await xlsxFile({ a: rows })}
+        onFail={() => {}}
+      />,
     );
 
     await screen.findByRole("table");
@@ -44,10 +57,20 @@ describe("an Excel preview (F41, S47)", () => {
     expect(screen.getByText("Only the start is shown.")).not.toBeNull();
   });
 
+  it("cuts a cell too long to lay out thousands of times, and says so", async () => {
+    const bytes = await xlsxFile({ a: [["y".repeat(5000)]] });
+    render(<XlsxSheets read={read} bytes={bytes} onFail={() => {}} />);
+
+    const cell = await screen.findByRole("cell");
+    expect(cell.textContent).toHaveLength(1000);
+    expect(screen.getByText("Only the start is shown.")).not.toBeNull();
+  });
+
   it("reports a file it cannot read", async () => {
     const onFail = vi.fn();
     render(
       <XlsxSheets
+        read={read}
         bytes={new Uint8Array([0x50, 0x4b, 3, 4, 9, 9, 9, 9])}
         onFail={onFail}
       />,

@@ -1,3 +1,4 @@
+import JSZip from "jszip";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { _electron as electron } from "@playwright/test";
@@ -392,6 +393,48 @@ test("a PDF shows its first page and count, and PDF and Word files open as pages
   await page.getByRole("button", { name: "Remove two.pdf" }).click();
   await page.getByRole("button", { name: "Remove note.docx" }).click();
   await page.getByRole("button", { name: "Remove book.xlsx" }).click();
+  await pickInstead([sandbox.project]);
+});
+
+test("an Excel file made to run for ever is given up on, and the window lives (S47)", async ({
+  appPage: page,
+  electronApp: app,
+  sandbox,
+}) => {
+  test.setTimeout(60_000);
+  // One link over every cell of a sheet: the library would make each of them.
+  const file = join(sandbox.project, "endless.xlsx");
+  const zip = await JSZip.loadAsync(await xlsxFile({ a: [["x"]] }));
+  const sheet = "xl/worksheets/sheet1.xml";
+  const xml = (await zip.file(sheet)?.async("string")) ?? "";
+  zip.file(
+    sheet,
+    xml.replace(
+      "</sheetData>",
+      '</sheetData><hyperlinks><hyperlink ref="A1:XFD1048576" location="a"/></hyperlinks>',
+    ),
+  );
+  writeFileSync(file, await zip.generateAsync({ type: "uint8array" }));
+  const pickInstead = (filePaths: readonly string[]) =>
+    app.evaluate(({ dialog }, chosen) => {
+      dialog.showOpenDialog = () =>
+        Promise.resolve({ canceled: false, filePaths: [...chosen] });
+    }, filePaths);
+  await pickInstead([file]);
+  await page.getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("button", { name: "Add files or folder" }).click();
+  await page.getByRole("menuitem", { name: /^Upload/ }).click();
+
+  await page.getByRole("button", { name: "Open endless.xlsx" }).click();
+  const dialog = page.getByRole("dialog", { name: "endless.xlsx" });
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "This file could not be shown.",
+    { timeout: 30_000 },
+  );
+  await dialog.getByRole("button", { name: "Close preview" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Remove endless.xlsx" }).click();
   await pickInstead([sandbox.project]);
 });
 

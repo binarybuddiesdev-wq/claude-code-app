@@ -1,71 +1,22 @@
 import { useEffect, useState } from "react";
-import type { CellObject } from "xlsx";
 import styles from "./preview.module.css";
-
-// S47: enough to read; a whole workbook as a table would freeze the window.
-const MAX_SHEETS = 20;
-const MAX_ROWS = 500;
-const MAX_COLUMNS = 50;
-
-interface Sheet {
-  readonly name: string;
-  readonly rows: readonly (readonly string[])[];
-  readonly isCut: boolean;
-}
-
-/** Loaded on first use. Values only, drawn as text: nothing is run or fetched. */
-async function sheetsOf(bytes: Uint8Array): Promise<Sheet[]> {
-  const { read, utils } = await import("xlsx");
-  const book = read(bytes, {
-    type: "array",
-    dense: true,
-    // A formula with no value stored, as scripts write them, is kept.
-    sheetStubs: true,
-    dateNF: "yyyy-mm-dd",
-    // One more than shown, to know whether there is more.
-    sheetRows: MAX_ROWS + 1,
-    sheets: [...Array(MAX_SHEETS).keys()],
-  });
-  return book.SheetNames.slice(0, MAX_SHEETS).map((name) => {
-    const sheet = book.Sheets[name];
-    const shown = sheet?.["!ref"];
-    if (sheet === undefined || shown === undefined) {
-      return { name, rows: [], isCut: false };
-    }
-    const { e: last } = utils.decode_range(shown);
-    const cells: readonly (readonly (CellObject | undefined)[] | undefined)[] =
-      sheet["!data"] ?? [];
-    const rows = Array.from(
-      { length: Math.min(last.r + 1, MAX_ROWS) },
-      (_, r) =>
-        Array.from({ length: Math.min(last.c + 1, MAX_COLUMNS) }, (_, c) => {
-          const cell = cells[r]?.[c];
-          if (cell === undefined) return "";
-          // A formula with no value stored is a stub.
-          if (cell.t === "z") return cell.f === undefined ? "" : `=${cell.f}`;
-          // Formatted as Excel would show it.
-          return cell.w ?? (typeof cell.v === "string" ? cell.v : "");
-        }),
-    );
-    return {
-      name,
-      rows,
-      isCut: last.r + 1 > MAX_ROWS || last.c + 1 > MAX_COLUMNS,
-    };
-  });
-}
+import { readSheets } from "./read-sheets";
+import type { Sheet } from "./sheets";
 
 /** An Excel file's sheets as tables, one at a time (F41). */
 export function XlsxSheets(props: {
   readonly bytes: Uint8Array;
   readonly onFail: () => void;
+  /** Replaced in tests, which have no workers. */
+  readonly read?: typeof readSheets;
 }) {
-  const { bytes, onFail } = props;
+  const { bytes, onFail, read = readSheets } = props;
   const [sheets, setSheets] = useState<readonly Sheet[]>();
   const [at, setAt] = useState(0);
   useEffect(() => {
     let isOpen = true;
-    sheetsOf(bytes)
+    const { done, stop } = read(bytes);
+    done
       .then((found) => {
         if (isOpen) setSheets(found);
       })
@@ -74,8 +25,9 @@ export function XlsxSheets(props: {
       });
     return () => {
       isOpen = false;
+      stop();
     };
-  }, [bytes, onFail]);
+  }, [bytes, onFail, read]);
   const sheet = sheets?.[at];
   if (sheets === undefined || sheet === undefined) return null;
   return (
