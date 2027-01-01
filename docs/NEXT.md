@@ -84,10 +84,16 @@ tried: a session over 100 MB.
   caused on purpose.
 - With Accept edits, `node --version` ran without a card. Find out which read-only commands
   Claude Code allows by itself.
-- On 2026-12-26 four tests in `app.test.tsx` timed out once in a full gate that took 255 s
-  instead of 141 s; the file passes alone (slowest test 1.5 s). CI may need a longer limit.
-- `channels.test.ts` failed once and `drafts.test.tsx` timed out once on a busy PC. Both pass
-  since. If either fails again, find the cause.
+- **Tests fail on a busy PC.** To fix properly, not by running again: find what is slow, and
+  only then decide on longer limits. All of these passed when run again.
+  - 2027-01-01, an earlier push: 34 of 1525 timed out; run again, 4 failed; those four files
+    alone passed: `app.test.tsx`, `updates.test.tsx`, `attachments/files.test.ts`,
+    `section-service.test.ts`.
+  - 2027-01-01, push: the end-to-end test "with the tray on, closing hides the window
+    instead" (`background.spec.ts`): the app did not start within the 30 s of the
+    `electronApp` fixture.
+  - Earlier: `app.test.tsx` (four tests, a full gate of 255 s instead of 141 s),
+    `channels.test.ts` and `drafts.test.tsx`, once each.
 - The pool has been timed with the real Claude Code only for chats with no folder.
 - The attachments test warns about two items with the same key, because the fake gives every
   file the same id.
