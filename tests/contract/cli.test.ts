@@ -212,6 +212,19 @@ describe("claude.exe contract", () => {
     expect(readFileSync(file, "utf8")).toBe("before\n");
   }, 180_000);
 
+  it("says what an edited file held before (F38 line numbers)", async () => {
+    const { turn } = chat({ mode: "acceptEdits" });
+    writeFileSync(join(cwd, "edited.txt"), "one\ntwo\nthree\n");
+
+    const events = await turn(
+      "Use the Read tool on edited.txt, then the Edit tool to replace the word three with four. Reply done.",
+    );
+
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "tool_result", firstLine: 3 }),
+    );
+  }, 180_000);
+
   it("streams a text reply", async () => {
     const events = await main.turn("Reply with the single word ok.");
 

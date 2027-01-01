@@ -201,7 +201,7 @@ Seen in testing. Ignore every field not listed.
 | `system` / `thinking_tokens` | While thinking | `estimated_tokens` |
 | `stream_event` | Partial output | `event` (see §6), `parent_tool_use_id` |
 | `assistant` | A complete assistant message | `message.id`, `message.model`, `message.content[]` (blocks: `text`, `thinking`, `tool_use` with `id`, `name`, `input`), `parent_tool_use_id` |
-| `user` | A tool result, or an interrupt marker | `message.content[]` (block `tool_result` with `tool_use_id`, `content`, `is_error`), `parent_tool_use_id` |
+| `user` | A tool result, or an interrupt marker | `message.content[]` (block `tool_result` with `tool_use_id`, `content`, `is_error`), `parent_tool_use_id`; after an Edit also `tool_use_result` with `oldString`, `originalFile` (the file before it), `replaceAll` and `structuredPatch` (tested, 2.1.358) |
 | `control_request` / `can_use_tool` | Approval needed | see §7 |
 | `control_response` | Reply to the app's control request | `response.request_id`, `response.subtype`, `response.response` |
 | `rate_limit_event` | After requests | `rate_limit_info.status`, `rate_limit_info.unifiedWindows` each with `utilization` (0 to 1) and `resetsAt` (epoch seconds), under `five_hour` and `seven_day` (F39) |

@@ -165,6 +165,8 @@ export const ChatEventSchema = z.discriminatedUnion("kind", [
     content: z.string(),
     isError: z.boolean(),
     denied: z.boolean(),
+    /** The line of the file an edit began on, when Claude Code says it. */
+    firstLine: z.number().int().positive().optional(),
   }),
   z.object({
     kind: z.literal("approval_request"),

@@ -75,6 +75,49 @@ describe("changed files (F38)", () => {
   });
 });
 
+describe("line numbers of an edit (F38)", () => {
+  const edited = (firstLine: number | undefined): ChatEvent[] => [
+    { kind: "user_message", text: "go" },
+    {
+      kind: "tool_call",
+      toolUseId: "t2",
+      toolName: "Edit",
+      input: {
+        file_path: "C:\\work\\notes.txt",
+        old_string: "three",
+        new_string: "three\nfour",
+      },
+    },
+    {
+      kind: "tool_result",
+      toolUseId: "t2",
+      content: "ok",
+      isError: false,
+      denied: false,
+      ...(firstLine === undefined ? {} : { firstLine }),
+    },
+    { kind: "status", status: "idle" },
+  ];
+
+  async function numbers(firstLine: number | undefined) {
+    const { user, emit } = await chatting();
+    emit(...edited(firstLine));
+    const card = screen.getByRole("region", { name: "Changed files" });
+    await user.click(within(card).getByRole("button", { name: /notes\.txt/ }));
+    return within(card)
+      .getAllByRole("row")
+      .map((row) => within(row).getAllByRole("cell")[1]?.textContent);
+  }
+
+  it("shows where in the file the lines are", async () => {
+    expect(await numbers(7)).toEqual(["7", "8"]);
+  });
+
+  it("shows none when the place is not known", async () => {
+    expect(await numbers(undefined)).toEqual(["", ""]);
+  });
+});
+
 describe("usage meter (F39)", () => {
   it("shows what Claude Code last reported under the box", async () => {
     const { emit } = await chatting();

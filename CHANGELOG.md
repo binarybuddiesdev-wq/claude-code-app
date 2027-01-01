@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The first rele
 
 ## [Unreleased]
 
+### Fixed
+
+- The changes of an edit are numbered by their place in the file.
+
 ## [1.0.0] - 2026-12-27
 
 ### Added

@@ -47,6 +47,7 @@ export type Item = { readonly id: number } & (
         readonly content: string;
         readonly isError: boolean;
         readonly denied: boolean;
+        readonly firstLine?: number;
       };
     }
   | {
@@ -242,12 +243,13 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
         input: event.input,
       });
     case "tool_result": {
-      const { content, isError, denied } = event;
+      const { content, isError, denied, firstLine } = event;
+      const place = firstLine === undefined ? {} : { firstLine };
       return {
         ...view,
         items: view.items.map((item) =>
           item.kind === "tool" && item.toolUseId === event.toolUseId
-            ? { ...item, result: { content, isError, denied } }
+            ? { ...item, result: { content, isError, denied, ...place } }
             : item,
         ),
       };

@@ -40,7 +40,9 @@ function Row({ file }: { readonly file: FileChange }) {
                 <ChangeView
                   path={file.path}
                   {...change}
-                  firstLine={edit.toolName === "Write" ? 1 : undefined}
+                  firstLine={
+                    edit.toolName === "Write" ? 1 : edit.result?.firstLine
+                  }
                 />
               </div>
             )

@@ -81,6 +81,52 @@ describe("parseLine", () => {
     });
   });
 
+  const edited = (
+    result: Record<string, unknown>,
+    ids: readonly string[] = ["t1"],
+  ) => {
+    const parsed = parse({
+      type: "user",
+      message: {
+        content: ids.map((id) => ({
+          type: "tool_result",
+          tool_use_id: id,
+          content: "ok",
+        })),
+      },
+      tool_use_result: {
+        oldString: "three",
+        originalFile: "one\r\ntwo\r\nthree\r\n",
+        replaceAll: false,
+        ...result,
+      },
+    });
+    return parsed.kind === "events" ? parsed.events : [];
+  };
+
+  it("says on which line an edit began (F38)", () => {
+    expect(edited({})).toEqual([expect.objectContaining({ firstLine: 3 })]);
+    // Claude Code writes "\n" where the file has "\r\n".
+    expect(edited({ oldString: "two\nthree" })).toEqual([
+      expect.objectContaining({ firstLine: 2 }),
+    ]);
+  });
+
+  it.each([
+    ["every match was replaced", { replaceAll: true }],
+    ["the text is not in the file", { oldString: "nine" }],
+    ["there was no old text", { oldString: "" }],
+    ["the file is not given", { originalFile: null }],
+  ])("numbers no line when %s", (_name, result) => {
+    expect(edited(result)[0]).not.toHaveProperty("firstLine");
+  });
+
+  it("numbers no line when one message holds two results", () => {
+    for (const event of edited({}, ["t1", "t2"])) {
+      expect(event).not.toHaveProperty("firstLine");
+    }
+  });
+
   it("reads tool results, joining text blocks and naming other blocks", () => {
     const message = {
       type: "user",

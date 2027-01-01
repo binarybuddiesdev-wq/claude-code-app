@@ -80,7 +80,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - **Version 1.0.0 is released** (published 2027-01-01, at the owner's word, before the installer
   was tried). The owner then installed it and passed 13 checks the same day: updates check,
   chat, trust, deny and allow, Undo, Stop, Word and Excel, attachments, "@", find and keys,
-  opening files, closing with a card waiting, and reopening. One fault: `NEXT.md`, installer section.
+  opening files, closing with a card waiting, and reopening. One fault, fixed since and not released: no line numbers on an edit's changes.
 - Since the tag: Dependabot and the README's download button. Its first updates are merged
   (`diff` 10, Electron 45.8.2 and four other libraries; CI passed on `main`), not yet tried in a
   built installer. `@types/node` 26 was closed. Electron 45.8.3 is newer: take it before the

@@ -137,6 +137,13 @@ const User = z.object({
   message: z.object({
     content: z.union([z.string(), z.array(z.unknown())]),
   }),
+  tool_use_result: z.unknown().optional(),
+});
+/** What Claude Code adds about an Edit; with every match replaced there is no one place. */
+const EditDone = z.object({
+  oldString: z.string().min(1),
+  originalFile: z.string(),
+  replaceAll: z.literal(false),
 });
 const Hook = z.object({ hook_event: z.literal("SessionStart") });
 const ApiRetry = z.object({ attempt: z.number(), max_retries: z.number() });
@@ -441,6 +448,10 @@ function parseUser(json: unknown): CliMessage | undefined {
   if (!parsed.success) return undefined;
   const { content } = parsed.data.message;
   const blocks = typeof content === "string" ? [] : content;
+  // `tool_use_result` is about the message, so it is only used when that has one result.
+  const results = blocks.filter((b) => ToolResultBlock.safeParse(b).success);
+  const firstLine =
+    results.length === 1 ? editedLine(parsed.data.tool_use_result) : undefined;
   const events = blocks.flatMap((block): ChatEvent[] => {
     const result = ToolResultBlock.safeParse(block);
     if (!result.success) return [];
@@ -454,10 +465,21 @@ function parseUser(json: unknown): CliMessage | undefined {
         isError: data.is_error ?? false,
         // The session knows which calls the user denied.
         denied: false,
+        ...(firstLine === undefined ? {} : { firstLine }),
       },
     ];
   });
   return { kind: "events", events };
+}
+
+/** The line of the file on which an edit's old text began (F38). */
+function editedLine(result: unknown): number | undefined {
+  const edit = EditDone.safeParse(result);
+  if (!edit.success) return undefined;
+  const normal = (text: string) => text.replaceAll("\r\n", "\n");
+  const file = normal(edit.data.originalFile);
+  const at = file.indexOf(normal(edit.data.oldString));
+  return at === -1 ? undefined : file.slice(0, at).split("\n").length;
 }
 
 /** Text blocks as they are; any other block is named, so nothing vanishes silently. */

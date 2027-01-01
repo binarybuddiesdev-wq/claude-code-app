@@ -47,8 +47,6 @@ is in `docs/RELEASING.md`.
 2. **The other usual setup screens**, to agree with the owner: a desktop shortcut choice
    (the shortcut is created today without asking), and "Run the app" at the end.
 3. **Publisher name** is empty in "Installed apps".
-4. **Line numbers** are missing on the changed-files card when a line is added to a file; the
-   card of a new file has them (found by the owner in the installed 1.0.0).
 
 ## 1. Chat, first
 

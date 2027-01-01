@@ -81,8 +81,8 @@ function Details({ item }: { readonly item: Tool }) {
         <ChangeView
           path={path}
           {...change}
-          // A new file's lines are its own; an edit's place in the file is unknown.
-          firstLine={toolName === "Write" ? 1 : undefined}
+          // A new file's lines are its own; an edit's place is what Claude Code said, if it did.
+          firstLine={toolName === "Write" ? 1 : result?.firstLine}
         />
         {failed}
         <StepButtons toolUseId={item.toolUseId} path={path} />

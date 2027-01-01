@@ -524,7 +524,9 @@ question card stands in place of the approval card. The step has no row of its o
 
 ### F38 · Changed files
 Once an answer is over, a card at its end lists the files Claude edited or wrote in it, each
-with the lines added and removed (owner, 2026-12-26). A row opens the differences.
+with the lines added and removed (owner, 2026-12-26). A row opens the differences. Their lines
+are numbered by their place in the file at the time of that edit, here and in an opened step; an edit that replaced
+every match, or whose place Claude Code does not say, has no numbers (owner, 2027-01-01).
 
 - Only steps that succeeded count. Several edits of one file add up.
 - The counts are of what the steps changed; a file rewritten with Write counts all its lines
