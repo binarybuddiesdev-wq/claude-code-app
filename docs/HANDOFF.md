@@ -65,7 +65,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   real Claude Code (Sonnet, Medium, Auto): the bundled Python was used every time; Word 37
   and 86 s, after 215 s while Claude still checked files through Office, which also left a
   hidden Excel running. PowerPoint (121 s) and Excel (97 s) were timed before that change.
-  Not tried: "Open in …" in a real program, the installed app, a PC without Office.
+  Not tried: a PC without Office (the installed app was tried on 2027-01-01, above).
 
 - Added for 1.0 on 2026-12-27 (owner): connector switches (F22), PDF select and search, find
   in chat (F42), export (F43), chat keys and the shortcut list (F44), files after "@" (F45),
@@ -78,7 +78,9 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   (2026-12-27). Not tried by hand: the editor buttons (no editor was started) and Undo on a real project.
 
 - **Version 1.0.0 is released** (published 2027-01-01, at the owner's word, before the installer
-  was tried). The public download link was checked; the installed app has not been.
+  was tried). The owner then installed it and passed 13 checks the same day: updates check,
+  chat, trust, deny and allow, Undo, Stop, Word and Excel, attachments, "@", find and keys,
+  opening files, closing with a card waiting, and reopening. One fault: `NEXT.md`, installer section.
 - Since the tag: Dependabot and the README's download button. Its first updates are merged
   (`diff` 10, Electron 45.8.2 and four other libraries; CI passed on `main`), not yet tried in a
   built installer. `@types/node` 26 was closed. Electron 45.8.3 is newer: take it before the
@@ -105,7 +107,8 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 - The new chat parts at 200% zoom; the skills offer and tab in the light theme, in a small
   window and by keyboard.
 - The installer in `dist/`: it is older than the current code.
-- Find, export, the new keys, "@" and the F46 to F49 features in the installed app; export opened in a markdown viewer.
+- Export, the environment panel (F48) and connector switches in the installed app; export opened
+  in a markdown viewer.
 
 ## Releases
 
