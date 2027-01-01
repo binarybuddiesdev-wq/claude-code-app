@@ -21,9 +21,7 @@ Which features go in which version is in `docs/NEXT.md`. This is how a version r
   disagree.
 - The draft also holds `Claude-Code-App-Setup.exe`, a copy of the installer that the
   README's download button points to. The button works only for a published release that is
-  not a pre-release. The `v1.0.0` draft was made before this: add the copy by hand before
-  publishing it: copy the installer downloaded from the draft (not one built locally),
-  and upload `SHA256SUMS.txt` again with a second line for the new name (same hash).
+  not a pre-release.
 - `SHA256SUMS.txt` shows a download arrived whole. It does not prove who made it; the
   installer is not signed.
 

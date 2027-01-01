@@ -15,7 +15,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 ## Where it stands
 
 - Phases 0 to 8 are built, and all of Phase 8b (F32 to F34). Only phases 0 and 1 are known
-  to be accepted by the reviewer. No release yet.
+  to be accepted by the reviewer.
 - The chat has been tried with the real Claude Code 2.1.358: resume after a restart, an
   image and a text file, plan mode, Accept edits, two chats, a sub-agent, no connection, and
   a synthetic chat of 2,000 messages. It led to the retry line. The plan card stays plain
@@ -77,12 +77,12 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   environment and outputs (F48) and Undo (F49, S51): the owner counts them as version 1
   (2026-12-27). Not tried by hand: the editor buttons (no editor was started) and Undo on a real project.
 
-- Version 1.0.0 is tagged and the Release workflow saved a draft (seen 2027-01-01). Not
-  published: trying the installer and publishing are the owner's (`RELEASING.md` steps 8
-  and 9). Before publishing, add `Claude-Code-App-Setup.exe` and its checksum line to the draft by hand (`RELEASING.md`), and turn on
-  private vulnerability reporting (`SECURITY.md` relies on it; it was off).
-- Since the tag: Dependabot and the README's download button. The button gives an error until
-  the release is published with that file.
+- **Version 1.0.0 is released** (published 2027-01-01, at the owner's word, before the installer
+  was tried). The public download link was checked; the installed app has not been.
+- Since the tag: Dependabot (first pull requests opened and passed CI) and the README's
+  download button.
+- Open for the owner: try the installer; private vulnerability reporting is off although
+  `SECURITY.md` relies on it; decide the Dependabot pull requests (`manage-dependencies`).
 
 ## Next
 
@@ -99,7 +99,7 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 ## Not verified
 
 - By the owner: answering a question, importing a session, adding the skills.
-- A second PC, with or without Git, and an update from a real release.
+- A second PC, with or without Git, and an update from one release to a newer one.
 - The new chat parts at 200% zoom; the skills offer and tab in the light theme, in a small
   window and by keyboard.
 - The installer in `dist/`: it is older than the current code.

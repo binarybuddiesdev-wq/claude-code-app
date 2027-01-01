@@ -37,7 +37,7 @@ is in `docs/RELEASING.md`.
 7. An install guide in the README: done.
 8. Decided by the owner on 2026-12-26: new users start in Auto mode, as today.
 9. The release checks in section 4: done on 2026-12-26. Pushed and CI passed on 2026-12-26.
-   Tagged; left for the owner: try the draft's installer, publish (`RELEASING.md` steps 8 and 9).
+   Released on 2027-01-01. Left: try the installed app.
 
 ## 1. Chat, first
 
