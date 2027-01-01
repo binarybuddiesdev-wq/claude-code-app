@@ -57,6 +57,13 @@ and find out what created it.
 4. If something breaks, fix it properly or revert the upgrade. Do not pin around a
    break with an override.
 
+## Dependabot pull requests
+
+They follow the rules above: a major version needs the reviewer's agreement, pins stay exact
+and CI must pass. The local hooks do not see them, so run the security review on the diff
+before merging. `electron-updater` is left out on purpose; SheetJS and `python-runtime.json`
+are checked by hand.
+
 ## Removing
 
 Remove the package, its config, its imports and its `allowBuilds` entry together, then
