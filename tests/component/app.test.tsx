@@ -2955,6 +2955,10 @@ describe("chat actions (F18, F22)", () => {
       await within(list).findByRole("menuitem", { name: /^docs/ }),
     ).toBeDefined();
     expect(within(list).getByText("Sign in")).toBeDefined();
+    // Focus moves into the list a frame later; an Escape before that closes the one behind.
+    await waitFor(() => {
+      expect(list.contains(document.activeElement)).toBe(true);
+    });
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("menu", { name: "Connectors" })).toBeNull();
     expect(screen.getByRole("menu", { name: "Plugins" })).toBeDefined();
