@@ -39,6 +39,15 @@ is in `docs/RELEASING.md`.
 9. The release checks in section 4: done on 2026-12-26. Pushed and CI passed on 2026-12-26.
    Released on 2027-01-01. Left: try the installed app.
 
+## Before the next release: installer (owner, 2027-01-01)
+
+1. **Licence agreement.** The installer runs in one click and shows none. Showing `LICENSE`
+   needs the assisted installer (`oneClick: false`) in `electron-builder.yml`; check that it
+   still installs per user without admin rights and that updates (F37) still work.
+2. **The other usual setup screens**, to agree with the owner: a desktop shortcut choice
+   (the shortcut is created today without asking), and "Run the app" at the end.
+3. **Publisher name** is empty in "Installed apps".
+
 ## 1. Chat, first
 
 Claude's questions can be answered (F36). Left: the previews an option can carry are not
