@@ -35,6 +35,8 @@ jobs:
           cp dist/*.exe dist/*.blockmap dist/latest.yml release/
           # The app finds the installer by the name latest.yml gives (F37).
           test -f "release/$(sed -n 's/^path: //p' release/latest.yml)"
+          # The README's download button needs a name without a version.
+          cp release/Claude-Code-App-Setup-*.exe release/Claude-Code-App-Setup.exe
           cd release && sha256sum -- *.exe > SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

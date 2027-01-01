@@ -7,7 +7,8 @@ sees your password or token.
 
 ## Installing
 
-Run `Claude-Code-App-Setup-<version>.exe`. It installs for you only, with no
+Download the installer with the button in the README and run it
+(`Claude-Code-App-Setup.exe`, or the same file with its version in the name). It installs for you only, with no
 administrator rights. The installer is not signed, so Windows shows a warning first:
 choose "More info", then "Run anyway".
 

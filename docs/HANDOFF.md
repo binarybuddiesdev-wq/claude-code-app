@@ -4,7 +4,7 @@ Where the work stands, for the next session, human or AI. Rewritten, not added t
 every commit that changes something here (`CLAUDE.md` rule 15). History is in `git log` and
 `CHANGELOG.md`; the notes in `docs/handoff/` are the records of finished phases.
 
-**Last updated:** 2026-12-27
+**Last updated:** 2027-01-01
 
 ## Start here
 
@@ -77,8 +77,12 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
   environment and outputs (F48) and Undo (F49, S51): the owner counts them as version 1
   (2026-12-27). Not tried by hand: the editor buttons (no editor was started) and Undo on a real project.
 
-- Version 1.0.0: every 1.0 item in `docs/NEXT.md` is built. Not released: pushing, tagging,
-  trying the installer and publishing wait for the owner (`RELEASING.md` steps 5 to 9).
+- Version 1.0.0 is tagged and the Release workflow saved a draft (seen 2027-01-01). Not
+  published: trying the installer and publishing are the owner's (`RELEASING.md` steps 8
+  and 9). Before publishing, add `Claude-Code-App-Setup.exe` and its checksum line to the draft by hand (`RELEASING.md`), and turn on
+  private vulnerability reporting (`SECURITY.md` relies on it; it was off).
+- Since the tag: Dependabot and the README's download button. The button gives an error until
+  the release is published with that file.
 
 ## Next
 
@@ -104,4 +108,4 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 ## Releases
 
 Versions and what 1.0 needs: `docs/NEXT.md`. Steps: `docs/RELEASING.md`. CI (`.github/workflows/`) runs on each
-push; the release workflow has not run yet, as no `v*` tag was made.
+push; the release workflow ran for `v1.0.0` and passed.

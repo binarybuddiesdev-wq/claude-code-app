@@ -26,8 +26,8 @@ You need:
 
 Then:
 
-1. Download `Claude-Code-App-Setup-<version>.exe` from the newest entry on the
-   [Releases](../../releases) page.
+1. [**⬇ Download for Windows**](https://github.com/binarybuddiesdev-wq/claude-code-app/releases/latest/download/Claude-Code-App-Setup.exe)
+   (or pick a version on the [Releases](../../releases) page).
 2. Run it. The installer is **not signed**, so Windows shows "Windows protected your PC".
    Click **More info**, check that the file name is the one you downloaded, then
    **Run anyway**. Only do this for a file taken from this repository's Releases page.

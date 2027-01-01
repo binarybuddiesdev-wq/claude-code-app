@@ -19,11 +19,21 @@ Which features go in which version is in `docs/NEXT.md`. This is how a version r
 - A bad release: publish a higher version with the fix. Do not reuse a tag or replace a file.
 - `scripts/check-release.mjs` stops the workflow when the tag, the version and the changelog
   disagree.
+- The draft also holds `Claude-Code-App-Setup.exe`, a copy of the installer that the
+  README's download button points to. The button works only for a published release that is
+  not a pre-release. The `v1.0.0` draft was made before this: add the copy by hand before
+  publishing it: copy the installer downloaded from the draft (not one built locally),
+  and upload `SHA256SUMS.txt` again with a second line for the new name (same hash).
 - `SHA256SUMS.txt` shows a download arrived whole. It does not prove who made it; the
   installer is not signed.
 
 In the GitHub repository's settings, the owner should turn on two-step login and protect
 tags `v*` so that nobody else can create them.
+
+## Dependency updates
+
+Dependabot (`.github/dependabot.yml`) opens pull requests once a month. It merges nothing.
+Handle one by the `manage-dependencies` skill. It does not see SheetJS or the bundled Python.
 
 ## Updates (F37)
 

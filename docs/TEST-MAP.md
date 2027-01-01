@@ -136,6 +136,7 @@ view in **reducer**. Every IPC channel has its accepted and rejected payload in 
 | pnpm only (rule 13) | pkg, `tests/unit/scripts/require-pnpm.test.ts` |
 | Targeted checks (07 §8.2) | `tests/unit/scripts/changed-files.test.ts`, `tests/unit/scripts/check-changed.test.ts` |
 | Release: tag, version and changelog agree | `tests/unit/scripts/check-release.test.ts`; the workflows run only on GitHub |
+| README download button names a file the release makes | `tests/unit/scripts/release-download.test.ts`; Dependabot runs only on GitHub |
 | Documents and skills match the repository (rule 15) | `tests/unit/scripts/check-docs.test.ts`, `tests/unit/scripts/check-commit.test.ts`; the hook files by hand |
 | The check before a push looks like CI (07 §8) | `tests/unit/scripts/check-ci-like.test.ts`; the script itself by each push |
 | S4, S5, S10, S16, S18, S21, S22, S28, S40 | named tests in `docs/SECURITY-CHECK.md` |
