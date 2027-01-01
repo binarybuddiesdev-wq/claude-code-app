@@ -79,10 +79,12 @@ every commit that changes something here (`CLAUDE.md` rule 15). History is in `g
 
 - **Version 1.0.0 is released** (published 2027-01-01, at the owner's word, before the installer
   was tried). The public download link was checked; the installed app has not been.
-- Since the tag: Dependabot (first pull requests opened and passed CI) and the README's
-  download button.
+- Since the tag: Dependabot and the README's download button. Its first updates are merged
+  (`diff` 10, Electron 45.8.2 and four other libraries; CI passed on `main`), not yet tried in a
+  built installer. `@types/node` 26 was closed. Electron 45.8.3 is newer: take it before the
+  next release.
 - Open for the owner: try the installer; private vulnerability reporting is off although
-  `SECURITY.md` relies on it; decide the Dependabot pull requests (`manage-dependencies`).
+  `SECURITY.md` relies on it. There is no 1.0.1: fixes go into the next version (owner).
 
 ## Next
 
